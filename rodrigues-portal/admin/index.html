@@ -2770,7 +2770,9 @@ function renderClis(lista){
       acoes+='<button class="btn btn-sm" style="background:#16a34a;color:#fff;border-color:#16a34a;font-size:11px" onclick="reativarCliente(\''+c.id+'\',\''+c.nome.replace(/\'/g,"\\'")+'\')">Reativar</button>';
     }
     acoes+='<button class="btn btn-danger btn-sm" onclick="excluirCli(\''+c.id+'\',\''+c.nome.replace(/\'/g,"\\'")+'\')">Excluir</button>';
-    tb.innerHTML+='<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>';
+    const _iniC=c.inicio_cobranca?String(c.inicio_cobranca).slice(0,7):'';
+    const iniBadge=_iniC&&_iniC>mesAtual()?' <span class="badge" style="background:#eff6ff;color:#1d4ed8;font-size:10.5px" title="Não entra no Gerar cobranças antes disso">💳 cobra a partir de '+nomeMesS(_iniC)+'</span>':'';
+    tb.innerHTML+='<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>';
   });
 }
 
@@ -3063,6 +3065,17 @@ async function salvarCliente(){
   const {data:ret,error}=id?await db.from('clientes').update(p).eq('id',id).select().single():await db.from('clientes').insert([p]).select().single();
   if(error){err.textContent=error.message;err.classList.remove('hidden');return;}
   const cliId=ret?.id||id;
+  // Início da cobrança no futuro: cobranças mensais em aberto antes dessa data não deveriam existir
+  if(cliId&&p.inicio_cobranca){
+    const {data:antes}=await db.from('cobrancas').select('id,valor,data_vencimento').eq('cliente_id',cliId).eq('status','a_receber').is('observacao',null).lt('data_vencimento',p.inicio_cobranca.slice(0,7)+'-01');
+    if(antes&&antes.length){
+      const lista=antes.map(c=>fmtDt(c.data_vencimento)+' — R$ '+Number(c.valor).toFixed(2).replace('.',',')).join('\n');
+      if(confirm('A cobrança deste cliente começa em '+nomeMes(p.inicio_cobranca.slice(0,7))+', mas já existe(m) '+antes.length+' cobrança(s) mensal(is) em aberto antes disso:\n\n'+lista+'\n\nExcluir essas cobranças agora?')){
+        await db.from('cobrancas').delete().in('id',antes.map(c=>c.id));
+        await logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:'Cobrança(s) EXCLUÍDA(S) antes do início da cobrança ('+p.inicio_cobranca.slice(0,7)+'): '+p.nome,dados_json:{acao:'exclusao_inicio_cobranca',ids:antes.map(c=>c.id)}});
+      }
+    }
+  }
   // Salvar obrigações marcadas
   if(cliId){
     const cbMarcados=[...document.querySelectorAll('.cli-obrig-cb:checked')].map(cb=>cb.value);
@@ -4205,14 +4218,18 @@ async function gerarMes(){
   const {data:clis}=await db.from('clientes').select('*').eq('status','ativo');
   const {data:ex}=await db.from('cobrancas').select('cliente_id').gte('data_vencimento',mes+'-01').lte('data_vencimento',mes+'-'+ultimoDia(mes)).is('observacao',null);
   const gerados=new Set((ex||[]).map(c=>c.cliente_id));
-  const novas=(clis||[]).filter(c=>!gerados.has(c.id)).map(c=>{
+  // Respeita o "Início da cobrança" do cadastro (ex.: 2027-01 não gera em dez/2026)
+  const _ini=c=>c.inicio_cobranca?String(c.inicio_cobranca).slice(0,7):'';
+  const adiados=(clis||[]).filter(c=>_ini(c)&&_ini(c)>mes);
+  const novas=(clis||[]).filter(c=>!gerados.has(c.id)&&!(_ini(c)&&_ini(c)>mes)).map(c=>{
     const dia=Math.min(c.dia_vencimento,new Date(ano,m,0).getDate());
     return{cliente_id:c.id,valor:c.honorario,mes_referencia:mes,data_vencimento:ano+'-'+String(m).padStart(2,'0')+'-'+String(dia).padStart(2,'0'),status:'a_receber'};
   });
-  if(!novas.length){alerta('alerta-cob','Cobranças deste mês já geradas.','s');return;}
+  const _adTxt=adiados.length?' '+adiados.length+' cliente(s) com início futuro ficaram de fora: '+adiados.map(c=>c.nome+' (a partir de '+nomeMes(_ini(c))+')').join(', ')+'.':'';
+  if(!novas.length){alerta('alerta-cob','Cobranças deste mês já geradas.'+_adTxt,'s');return;}
   const {error}=await db.from('cobrancas').insert(novas);
   if(error){alerta('alerta-cob','Erro: '+error.message,'e');await logEvento({tipo_evento:'erro',canal:'portal_direto',status:'erro',mensagem:'Erro ao gerar cobranças do mês '+nomeMes(mes),erro_detalhe:error.message});}
-  else {alerta('alerta-cob',novas.length+' cobranças geradas para '+nomeMes(mes)+'!','s');await logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',mensagem:novas.length+' cobranças mensais geradas para '+nomeMes(mes),dados_json:{total:novas.length,mes_referencia:mes}});}
+  else {alerta('alerta-cob',novas.length+' cobranças geradas para '+nomeMes(mes)+'!'+_adTxt,'s');await logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',mensagem:novas.length+' cobranças mensais geradas para '+nomeMes(mes),dados_json:{total:novas.length,mes_referencia:mes}});}
   carregarCobs();
 }
 
