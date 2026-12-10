@@ -5453,6 +5453,7 @@ async function carregarControle(){
   const certs={},procs={},domC={},lics={};
   (certR.data||[]).forEach(x=>certs[x.cliente_id]=x);
   (procR.data||[]).forEach(x=>{(procs[x.cliente_id]=procs[x.cliente_id]||{})[x.outorgado]=x;});
+  _ctl.procAll=procR.data||[];
   (domCR.data||[]).forEach(x=>domC[x.cliente_id]=x);
   (licR.data||[]).forEach(x=>{(lics[x.cliente_id]=lics[x.cliente_id]||[]).push(x);});
   _ctl.domLista=domR.data||[];
@@ -5642,13 +5643,14 @@ function _ctlProc(L){
   const nk=(r,k)=>{if(k==='todos')return true;if(k==='sem')return r.stPR.k!=='ok'&&r.stPG.k!=='ok';if(k==='semR')return r.stPR.k!=='ok';if(k==='semG')return r.stPG.k!=='ok';if(k==='venc')return['vencendo','atencao','vencido'].includes(r.stPR.k)||['vencendo','atencao','vencido'].includes(r.stPG.k);return true;};
   const n=k=>_ctl.rows.filter(r=>nk(r,k)).length;
   let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap">'+_ctlChips([['todos','Todas',n('todos')],['sem','Sem nenhuma',n('sem')],['semR','Sem Rodrigues',n('semR')],['semG','Sem Gabriel',n('semG')],['venc','Vencendo / vencidas',n('venc')]])+
-    '<button class="btn btn-sm" style="margin-bottom:1rem" onclick="ctlImportarProc()">📥 Importar lista do e-CAC</button></div>';
+    '<button class="btn btn-sm btn-primary" style="margin-bottom:1rem" onclick="ctlImportarProc()">📄 Atualizar pelo PDF do e-CAC</button></div>'+
+    '<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">'+_procUltimaImport()+'</div>';
   const lst=L.filter(r=>nk(r,_ctl.filtro));
   const cel=(r,k)=>{const p=r[k==='rodrigues'?'pr':'pg'],st=r[k==='rodrigues'?'stPR':'stPG'];return '<td><a href="#" onclick="event.preventDefault();ctlEditarProc(\''+r.c.id+'\',\''+k+'\')">'+_pill(st.k,st.lbl)+'</a>'+(p&&p.validade?'<div style="font-size:11px;color:#64748b;margin-top:2px">até '+fmtDt(p.validade)+'</div>':'')+'</td>';};
   html+='<div class="card"><div class="card-hdr"><h2>📜 Procurações eletrônicas (e-CAC)</h2><span style="font-size:11.5px;color:#64748b">Outorgados: certificado da <b>Rodrigues</b> e do contador <b>Gabriel</b></span></div><div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Rodrigues</th><th>Gabriel</th><th>Serviços / observação</th><th>Atualizado</th></tr></thead><tbody>'+
     (lst.map(r=>{const p=r.pr||r.pg||{};return '<tr>'+_empCell(r)+cel(r,'rodrigues')+cel(r,'gabriel')+'<td style="font-size:12px;color:#475569;max-width:260px">'+_esc([(r.pr&&r.pr.servicos)||'',(r.pr&&r.pr.observacao)||'',(r.pg&&r.pg.servicos&&r.pg.servicos!==(r.pr&&r.pr.servicos)?r.pg.servicos:'')].filter(Boolean).join(' · ')||'—')+'</td><td style="font-size:11.5px;color:#94a3b8;white-space:nowrap">'+(p.updated_at?_dtBR(p.updated_at):'—')+'</td></tr>';}).join('')||'<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro.</td></tr>')+
   '</tbody></table></div></div>'+
-  '<div style="font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:.8rem 1rem">💡 <b>Tempo real:</b> a Receita não tem consulta pública de procurações. Hoje dá para importar a lista copiada do e-CAC (botão acima). A consulta automática é possível pela API <b>Integra Contador (SERPRO)</b> — serviço pago, configurável depois em Integrações.</div>';
+  '<div style="font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:.8rem 1rem">💡 <b>Tempo real:</b> a Receita não tem consulta pública de procurações. Hoje a atualização é pelo PDF do e-CAC (botão acima, 1 vez por mês para cada certificado). A consulta automática é possível pela API <b>Integra Contador (SERPRO)</b> — serviço pago, configurável depois em Integrações.</div>';
   return html;
 }
 function ctlEditarProc(id,outorgado){
@@ -5661,13 +5663,123 @@ function ctlEditarProc(id,outorgado){
     '<div class="fg"><label>Observação</label><input id="cp-obs" value="'+_esc(p.observacao||'')+'"></div>'+
     (p.updated_at?'<div style="font-size:11.5px;color:#94a3b8">Última atualização: '+_dtBR(p.updated_at,true)+(p.atualizado_por?' · '+_esc(p.atualizado_por):'')+'</div>':''));
 }
+// ---------- Procurações: importação do PDF do e-CAC ----------
+const RODRIGUES_CNPJ_PROC='55650943000151';
+let _procPdf=null; // {outorgado, itens:[{doc,nome,validade,situacao}], arquivo}
+async function _ctlPdfJs(){
+  if(window.pdfjsLib)return window.pdfjsLib;
+  await new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=()=>er(new Error('Não consegui carregar o leitor de PDF (verifique a internet).'));document.head.appendChild(s);});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+async function _procTextoPdf(file){
+  const lib=await _ctlPdfJs();
+  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  const linhas=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
+    const rows=[];
+    tc.items.forEach(it=>{const s=(it.str||'').trim();if(!s)return;const y=it.transform[5],x=it.transform[4];
+      let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,its:[]};rows.push(r);}r.its.push({x,s});});
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>linhas.push(r.its.sort((a,b)=>a.x-b.x).map(o=>o.s).join(' ')));
+  }
+  return linhas.join('\n');
+}
+function _procParse(txt){
+  const re=/(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2})\s+(?:(\d{2}\/\d{2}\/\d{4})\s+)?(Ativa|Cancelada|Expirada|Revogada|Suspensa|Rejeitada|Pendente|Aguardando)/gi;
+  const porDoc={};let m;
+  while((m=re.exec(txt))){
+    const doc=soDigitos(m[1]);const val=m[2]?m[2].split('/').reverse().join('-'):null;
+    const sit=m[3].charAt(0).toUpperCase()+m[3].slice(1).toLowerCase();
+    const it={doc,validade:val,situacao:sit};const a=porDoc[doc];
+    if(!a){porDoc[doc]=it;continue;}
+    // prevalece a Ativa de maior validade; entre não ativas, a de maior validade
+    const ativa=x=>x.situacao==='Ativa';
+    if((ativa(it)&&!ativa(a))||(ativa(it)===ativa(a)&&(it.validade||'')>(a.validade||'')))porDoc[doc]=it;
+  }
+  return Object.values(porDoc);
+}
 function ctlImportarProc(){
-  _ctlEdit={tipo:'impproc'};
-  _abrirCtl('📥 Importar procurações do e-CAC','Cole a lista de procurações recebidas (copiada do e-CAC ou de uma planilha). O portal encontra os CNPJs/CPFs e marca como <b>ativa</b>.',
-    '<div class="fr"><div class="fg"><label>Outorgado</label><select id="ip-out" class="si" style="width:100%"><option value="rodrigues">Rodrigues Assessoria</option><option value="gabriel">Contador Gabriel</option></select></div>'+
-    '<div class="fg"><label>Validade (se for a mesma para todas)</label><input type="date" id="ip-val"></div></div>'+
-    '<div class="fg"><label>Lista</label><textarea id="ip-txt" style="min-height:160px;font-family:monospace;font-size:12px" placeholder="12.345.678/0001-90  EMPRESA X LTDA  ...&#10;98765432000110 ..."></textarea></div>'+
-    '<div id="ip-res" style="font-size:12.5px"></div>','Importar');
+  _ctlEdit={tipo:'impproc'};_procPdf=null;
+  _abrirCtl('📥 Atualizar procurações pelo e-CAC','Envie o PDF de <b>e-CAC → Procurações → Minhas Autorizações de Acesso → aba Recebidas</b> (Ctrl+P → Salvar como PDF). O portal lê tudo e atualiza as procurações.',
+    '<div class="ctl-drop" style="margin-bottom:.8rem"><div class="fg" style="margin:0"><label>PDF do e-CAC (aba Recebidas)</label><input type="file" id="ip-pdf" accept="application/pdf,.pdf" onchange="ctlProcLerPdf(this)"></div></div>'+
+    '<div class="fr"><div class="fg"><label>Outorgado (de quem é o e-CAC)</label><select id="ip-out" class="si" style="width:100%" onchange="ctlProcPreview()"><option value="rodrigues">Rodrigues Assessoria</option><option value="gabriel">Contador Gabriel</option></select></div>'+
+    '<div class="fg"><label>&nbsp;</label><label style="display:flex;gap:.45rem;align-items:flex-start;font-size:12.5px;font-weight:400;color:#334155;cursor:pointer"><input type="checkbox" id="ip-zerar" checked onchange="ctlProcPreview()" style="margin-top:2px"> Clientes que <b>não aparecem</b> no PDF ficam como "Não possui" (exceto os marcados como Solicitada)</label></div></div>'+
+    '<div id="ip-res" style="font-size:12.5px"></div>'+
+    '<details style="margin-top:.6rem"><summary style="cursor:pointer;font-size:12px;color:#64748b">Sem PDF? Colar lista (modo antigo)</summary>'+
+      '<div class="fg" style="margin-top:.5rem"><label>Validade (se for a mesma para todas)</label><input type="date" id="ip-val"></div>'+
+      '<div class="fg"><textarea id="ip-txt" style="min-height:120px;font-family:monospace;font-size:12px;width:100%" placeholder="12.345.678/0001-90  EMPRESA X LTDA  ...&#10;98765432000110 ..."></textarea></div></details>','Atualizar procurações');
+}
+async function ctlProcLerPdf(inp){
+  const f=inp.files[0];const res=document.getElementById('ip-res');_procPdf=null;
+  if(!f)return;
+  res.innerHTML='<span style="color:#64748b">📄 Lendo '+_esc(f.name)+'...</span>';
+  try{
+    const txt=await _procTextoPdf(f);
+    const itens=_procParse(txt);
+    if(!itens.length)throw new Error('Não encontrei procurações neste PDF. Confira se é a aba "Recebidas" de Minhas Autorizações de Acesso.');
+    const topo=txt.slice(0,1500);
+    const out=soDigitos(topo).includes(RODRIGUES_CNPJ_PROC)?'rodrigues':'gabriel';
+    document.getElementById('ip-out').value=out;
+    _procPdf={itens,arquivo:f.name};
+    ctlProcPreview();
+  }catch(e){res.innerHTML='<div style="color:#dc2626">⚠ '+_esc(e.message)+'</div>';}
+}
+function _procPlano(){
+  if(!_procPdf)return null;
+  const out=document.getElementById('ip-out').value,zerar=document.getElementById('ip-zerar').checked;
+  const k=out==='rodrigues'?'pr':'pg';
+  const pdfMap={};_procPdf.itens.forEach(i=>pdfMap[i.doc]=i);
+  const hoje=new Date().toLocaleDateString('pt-BR');
+  const plano=[];const usados=new Set();
+  _ctl.rows.forEach(r=>{
+    const atual=r[k]||null,stAtual=atual?atual.status:null;
+    const it=r.doc&&pdfMap[r.doc];
+    let novo=null;
+    if(it){usados.add(r.doc);
+      novo=it.situacao==='Ativa'?{status:'ativa',validade:it.validade,observacao:null}
+        :{status:'revogada',validade:it.validade,observacao:'e-CAC: '+it.situacao+(it.validade?' (validade '+fmtDt(it.validade)+')':'')};
+    }else if(zerar&&stAtual!=='pendente'){
+      novo={status:'inexistente',validade:null,observacao:'Não consta no e-CAC em '+hoje};
+    }
+    if(!novo)return;
+    const mudou=stAtual!==novo.status||(atual&&atual.validade||null)!==(novo.validade||null);
+    plano.push({r,atual,novo,mudou});
+  });
+  const fora=_procPdf.itens.filter(i=>!usados.has(i.doc));
+  return {out,plano,fora};
+}
+function ctlProcPreview(){
+  const p=_procPlano();if(!p)return;
+  const res=document.getElementById('ip-res');
+  const mud=p.plano.filter(x=>x.mudou);
+  const cont=s=>p.plano.filter(x=>x.novo.status===s).length;
+  const lbl=s=>CTL_PROC_ST[s]||s||'—';
+  const nAt=_procPdf.itens.filter(i=>i.situacao==='Ativa').length;
+  res.innerHTML='<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:.7rem .85rem">'+
+    '<div style="margin-bottom:.4rem">📄 <b>'+_esc(_procPdf.arquivo)+'</b> — '+_procPdf.itens.length+' procurações lidas ('+nAt+' ativas) · outorgado: <b>'+(p.out==='rodrigues'?'Rodrigues':'Gabriel')+'</b></div>'+
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem">'+_pill('ok',cont('ativa')+' ativas')+' '+_pill('vencido',cont('revogada')+' canceladas/expiradas')+' '+_pill('falta',cont('inexistente')+' não possui')+' '+_pill('atencao',mud.length+' mudanças')+'</div>'+
+    (mud.length?'<div style="max-height:220px;overflow:auto;border-top:1px solid #e2e8f0;padding-top:.4rem">'+mud.map(x=>'<div style="display:flex;justify-content:space-between;gap:.6rem;padding:.18rem 0;font-size:12px"><span>'+_esc(x.r.c.nome)+'</span><span style="white-space:nowrap;color:#64748b">'+lbl(x.atual&&x.atual.status)+' → <b style="color:#0f172a">'+lbl(x.novo.status)+'</b>'+(x.novo.validade&&x.novo.status==='ativa'?' até '+fmtDt(x.novo.validade):'')+'</span></div>').join('')+'</div>':'<div style="color:#16a34a">✓ Nada mudou desde a última atualização.</div>')+
+    (p.fora.length?'<div style="margin-top:.5rem;color:#b45309;font-size:11.5px">'+p.fora.length+' documento(s) do PDF não são clientes ativos (ex-clientes ou pessoas físicas) — ficam de fora.</div>':'')+
+  '</div>';
+}
+async function _procAplicarPdf(quem,agora){
+  const p=_procPlano();if(!p)throw new Error('Selecione o PDF.');
+  const ups=p.plano.filter(x=>x.mudou||!x.atual).map(x=>({cliente_id:x.r.c.id,outorgado:p.out,status:x.novo.status,validade:x.novo.validade,observacao:x.novo.observacao,atualizado_por:(quem||'')+' (PDF e-CAC)',updated_at:agora}));
+  // as que não mudaram só recebem a data de conferência
+  const conf=p.plano.filter(x=>!x.mudou&&x.atual).map(x=>({cliente_id:x.r.c.id,outorgado:p.out,status:x.novo.status,validade:x.novo.validade,observacao:x.atual.observacao,atualizado_por:(quem||'')+' (PDF e-CAC)',updated_at:agora}));
+  const todos=ups.concat(conf);
+  for(let i=0;i<todos.length;i+=200){const {error}=await db.from('controle_procuracoes').upsert(todos.slice(i,i+200),{onConflict:'cliente_id,outorgado'});if(error)throw error;}
+  const evs=p.plano.filter(x=>x.mudou).map(x=>({cliente_id:x.r.c.id,area:'procuracao',descricao:'Procuração '+(p.out==='rodrigues'?'Rodrigues':'Gabriel')+': '+(CTL_PROC_ST[x.atual&&x.atual.status]||'—')+' → '+CTL_PROC_ST[x.novo.status]+' (PDF e-CAC)',feito_por:quem}));
+  if(evs.length)await db.from('controle_eventos').insert(evs).then(()=>{},()=>{});
+  return {mud:p.plano.filter(x=>x.mudou).length,total:todos.length,fora:p.fora.length};
+}
+function _procUltimaImport(){
+  const all=_ctl.procAll||[];
+  const u=o=>all.filter(x=>x.outorgado===o&&/PDF e-CAC/.test(x.atualizado_por||'')).map(x=>x.updated_at).sort().pop();
+  const r=u('rodrigues'),g=u('gabriel');
+  const f=(d,n)=>'<b>'+n+'</b>: '+(d?_dtBR(d,true):'<span style="color:#dc2626">nunca</span>');
+  return 'Última atualização pelo PDF do e-CAC — '+f(r,'Rodrigues')+' · '+f(g,'Gabriel');
 }
 // ---------- DOMÍNIO ----------
 function _ctlDom(L){
@@ -5813,8 +5925,13 @@ async function ctlSalvar(){
       const {error}=await q;if(error)throw error;
       fecharModal('m-ctl');toastRC('✓ Salvo');carregarIrpfBase();return;
     }else if(e.tipo==='impproc'){
+      if(_procPdf){
+        const r=await _procAplicarPdf(quem,agora);
+        document.getElementById('ip-res').innerHTML='<div class="alert alert-s">✓ Procurações atualizadas: '+r.mud+' mudança(s), '+r.total+' empresa(s) conferidas.'+(r.fora?' '+r.fora+' documento(s) do PDF não são clientes ativos.':'')+'</div>';
+        btn.style.display='none';carregarControle();return;
+      }
       const docs=[...new Set((v('ip-txt').match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g)||[]).map(soDigitos))];
-      if(!docs.length)throw new Error('Não encontrei nenhum CNPJ/CPF no texto colado.');
+      if(!docs.length)throw new Error('Selecione o PDF do e-CAC (ou cole uma lista).');
       const porDoc={};_ctl.rows.forEach(r=>porDoc[r.doc]=r);
       const achados=docs.filter(d=>porDoc[d]),fora=docs.filter(d=>!porDoc[d]);
       const ups=achados.map(d=>({cliente_id:porDoc[d].c.id,outorgado:v('ip-out'),status:'ativa',validade:v('ip-val')||null,atualizado_por:quem,updated_at:agora}));
