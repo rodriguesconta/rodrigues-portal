@@ -579,6 +579,10 @@ tr:hover td{background:#f8fafc}
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
         Controle
       </div>
+      <div class="nav-item" data-page="fiscal" onclick="go('fiscal')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l2 2 4-4M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2z"/></svg>
+        Fiscal
+      </div>
       <div class="nav-item" data-page="cobrancas" onclick="go('cobrancas')">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
         Cobranças
@@ -1398,6 +1402,22 @@ tr:hover td{background:#f8fafc}
 
     <!-- CAMINHO DO SUCESSO (onboarding — visão geral) -->
     <!-- CONTROLE: certificados, procurações, Domínio, licenças -->
+    <div id="pg-fiscal" class="hidden">
+      <div class="page-hdr">
+        <div><h1>Fiscal</h1><div style="font-size:12.5px;color:#64748b;margin-top:.2rem">Notas emitidas e recebidas por cliente · base do levantamento de faturamento (dia 10) e dos impostos</div></div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+          <label style="font-size:12px;color:#64748b">Competência</label><input type="month" id="fis-comp" class="si" style="width:auto" onchange="fisMudarComp(this.value)">
+          <button class="btn btn-sm btn-primary" id="fis-btn-imp" onclick="fisImportar()">📥 Importar notas / XML</button>
+          <button class="btn btn-sm" id="fis-btn-rec" onclick="fisAtualizarReceita()">🔎 Situação na Receita</button>
+        </div>
+      </div>
+      <div id="fis-status" style="font-size:12px;color:#64748b;margin:-.9rem 0 .8rem;min-height:1em"></div>
+      <div class="ctl-tabs" id="fis-tabs">
+        <button class="active" data-t="clientes" onclick="fisTab('clientes')">🏢 Clientes</button>
+        <button data-t="fechamento" onclick="fisTab('fechamento')">📊 Fechamento do mês</button>
+      </div>
+      <div id="fis-corpo"></div>
+    </div>
     <div id="pg-controle" class="hidden">
       <div class="page-hdr">
         <div><h1>Controle</h1><div style="font-size:12.5px;color:#64748b;margin-top:2px">Certificados digitais, procurações, cadastro na Domínio e licenças/alvarás de todas as empresas ativas</div></div>
@@ -2466,6 +2486,7 @@ const PERM_PAGES=[
   {k:'controle',t:'🛡️ Controle',subs:[
     {k:'cert',t:'Certificados'},{k:'proc',t:'Procurações'},{k:'dom',t:'Domínio Sistemas'},{k:'lic',t:'Licenças / Alvarás'},{k:'certidoes',t:'Certidões (em construção)'}
   ]},
+  {k:'fiscal',t:'🧾 Fiscal',subs:[{k:'notas',t:'Clientes, competências e notas'},{k:'fechamento',t:'Fechamento do mês (e-mail)'},{k:'importar',t:'Importar notas / XML'},{k:'config',t:'Configuração fiscal / Receita'}]},
   {k:'cobrancas',t:'💳 Cobranças'},
   {k:'comercial',t:'📈 Comercial',subs:[
     {k:'crm',t:'CRM / Funil'},{k:'indicacoes',t:'Indicações'},{k:'comissoes',t:'Comissões'},
@@ -2492,7 +2513,7 @@ function podeAcessarSub(parent,sub){
 }
 function primeiraPaginaAcessivel(){
   if(userRole==='admin')return 'dashboard';
-  const ordem=['tarefas','dashboard','clientes','caminho','controle','cobrancas','comercial','propostas','irpf','despesas','relatorios','prolabore','historico','mensagens'];
+  const ordem=['tarefas','dashboard','clientes','caminho','controle','fiscal','cobrancas','comercial','propostas','irpf','despesas','relatorios','prolabore','historico','mensagens'];
   return ordem.find(pg=>podeAcessarPagina(pg))||'tarefas';
 }
 function aplicarVisibilidadeMenu(){
@@ -2530,6 +2551,7 @@ function go(pg){
   if(pg==='comercial')carregarComercial();
   if(pg==='caminho')carregarCaminhoBoard();
   if(pg==='controle')carregarControle();
+  if(pg==='fiscal')carregarFiscal();
   if(pg==='propostas')carregarPropostas().then(()=>propVincularClientes());
 }
 
@@ -5894,6 +5916,9 @@ async function ctlSalvar(){
   const quem=userNome||userEmail||'';const agora=new Date().toISOString();
   const v=id=>{const el=document.getElementById(id);return el?(el.value||'').trim():'';};
   try{
+    if(e.tipo==='fisconfig'){await _fisSalvarConfig(e.id,quem,agora);fecharModal('m-ctl');toastRC('✓ Configuração salva');carregarFiscal();return;}
+    if(e.tipo==='fisimp'){const n=await _fisImportarAplicar();document.getElementById('fi-res').insertAdjacentHTML('beforeend','<div class="alert alert-s" style="margin-top:.5rem">✓ '+n+' nota(s) importadas. Totais das competências recalculados.</div>');btn.style.display='none';carregarFiscal();return;}
+    if(e.tipo==='fisemail'){await _fisEnviarEmail();return;}
     if(e.tipo==='cert'){
       const tipo=v('cc-tipo'),val=v('cc-val');if(!val)throw new Error('Informe a validade do certificado.');
       const p={cliente_id:e.id,tipo,validade:val,titular:v('cc-tit')||null,emissora:v('cc-emi')||null,senha_onde:v('cc-senhaonde')||null,observacao:v('cc-obs')||null,atualizado_por:quem,updated_at:agora};
@@ -6297,9 +6322,9 @@ let permClisList=[];
 let userDepartamentos=null; // null=todos (admin), array=filtrado (colaborador)
 
 let permUsersCache=[],permAdminsCache=[],_pmCliCount={},_pmPerm=new Set(),_pmCliFiltro='todos',_pmIsDirty=false;
-const PM_INFO={dashboard:'Visão geral do escritório',tarefas:'Obrigações e demandas',clientes:'Cadastro e perfil das empresas',caminho:'Jornada e acompanhamento',controle:'Certificados, procurações, Domínio',cobrancas:'Honorários, Pix e boletos',comercial:'CRM, indicações e campanhas',propostas:'Propostas comerciais em PDF',irpf:'Declarações e base da campanha',despesas:'Contas a pagar do escritório',relatorios:'DRE e indicadores',prolabore:'Retiradas dos sócios',historico:'Log de envios e eventos',mensagens:'Conversas de WhatsApp'};
+const PM_INFO={dashboard:'Visão geral do escritório',tarefas:'Obrigações e demandas',clientes:'Cadastro e perfil das empresas',caminho:'Jornada e acompanhamento',controle:'Certificados, procurações, Domínio',fiscal:'Notas, competências e fechamento',cobrancas:'Honorários, Pix e boletos',comercial:'CRM, indicações e campanhas',propostas:'Propostas comerciais em PDF',irpf:'Declarações e base da campanha',despesas:'Contas a pagar do escritório',relatorios:'DRE e indicadores',prolabore:'Retiradas dos sócios',historico:'Log de envios e eventos',mensagens:'Conversas de WhatsApp'};
 const PM_PRESETS=[
-  {k:'fiscal',t:'📊 Fiscal',d:'Tarefas fiscais, clientes, controle e mensagens',pg:['tarefas','clientes','controle','mensagens'],dp:['fiscal']},
+  {k:'fiscal',t:'📊 Fiscal',d:'Tarefas fiscais, clientes, controle, aba Fiscal e mensagens',pg:['tarefas','clientes','controle','fiscal','mensagens'],dp:['fiscal']},
   {k:'dp',t:'👥 Departamento Pessoal',d:'Tarefas de DP, clientes e mensagens',pg:['tarefas','clientes','mensagens'],dp:['pessoal']},
   {k:'contabil',t:'📒 Contábil',d:'Tarefas contábeis, clientes, controle e relatórios',pg:['tarefas','clientes','controle','relatorios','mensagens'],dp:['contabil']},
   {k:'comercial',t:'📈 Comercial',d:'CRM, indicações, clientes e Caminho do Sucesso',pg:['comercial','propostas','clientes','caminho','mensagens'],dp:['fiscal','pessoal','contabil']},
@@ -8406,6 +8431,527 @@ function propHtml(p){
   '</div>'+
   '<script>window.addEventListener("load",function(){(document.fonts&&document.fonts.ready||Promise.resolve()).then(function(){var pg=document.querySelector(".pg"),cd=document.querySelector(".cond"),ft=document.querySelector(".ft");["c1","c2"].forEach(function(c){if(cd.getBoundingClientRect().bottom>ft.getBoundingClientRect().top-12)pg.classList.add(c)});setTimeout(function(){window.print()},350)})});<\/script>'+
   '</body></html>';
+}
+
+// ============================================================
+// ===== FISCAL — Clientes → Competências → Notas (Fase 1) =====
+// ============================================================
+const FIS_ST={aberta:{t:'Aberta',c:'sem'},em_captacao:{t:'Em captação',c:'atencao'},fechada:{t:'Fechada',c:'ok'},enviada:{t:'Enviada',c:'ok'}};
+const FIS_TIPO={servico:'SERVIÇO',comercio:'COMÉRCIO',servico_comercio:'SERVIÇO E COMÉRCIO'};
+const FIS_EMAILS='contato@rodriguesconta.com.br, rodrigues.zequiel@gmail.com, gprime.fiscal@gmail.com';
+let _fis={comp:null,aba:'clientes',filtroTipo:'',filtroSt:'',filtroPend:'',busca:'',cli:null,compSel:null,notaAba:'nfse',rows:[],clis:[],cfg:{},comps:[],certs:{},procs:{},imp:null};
+const _fisDig=s=>String(s||'').replace(/\D/g,'');
+const _fisN=v=>{if(v===null||v===undefined||v==='')return 0;const n=parseFloat(String(v).replace(/\s/g,''));return isNaN(n)?0:n;};
+const _fisMes=c=>c?String(c).slice(0,7):'';
+const _fisComp1=m=>m+'-01';
+const _fisDocFmt=d=>{d=_fisDig(d);return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):(d||'');};
+function _fisLoad(url,glob){
+  if(window[glob])return Promise.resolve(window[glob]);
+  return new Promise((ok,er)=>{const s=document.createElement('script');s.src=url;s.onload=()=>ok(window[glob]);s.onerror=()=>er(new Error('Não consegui carregar '+url.split('/').pop()));document.head.appendChild(s);});
+}
+const _fisXLSX=()=>_fisLoad('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
+const _fisZip=()=>_fisLoad('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');
+function _fisMesAnt(m,n){const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1-(n||1),1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+
+// ---------- carga ----------
+async function carregarFiscal(){
+  const box=document.getElementById('fis-corpo');if(!box)return;
+  if(!_fis.comp){_fis.comp=_fisMesAnt(mesAtual(),1);document.getElementById('fis-comp').value=_fis.comp;}
+  const _pode=k=>typeof podeAcessarSub!=='function'||podeAcessarSub('fiscal',k);
+  document.querySelectorAll('#fis-tabs button').forEach(b=>{const t=b.getAttribute('data-t');b.style.display=_pode(t==='fechamento'?'fechamento':'notas')?'':'none';});
+  if(_fis.aba==='clientes'&&!_pode('notas')&&_pode('fechamento'))_fis.aba='fechamento';
+  document.querySelectorAll('#fis-tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('data-t')===_fis.aba));
+  const bi=document.getElementById('fis-btn-imp');if(bi)bi.style.display=_pode('importar')?'':'none';
+  const br=document.getElementById('fis-btn-rec');if(br)br.style.display=_pode('config')?'':'none';
+  box.innerHTML='<p style="color:#94a3b8;padding:1rem">Carregando...</p>';
+  const comp=_fisComp1(_fis.comp);
+  const res=await Promise.all([
+    db.from('clientes').select('id,nome,documento,status,regime').order('nome').limit(2000),
+    db.from('fiscal_config_cliente').select('*'),
+    db.from('fiscal_competencias').select('*').eq('competencia',comp),
+    db.from('controle_certificados').select('cliente_id,validade,tipo'),
+    db.from('controle_procuracoes').select('cliente_id,outorgado,status,validade')
+  ]);
+  const err=res.find(r=>r.error);
+  if(err&&/fiscal_/i.test(err.error.message||'')){box.innerHTML='<div class="card" style="padding:1.25rem;color:#991b1b">⚠ As tabelas da aba Fiscal ainda não existem. Rode o SQL <b>fiscal-fase1.sql</b> no Supabase e atualize a página.<div style="font-size:12px;color:#64748b;margin-top:.4rem">'+_esc(err.error.message)+'</div></div>';return;}
+  const [cliR,cfgR,compR,certR,procR]=res;
+  _fis.clis=cliR.data||[];_fis.cfg={};(cfgR.data||[]).forEach(x=>_fis.cfg[x.cliente_id]=x);
+  _fis.comps=compR.data||[];
+  _fis.certs={};(certR.data||[]).forEach(x=>_fis.certs[x.cliente_id]=x);
+  _fis.procs={};(procR.data||[]).forEach(x=>{(_fis.procs[x.cliente_id]=_fis.procs[x.cliente_id]||{})[x.outorgado]=x;});
+  _fisMontarRows();
+  renderFiscal();
+}
+function _fisPend(c,cfg){
+  const p=[];const cert=_fis.certs[c.id],pr=_fis.procs[c.id]||{};
+  const hoje=new Date().toISOString().slice(0,10),em30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  const tipo=cfg.tipo||'';
+  const temProc=['rodrigues','gabriel'].some(o=>pr[o]&&pr[o].status==='ativa'&&(!pr[o].validade||pr[o].validade>=hoje));
+  const certOk=cert&&(!cert.validade||cert.validade>=hoje);
+  if(!cert)p.push({k:'semcert',t:'Sem certificado',c:'vencido'});
+  else if(cert.validade&&cert.validade<hoje)p.push({k:'semcert',t:'Certificado vencido',c:'vencido'});
+  else if(cert.validade&&cert.validade<=em30)p.push({k:'certvenc',t:'Certificado vencendo',c:'vencendo'});
+  if(!temProc)p.push({k:'semproc',t:'Sem procuração',c:'vencido'});
+  const comercio=tipo==='comercio'||tipo==='servico_comercio';
+  if(comercio&&!cfg.autxml_rodrigues)p.push({k:'semautxml',t:'Sem autXML',c:'atencao'});
+  const nfseOk=temProc||certOk;const nfeOk=cfg.autxml_rodrigues||cfg.eproc_sefaz_rj||certOk;
+  if((tipo!=='comercio'&&!nfseOk)||(comercio&&!nfeOk))p.push({k:'acesso',t:'Acesso pendente',c:'vencido'});
+  return p;
+}
+function _fisMontarRows(){
+  const porCnpj={};_fis.comps.forEach(x=>porCnpj[x.cnpj]=x);
+  const usados=new Set();
+  _fis.rows=_fis.clis.filter(c=>c.status==='ativo').map(c=>{
+    const doc=_fisDig(c.documento),cfg=_fis.cfg[c.id]||{};usados.add(doc);
+    return {c,doc,cfg,comp:porCnpj[doc]||null,pend:_fisPend(c,cfg)};
+  });
+  _fis.comps.filter(x=>!usados.has(x.cnpj)).forEach(x=>{
+    const c=_fis.clis.find(k=>_fisDig(k.documento)===x.cnpj)||{id:null,nome:x.cliente_nome||x.cnpj,documento:x.cnpj,status:'fora'};
+    _fis.rows.push({c,doc:x.cnpj,cfg:_fis.cfg[c.id]||{},comp:x,pend:[],fora:true});
+  });
+}
+function fisMudarComp(v){_fis.comp=v;_fis.cli=null;_fis.compSel=null;carregarFiscal();}
+function fisTab(t){_fis.aba=t;_fis.cli=null;_fis.compSel=null;document.querySelectorAll('#fis-tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('data-t')===t));renderFiscal();}
+
+// ---------- render principal ----------
+function renderFiscal(){
+  const box=document.getElementById('fis-corpo');
+  if(_fis.cli&&_fis.compSel)return fisRenderNotas();
+  if(_fis.cli)return fisRenderCliente();
+  box.innerHTML=_fis.aba==='fechamento'?_fisHtmlFechamento():_fisHtmlClientes();
+}
+function _fisFiltrados(){
+  const q=_fis.busca.trim().toLowerCase(),qd=_fisDig(q);
+  return _fis.rows.filter(r=>{
+    if(_fis.filtroTipo&&(r.cfg.tipo||'')!==_fis.filtroTipo)return false;
+    if(_fis.filtroSt){const st=r.comp?r.comp.status:'aberta';if(st!==_fis.filtroSt)return false;}
+    if(_fis.filtroPend==='com'&&!r.pend.length)return false;
+    if(_fis.filtroPend&&_fis.filtroPend!=='com'&&!r.pend.some(p=>p.k===_fis.filtroPend))return false;
+    if(q&&!(r.c.nome||'').toLowerCase().includes(q)&&!(qd&&r.doc.includes(qd)))return false;
+    return true;
+  });
+}
+function _fisSel(id,val,opts,onch){return '<select class="si" id="'+id+'" onchange="'+onch+'" style="width:auto;min-width:150px">'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';}
+function _fisHtmlClientes(){
+  const L=_fisFiltrados();
+  const tot=k=>L.reduce((s,r)=>s+_fisN(r.comp&&r.comp[k]),0);
+  let h='<div class="metrics">'+
+    '<div class="metric m-blue"><div class="lbl">Serviço (NFS-e)</div><div class="val">'+fmt(tot('servico_total'))+'</div></div>'+
+    '<div class="metric m-green"><div class="lbl">Mercadoria (NF-e/NFC-e)</div><div class="val">'+fmt(tot('mercadoria_total'))+'</div></div>'+
+    '<div class="metric m-amber"><div class="lbl">Compras</div><div class="val">'+fmt(tot('compras_total'))+'</div></div>'+
+    '<div class="metric m-red"><div class="lbl">Com pendência de acesso</div><div class="val">'+L.filter(r=>r.pend.length).length+'</div></div></div>';
+  h+='<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem">'+
+    _fisSel('fis-f-tipo',_fis.filtroTipo,[['','Todos os tipos'],['servico','Serviço'],['comercio','Comércio'],['servico_comercio','Serviço e comércio']],"_fis.filtroTipo=this.value;renderFiscal()")+
+    _fisSel('fis-f-st',_fis.filtroSt,[['','Todos os status'],['aberta','Aberta'],['em_captacao','Em captação'],['fechada','Fechada'],['enviada','Enviada']],"_fis.filtroSt=this.value;renderFiscal()")+
+    _fisSel('fis-f-pend',_fis.filtroPend,[['','Todas as pendências'],['com','Com alguma pendência'],['semcert','Sem certificado'],['certvenc','Certificado vencendo'],['semproc','Sem procuração'],['semautxml','Sem autXML'],['acesso','Acesso pendente']],"_fis.filtroPend=this.value;renderFiscal()")+
+    '<input class="si" placeholder="Empresa ou CNPJ" value="'+_esc(_fis.busca)+'" oninput="_fis.busca=this.value;clearTimeout(window._fisT);window._fisT=setTimeout(renderFiscal,250)" style="width:220px">'+
+    '<span style="font-size:12px;color:#94a3b8">'+L.length+' empresas</span></div>';
+  h+='<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Regime / tipo</th><th>Receita</th><th style="text-align:right">Serviço</th><th style="text-align:right">Mercadoria</th><th style="text-align:right">Compras</th><th style="text-align:center">Notas</th><th>Fechamento</th><th>Pendências</th></tr></thead><tbody>'+
+    (L.map(r=>{const cp=r.comp||{};const st=FIS_ST[cp.status||'aberta'];const sit=r.cfg.situacao_receita||'';
+      return '<tr style="cursor:pointer" onclick="fisAbrirCliente(\''+r.doc+'\')"><td><div style="font-weight:600;color:#0f172a">'+_esc(r.c.nome)+(r.fora?' <span class="ctl-pill sem" title="CNPJ com notas, mas fora dos clientes ativos">fora do cadastro</span>':'')+'</div><div style="font-size:11.5px">'+docHtml(_fisDocFmt(r.doc))+'</div></td>'+
+      '<td style="font-size:12px;color:#475569">'+_esc(r.c.regime||'—')+'<div style="color:#94a3b8;font-size:11px">'+(FIS_TIPO[r.cfg.tipo]||'tipo não definido')+'</div></td>'+
+      '<td>'+(sit?_pill(sit==='ATIVA'?'ok':'vencido',_esc(sit)):'<span style="color:#cbd5e1">—</span>')+'</td>'+
+      '<td style="text-align:right;white-space:nowrap">'+(cp.servico_total?fmt(cp.servico_total):'—')+'</td><td style="text-align:right;white-space:nowrap">'+(cp.mercadoria_total?fmt(cp.mercadoria_total):'—')+'</td><td style="text-align:right;white-space:nowrap">'+(cp.compras_total?fmt(cp.compras_total):'—')+'</td>'+
+      '<td style="text-align:center">'+((cp.qtd_emitidas||0)+(cp.qtd_recebidas||0)||'—')+'</td>'+
+      '<td>'+_pill(st.c,st.t)+'</td>'+
+      '<td style="max-width:240px">'+(r.pend.map(p=>_pill(p.c,p.t)).join(' ')||'<span style="color:#16a34a;font-size:12px">✓</span>')+'</td></tr>';}).join('')||'<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:1.5rem">Nenhuma empresa neste filtro.</td></tr>')+
+  '</tbody></table></div></div>';
+  return h;
+}
+
+// ---------- Cliente → Competências ----------
+async function fisAbrirCliente(doc){
+  const r=_fis.rows.find(x=>x.doc===doc);if(!r)return;
+  _fis.cli=r;_fis.compSel=null;
+  const box=document.getElementById('fis-corpo');box.innerHTML='<p style="color:#94a3b8;padding:1rem">Carregando competências...</p>';
+  const ini=_fisComp1(_fisMesAnt(_fis.comp,23));
+  const {data}=await db.from('fiscal_competencias').select('*').eq('cnpj',doc).gte('competencia',ini).order('competencia',{ascending:false});
+  r.hist=data||[];
+  fisRenderCliente();
+}
+function fisVoltar(n){if(n===0){_fis.cli=null;_fis.compSel=null;}else _fis.compSel=null;renderFiscal();}
+function _fisMigalha(){
+  const r=_fis.cli;let h='<div style="font-size:12.5px;color:#64748b;margin-bottom:.8rem"><a href="#" onclick="event.preventDefault();fisVoltar(0)">Fiscal</a> › ';
+  if(_fis.compSel)h+='<a href="#" onclick="event.preventDefault();fisVoltar(1)">'+_esc(r.c.nome)+'</a> › <b>'+nomeMes(_fis.compSel)+'</b>';else h+='<b>'+_esc(r.c.nome)+'</b>';
+  return h+'</div>';
+}
+function fisRenderCliente(){
+  const r=_fis.cli,box=document.getElementById('fis-corpo');
+  const hist=r.hist||[];const porMes={};hist.forEach(x=>porMes[_fisMes(x.competencia)]=x);
+  const meses=Array.from({length:12},(_,i)=>i?_fisMesAnt(_fis.comp,i):_fis.comp);
+  const fat=x=>x?_fisN(x.servico_total)+_fisN(x.mercadoria_total):0;
+  const rbt12Ref=Array.from({length:12},(_,i)=>_fisMesAnt(_fis.comp,i+1)).reduce((s,m)=>s+fat(porMes[m]),0);
+  const acum12=meses.reduce((s,m)=>s+fat(porMes[m]),0);
+  const cfg=r.cfg||{};
+  let h=_fisMigalha()+'<div class="card" style="padding:1rem 1.2rem;margin-bottom:1rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">'+
+    '<div><div style="font-size:17px;font-weight:700;color:#0f172a">'+_esc(r.c.nome)+'</div><div style="font-size:12px;margin-top:.15rem">'+docHtml(_fisDocFmt(r.doc))+' · '+_esc(r.c.regime||'regime não informado')+' · '+(FIS_TIPO[cfg.tipo]||'tipo não definido')+(cfg.situacao_receita?' · Receita: <b>'+_esc(cfg.situacao_receita)+'</b>':'')+'</div>'+
+    '<div style="margin-top:.4rem">'+(r.pend.map(p=>_pill(p.c,p.t)).join(' ')||'<span style="color:#16a34a;font-size:12px">✓ Sem pendências de acesso</span>')+'</div></div>'+
+    '<div style="display:flex;gap:.5rem;flex-wrap:wrap">'+(r.c.id&&(typeof podeAcessarSub!=='function'||podeAcessarSub('fiscal','config'))?'<button class="btn btn-sm" onclick="fisConfig(\''+r.c.id+'\')">⚙ Configuração fiscal</button>':'')+'</div></div>';
+  h+='<div class="metrics"><div class="metric m-blue"><div class="lbl">Acumulado 12 meses (até '+nomeMesS(_fis.comp)+')</div><div class="val">'+fmt(acum12)+'</div></div>'+
+    '<div class="metric m-amber"><div class="lbl">RBT12 de referência p/ '+nomeMesS(_fis.comp)+'</div><div class="val">'+fmt(rbt12Ref)+'</div><div style="font-size:11px;color:#94a3b8;margin-top:.2rem">12 meses anteriores (base do Simples)</div></div></div>';
+  h+='<div class="card"><div class="card-hdr"><h2>Competências</h2><span style="font-size:11.5px;color:#64748b">Clique no mês para ver as notas</span></div><div class="tbl-wrap"><table><thead><tr><th>Mês</th><th style="text-align:right">Serviço</th><th style="text-align:right">Mercadoria</th><th style="text-align:right">Compras</th><th style="text-align:right">ISS próprio</th><th style="text-align:right">ISS retido</th><th style="text-align:right">IRRF/CSRF/INSS ret.</th><th>vs mês anterior</th><th>Status</th></tr></thead><tbody>'+
+    meses.map((m,i)=>{const x=porMes[m]||{};const ant=porMes[_fisMesAnt(m,1)];const f=fat(x),fa=fat(ant);
+      const varTxt=!f&&!fa?'—':fa?((f-fa)/fa*100).toFixed(0)+'%':'novo';const cor=f>=fa?'#16a34a':'#dc2626';
+      const st=FIS_ST[x.status||'aberta'];
+      return '<tr style="cursor:pointer" onclick="fisAbrirComp(\''+m+'\')"><td style="font-weight:600">'+nomeMes(m)+'</td><td style="text-align:right">'+(x.servico_total?fmt(x.servico_total):'—')+'</td><td style="text-align:right">'+(x.mercadoria_total?fmt(x.mercadoria_total):'—')+'</td><td style="text-align:right">'+(x.compras_total?fmt(x.compras_total):'—')+'</td><td style="text-align:right">'+(x.iss_proprio?fmt(x.iss_proprio):'—')+'</td><td style="text-align:right">'+(x.iss_retido?fmt(x.iss_retido):'—')+'</td><td style="text-align:right;font-size:12px">'+(_fisN(x.irrf_retido)+_fisN(x.csrf_retido)+_fisN(x.inss_retido)?fmt(_fisN(x.irrf_retido)+_fisN(x.csrf_retido)+_fisN(x.inss_retido)):'—')+'</td><td style="color:'+(varTxt==='—'?'#94a3b8':cor)+';font-size:12px">'+varTxt+'</td><td>'+_pill(st.c,st.t)+(x.fechado_por?'<div style="font-size:10.5px;color:#94a3b8">'+_esc(x.fechado_por)+'</div>':'')+'</td></tr>';}).join('')+
+  '</tbody></table></div></div>';
+  document.getElementById('fis-corpo').innerHTML=h;
+}
+
+// ---------- Competência → Notas ----------
+async function fisAbrirComp(m){
+  _fis.compSel=m;
+  const box=document.getElementById('fis-corpo');box.innerHTML='<p style="color:#94a3b8;padding:1rem">Carregando notas...</p>';
+  const {data}=await db.from('fiscal_notas').select('*').eq('cnpj_cliente',_fis.cli.doc).eq('competencia',_fisComp1(m)).order('data_emissao').limit(5000);
+  _fis.notas=data||[];
+  fisRenderNotas();
+}
+function _fisNotaGrupo(n){if(n.cancelada||/cancel|substitu/i.test(n.situacao||''))return 'canc';if(n.direcao==='recebida')return 'rec';return n.modelo==='nfse'?'nfse':'merc';}
+function fisNotaAba(a){_fis.notaAba=a;fisRenderNotas();}
+function fisRenderNotas(){
+  const r=_fis.cli,N=_fis.notas||[];
+  const abas=[['nfse','Emitidas – Serviço (NFS-e)'],['merc','Emitidas – Mercadoria (NF-e/NFC-e)'],['rec','Recebidas'],['canc','Canceladas e substituídas']];
+  const lst=N.filter(n=>_fisNotaGrupo(n)===_fis.notaAba);
+  const cp=(_fis.cli.hist||[]).find(x=>_fisMes(x.competencia)===_fis.compSel)||{};
+  const stOpts=Object.keys(FIS_ST).map(k=>'<option value="'+k+'"'+((cp.status||'aberta')===k?' selected':'')+'>'+FIS_ST[k].t+'</option>').join('');
+  let h=_fisMigalha()+'<div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem">'+
+    '<div class="ctl-tabs" style="margin:0">'+abas.map(a=>'<button class="'+(_fis.notaAba===a[0]?'active':'')+'" onclick="fisNotaAba(\''+a[0]+'\')">'+a[1]+' <span class="ctl-pill sem">'+N.filter(n=>_fisNotaGrupo(n)===a[0]).length+'</span></button>').join('')+'</div>'+
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><select class="si" style="width:auto" onchange="fisStatusComp(this.value)" title="Status do fechamento">'+stOpts+'</select>'+
+    '<button class="btn btn-sm" onclick="fisExportarNotas(\'cliente\')">⬇ Planilha</button><button class="btn btn-sm" onclick="fisBaixarZip()">🗜 XMLs (.zip)</button></div></div>';
+  const tot=lst.reduce((s,n)=>s+_fisN(n.valor_total),0);
+  h+='<div class="card"><div class="tbl-wrap"><table style="font-size:12.5px"><thead><tr><th>Nº / série</th><th>Data</th><th>Contraparte</th><th>Município</th><th>CFOP / cód. trib.</th><th style="text-align:right">Valor</th><th style="text-align:right">Base</th><th style="text-align:right">Alíq.</th><th style="text-align:right">ISS</th><th style="text-align:right">Retenções</th><th>Situação</th><th>Origem</th><th></th></tr></thead><tbody>'+
+    (lst.map(n=>{const ret=_fisN(n.irrf)+_fisN(n.csrf)+_fisN(n.inss)+(n.iss_retido?_fisN(n.valor_iss):0);
+      return '<tr><td style="white-space:nowrap;font-weight:600">'+_esc(n.numero||'—')+(n.serie?'<span style="color:#94a3b8;font-weight:400"> / '+_esc(n.serie)+'</span>':'')+'</td><td style="white-space:nowrap">'+_dtBR(n.data_emissao)+(n.competencia_doc&&_fisMes(n.competencia_doc)!==_fisMes(n.competencia)?'<div style="font-size:10.5px;color:#b45309">comp. '+nomeMesS(_fisMes(n.competencia_doc))+'</div>':'')+'</td>'+
+      '<td style="max-width:230px"><div>'+_esc(n.contraparte_nome||'—')+'</div><div style="font-size:11px;color:#94a3b8">'+_esc(_fisDocFmt(n.contraparte_doc))+'</div></td><td style="font-size:12px">'+_esc(n.municipio_incidencia||'—')+'</td><td style="font-size:12px">'+_esc(n.cfop||n.cod_trib||'—')+'</td>'+
+      '<td style="text-align:right;font-weight:600;white-space:nowrap">'+fmt(n.valor_total)+'</td><td style="text-align:right;white-space:nowrap">'+(n.base_iss?fmt(n.base_iss):'—')+'</td><td style="text-align:right">'+(n.aliq_iss?_fisN(n.aliq_iss).toLocaleString('pt-BR')+'%':'—')+'</td><td style="text-align:right;white-space:nowrap">'+(n.valor_iss?fmt(n.valor_iss)+(n.iss_retido?'<div style="font-size:10.5px;color:#b45309">retido</div>':''):'—')+'</td><td style="text-align:right;white-space:nowrap">'+(ret?fmt(ret):'—')+'</td>'+
+      '<td style="font-size:11.5px;max-width:140px">'+_esc(n.situacao||'—')+'</td><td style="font-size:11px;color:#64748b">'+_esc((n.origem||'').replace('importacao_claudio','Cláudio').replace('upload_xml','XML').replace('hub','Hub'))+'</td>'+
+      '<td style="white-space:nowrap"><button class="btn btn-sm" onclick="fisDetalhe(\''+n.id+'\')">Ver</button>'+(n.xml_path?' <button class="btn btn-sm" onclick="fisBaixarArq(\''+n.xml_path.replace(/'/g,"\\'")+'\')">XML</button>':'')+(n.pdf_path?' <button class="btn btn-sm" onclick="fisBaixarArq(\''+n.pdf_path.replace(/'/g,"\\'")+'\')">PDF</button>':'')+'</td></tr>';}).join('')||'<tr><td colspan="13" style="text-align:center;color:#94a3b8;padding:1.5rem">Nenhuma nota nesta aba.</td></tr>')+
+    (lst.length?'<tr style="background:#f8fafc;font-weight:700"><td colspan="5">Total ('+lst.length+' notas)</td><td style="text-align:right;white-space:nowrap">'+fmt(tot)+'</td><td colspan="7"></td></tr>':'')+
+  '</tbody></table></div></div>';
+  document.getElementById('fis-corpo').innerHTML=h;
+}
+function fisDetalhe(id){
+  const n=(_fis.notas||[]).find(x=>x.id===id);if(!n)return;
+  const linha=(k,v)=>v===null||v===undefined||v===''?'':'<tr><td style="color:#64748b;padding:.2rem .6rem .2rem 0;white-space:nowrap">'+k+'</td><td style="padding:.2rem 0">'+v+'</td></tr>';
+  _ctlEdit=null;
+  _abrirCtl('🧾 Nota '+(n.numero||''),_esc(n.cliente_nome||'')+' · '+(n.direcao==='emitida'?'Emitida':'Recebida')+' · '+({nfse:'NFS-e','55':'NF-e','65':'NFC-e',cte:'CT-e'}[n.modelo]||n.modelo),
+    '<table style="font-size:12.5px;width:100%">'+linha('Chave','<code style="font-size:11px;word-break:break-all">'+_esc(n.chave)+'</code>')+linha('Emissão',_dtBR(n.data_emissao))+linha('Competência declarada',n.competencia_doc?nomeMes(_fisMes(n.competencia_doc)):'')+
+    linha('Contraparte',_esc((n.contraparte_nome||'')+' '+_fisDocFmt(n.contraparte_doc)))+linha('Município de incidência',_esc(n.municipio_incidencia))+linha('Cód. tributação',_esc([n.cod_trib,n.desc_trib].filter(Boolean).join(' — ')))+linha('CFOP',_esc(n.cfop))+
+    linha('Valor',fmt(n.valor_total))+linha('Base ISS',n.base_iss?fmt(n.base_iss):'')+linha('Alíquota',n.aliq_iss?n.aliq_iss+'%':'')+linha('ISS',n.valor_iss?fmt(n.valor_iss)+(n.iss_retido?' (retido pelo tomador)':''):'')+
+    linha('IRRF',n.irrf?fmt(n.irrf):'')+linha('CSRF',n.csrf?fmt(n.csrf):'')+linha('INSS',n.inss?fmt(n.inss):'')+linha('Líquido',n.valor_liquido?fmt(n.valor_liquido):'')+linha('Situação',_esc(n.situacao))+linha('Origem',_esc(n.origem))+'</table>'+
+    '<details style="margin-top:.6rem"><summary style="cursor:pointer;font-size:12px;color:#64748b">Dados completos</summary><pre style="font-size:11px;white-space:pre-wrap;max-height:260px;overflow:auto;background:#f8fafc;padding:.6rem;border-radius:8px">'+_esc(JSON.stringify(n.dados||{},null,2))+'</pre></details>','Fechar');
+  document.getElementById('m-ctl-salvar').style.display='none';
+}
+async function fisBaixarArq(path){
+  const {data,error}=await db.storage.from('fiscal-xml').createSignedUrl(path,120);
+  if(error||!data){toastRC('✗ Não foi possível gerar o link');return;}
+  window.open(data.signedUrl,'_blank');
+}
+async function fisBaixarZip(){
+  const lst=(_fis.notas||[]).filter(n=>n.xml_path||n.pdf_path);
+  if(!lst.length){toastRC('Nenhum XML/PDF guardado nesta competência');return;}
+  try{
+    const JSZip=await _fisZip();const zip=new JSZip();
+    for(const n of lst)for(const p of [n.xml_path,n.pdf_path].filter(Boolean)){
+      const {data,error}=await db.storage.from('fiscal-xml').download(p);if(!error&&data)zip.file(p.split('/').pop(),data);
+    }
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=_fis.cli.doc+'_'+_fis.compSel+'.zip';a.click();
+  }catch(e){alert('Erro ao montar o .zip: '+e.message);}
+}
+async function fisStatusComp(st){
+  const r=_fis.cli,m=_fis.compSel;const quem=userNome||userEmail||'';
+  const p={cnpj:r.doc,competencia:_fisComp1(m),cliente_id:r.c.id||null,cliente_nome:r.c.nome,status:st,updated_at:new Date().toISOString()};
+  if(st==='fechada'||st==='enviada'){p.fechado_por=quem;p.fechado_em=new Date().toISOString();}
+  if(st==='enviada')p.enviado_em=new Date().toISOString();
+  const {error}=await db.from('fiscal_competencias').upsert([p],{onConflict:'cnpj,competencia'});
+  if(error){alert('Erro: '+error.message);return;}
+  toastRC('Status atualizado');
+  const {data}=await db.from('fiscal_competencias').select('*').eq('cnpj',r.doc).order('competencia',{ascending:false}).limit(24);r.hist=data||[];
+}
+
+// ---------- Exportação (planilha) ----------
+const _FIS_COLS_NOTA=[['Empresa','cliente_nome'],['CNPJ','cnpj_cliente'],['Direção','direcao'],['Modelo','modelo'],['Nº','numero'],['Série','serie'],['Emissão','data_emissao'],['Competência','competencia_doc'],['Contraparte doc','contraparte_doc'],['Contraparte','contraparte_nome'],['Município incidência','municipio_incidencia'],['Cód. trib.','cod_trib'],['CFOP','cfop'],['Valor','valor_total'],['Base ISS','base_iss'],['Alíq. ISS','aliq_iss'],['ISS','valor_iss'],['ISS retido','iss_retido'],['IRRF','irrf'],['CSRF','csrf'],['INSS','inss'],['Líquido','valor_liquido'],['Situação','situacao'],['Origem','origem'],['Chave','chave']];
+function _fisLinhasNotas(N){return N.map(n=>_FIS_COLS_NOTA.map(([t,k])=>{let v=n[k];if(k==='iss_retido')return v?'Sim':'Não';if(['valor_total','base_iss','aliq_iss','valor_iss','irrf','csrf','inss','valor_liquido'].includes(k))return v==null?null:_fisN(v);if(k==='data_emissao'&&v)return _dtBR(v);if(k==='competencia_doc'&&v)return _fisMes(v);return v==null?'':v;}));}
+async function fisExportarNotas(){
+  const XLSX=await _fisXLSX();const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet([_FIS_COLS_NOTA.map(c=>c[0])].concat(_fisLinhasNotas(_fis.notas||[])));
+  XLSX.utils.book_append_sheet(wb,ws,'Notas');
+  XLSX.writeFile(wb,'notas_'+_fis.cli.doc+'_'+_fis.compSel+'.xlsx');
+}
+
+// ---------- Fechamento do mês ----------
+function _fisLinhasFech(){
+  return _fis.rows.slice().sort((a,b)=>(a.fora-b.fora)||(a.c.nome||'').localeCompare(b.c.nome||'')).map(r=>{const cp=r.comp||{};
+    const temServ=r.cfg.tipo!=='comercio',temMerc=r.cfg.tipo==='comercio'||r.cfg.tipo==='servico_comercio';
+    const sitNfse=!temServ?'NFS-e: n/a':cp.qtd_emitidas&&_fisN(cp.servico_total)?'NFS-e: emitiu':r.pend.some(p=>p.k==='semproc')&&r.pend.some(p=>p.k==='acesso')?'NFS-e: acesso pendente (sem procuração)':'NFS-e: sem emissão';
+    const sitMerc=temMerc?(_fisN(cp.mercadoria_total)?'Mercadoria: levantada':'Mercadoria: acesso pendente'):'';
+    return {r,cp,lev:[sitNfse,sitMerc].filter(Boolean).join(' | ')};});
+}
+function _fisHtmlFechamento(){
+  const L=_fisLinhasFech();
+  const s=k=>L.reduce((t,x)=>t+_fisN(x.cp[k]),0);
+  const fech=L.filter(x=>['fechada','enviada'].includes(x.cp.status)).length;
+  let h='<div class="metrics">'+
+    '<div class="metric m-blue"><div class="lbl">Serviço (NFS-e)</div><div class="val">'+fmt(s('servico_total'))+'</div><div style="font-size:11.5px;color:#64748b;margin-top:.2rem">'+L.reduce((t,x)=>t+(x.cp.qtd_emitidas||0),0)+' notas emitidas</div></div>'+
+    '<div class="metric m-green"><div class="lbl">Mercadoria</div><div class="val">'+fmt(s('mercadoria_total'))+'</div></div>'+
+    '<div class="metric m-amber"><div class="lbl">ISS retido / IRRF retido</div><div class="val" style="font-size:18px">'+fmt(s('iss_retido'))+' / '+fmt(s('irrf_retido'))+'</div></div>'+
+    '<div class="metric m-red"><div class="lbl">Empresas fechadas</div><div class="val">'+fech+' / '+L.length+'</div></div></div>'+
+    '<div style="display:flex;justify-content:flex-end;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap"><button class="btn btn-sm" onclick="fisExportarFechamento()">⬇ Exportar planilha</button><button class="btn btn-sm btn-primary" onclick="fisEmailFechamento()">✉ Gerar e enviar e-mail do fechamento</button></div>';
+  h+='<div class="card"><div class="card-hdr"><h2>Fechamento de '+nomeMes(_fis.comp)+'</h2></div><div class="tbl-wrap"><table style="font-size:12.5px"><thead><tr><th>Cliente</th><th>Tipo</th><th style="text-align:right">Serviço</th><th style="text-align:right">Mercadoria</th><th style="text-align:right">Total</th><th style="text-align:center">Qtd</th><th style="text-align:right">ISS ret.</th><th style="text-align:right">IRRF ret.</th><th>Levantamento</th><th>Status</th></tr></thead><tbody>'+
+    L.map(x=>{const t=_fisN(x.cp.servico_total)+_fisN(x.cp.mercadoria_total);const st=FIS_ST[x.cp.status||'aberta'];
+      return '<tr style="cursor:pointer" onclick="fisAbrirCliente(\''+x.r.doc+'\')"><td><b>'+_esc(x.r.c.nome)+'</b>'+(x.r.fora?' <span class="ctl-pill sem">fora do cadastro</span>':'')+'<div style="font-size:11px;color:#94a3b8">'+_fisDocFmt(x.r.doc)+'</div></td><td style="font-size:11.5px">'+(FIS_TIPO[x.r.cfg.tipo]||'—')+'</td><td style="text-align:right;white-space:nowrap">'+(x.cp.servico_total?fmt(x.cp.servico_total):'—')+'</td><td style="text-align:right;white-space:nowrap">'+(x.cp.mercadoria_total?fmt(x.cp.mercadoria_total):'—')+'</td><td style="text-align:right;font-weight:700;white-space:nowrap">'+(t?fmt(t):'—')+'</td><td style="text-align:center">'+(x.cp.qtd_emitidas||'—')+'</td><td style="text-align:right;white-space:nowrap">'+(x.cp.iss_retido?fmt(x.cp.iss_retido):'—')+'</td><td style="text-align:right;white-space:nowrap">'+(x.cp.irrf_retido?fmt(x.cp.irrf_retido):'—')+'</td><td style="font-size:11.5px;color:#475569;max-width:260px">'+_esc(x.lev)+'</td><td>'+_pill(st.c,st.t)+'</td></tr>';}).join('')+
+    '<tr style="background:#f1f5f9;font-weight:700"><td colspan="2">TOTAL</td><td style="text-align:right;white-space:nowrap">'+fmt(s('servico_total'))+'</td><td style="text-align:right;white-space:nowrap">'+fmt(s('mercadoria_total'))+'</td><td style="text-align:right;white-space:nowrap">'+fmt(s('servico_total')+s('mercadoria_total'))+'</td><td style="text-align:center">'+L.reduce((t,x)=>t+(x.cp.qtd_emitidas||0),0)+'</td><td style="text-align:right;white-space:nowrap">'+fmt(s('iss_retido'))+'</td><td style="text-align:right;white-space:nowrap">'+fmt(s('irrf_retido'))+'</td><td colspan="2"></td></tr>'+
+  '</tbody></table></div></div>';
+  return h;
+}
+async function _fisWorkbookFechamento(){
+  const XLSX=await _fisXLSX();const L=_fisLinhasFech();
+  const resumo=[['FATURAMENTO '+_fis.comp.split('-').reverse().join('/')+' — levantamento das notas emitidas'],[],['Cliente','CNPJ','Tipo','Situação na Receita','Faturamento serviço (NFS-e)','Faturamento mercadoria (NF-e/NFC-e)','Total','Qtde notas','ISS retido','IRRF retido','Situação do levantamento','Status']];
+  L.forEach(x=>{const sv=_fisN(x.cp.servico_total),mc=_fisN(x.cp.mercadoria_total);resumo.push([x.r.c.nome+(x.r.fora?' (fora do cadastro)':''),_fisDocFmt(x.r.doc),FIS_TIPO[x.r.cfg.tipo]||'',x.r.cfg.situacao_receita||'',sv,mc,sv+mc,x.cp.qtd_emitidas||0,_fisN(x.cp.iss_retido)||null,_fisN(x.cp.irrf_retido)||null,x.lev,(FIS_ST[x.cp.status||'aberta']||{}).t]);});
+  const s=k=>L.reduce((t,x)=>t+_fisN(x.cp[k]),0);
+  resumo.push(['TOTAL','','','',s('servico_total'),s('mercadoria_total'),s('servico_total')+s('mercadoria_total'),L.reduce((t,x)=>t+(x.cp.qtd_emitidas||0),0),s('iss_retido'),s('irrf_retido'),'','']);
+  const {data:notas}=await db.from('fiscal_notas').select('*').eq('competencia',_fisComp1(_fis.comp)).order('cliente_nome').limit(10000);
+  const wb=XLSX.utils.book_new();
+  const w1=XLSX.utils.aoa_to_sheet(resumo);w1['!cols']=[{wch:44},{wch:20},{wch:18},{wch:12},{wch:16},{wch:16},{wch:14},{wch:8},{wch:10},{wch:10},{wch:50},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,w1,'Resumo por cliente');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([_FIS_COLS_NOTA.map(c=>c[0])].concat(_fisLinhasNotas(notas||[]))),'Notas');
+  return {XLSX,wb,total:s('servico_total')+s('mercadoria_total'),qtd:(notas||[]).length,L};
+}
+async function fisExportarFechamento(){
+  const {XLSX,wb}=await _fisWorkbookFechamento();
+  XLSX.writeFile(wb,'FATURAMENTO '+_fis.comp+' - fechamento.xlsx');
+}
+function fisEmailFechamento(){
+  _ctlEdit={tipo:'fisemail'};
+  _abrirCtl('✉ E-mail do fechamento','Gera a planilha de '+nomeMes(_fis.comp)+' (resumo por cliente + notas) e envia em anexo.',
+    '<div class="fg"><label>Para (separe por vírgula)</label><input id="fe-para" value="'+_esc(FIS_EMAILS)+'"></div>'+
+    '<div class="fg"><label>Assunto</label><input id="fe-assunto" value="Faturamento '+_fis.comp+' — levantamento das notas emitidas"></div>'+
+    '<label style="display:flex;gap:.45rem;font-size:12.5px;color:#334155;cursor:pointer"><input type="checkbox" id="fe-marcar" checked> Marcar as competências com notas como <b>Enviada</b></label>'+
+    '<div id="fe-res" style="font-size:12.5px;margin-top:.6rem"></div>','Gerar e enviar');
+}
+async function _fisEnviarEmail(){
+  const btn=document.getElementById('m-ctl-salvar');const res=document.getElementById('fe-res');
+  res.innerHTML='<span style="color:#64748b">Montando a planilha...</span>';
+  const {XLSX,wb,total,qtd,L}=await _fisWorkbookFechamento();
+  const b64=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
+  const linhas=L.filter(x=>_fisN(x.cp.servico_total)+_fisN(x.cp.mercadoria_total)>0).map(x=>'<tr><td style="padding:4px 10px 4px 0">'+_esc(x.r.c.nome)+'</td><td style="padding:4px 0;text-align:right">'+fmt(_fisN(x.cp.servico_total)+_fisN(x.cp.mercadoria_total))+'</td></tr>').join('');
+  const html='<div style="font-family:Arial,sans-serif;font-size:14px;color:#1e293b"><p>Segue em anexo o levantamento das notas emitidas em <b>'+nomeMes(_fis.comp)+'</b>.</p><p><b>Total: '+fmt(total)+'</b> · '+qtd+' notas · '+L.filter(x=>_fisN(x.cp.servico_total)+_fisN(x.cp.mercadoria_total)>0).length+' empresas com faturamento.</p><table style="border-collapse:collapse;font-size:13px">'+linhas+'</table><p style="color:#64748b;font-size:12px">Gerado pelo Portal Rodrigues — aba Fiscal.</p></div>';
+  res.innerHTML='<span style="color:#64748b">Enviando...</span>';
+  const {data:{session}}=await db.auth.getSession();
+  const r=await fetch('/.netlify/functions/fiscal-fechamento-email',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+((session&&session.access_token)||'')},
+    body:JSON.stringify({empresa_id:userEmpresa,para:document.getElementById('fe-para').value.split(',').map(s=>s.trim()).filter(Boolean),assunto:document.getElementById('fe-assunto').value,html,anexo_nome:'FATURAMENTO '+_fis.comp+' - fechamento.xlsx',anexo_base64:b64})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.erro||('HTTP '+r.status));
+  if(document.getElementById('fe-marcar').checked){
+    const agora=new Date().toISOString();
+    const ups=L.filter(x=>x.cp.cnpj).map(x=>({cnpj:x.cp.cnpj,competencia:_fisComp1(_fis.comp),status:'enviada',enviado_em:agora,updated_at:agora}));
+    if(ups.length)await db.from('fiscal_competencias').upsert(ups,{onConflict:'cnpj,competencia'});
+  }
+  res.innerHTML='<div class="alert alert-s">✓ E-mail enviado para '+_esc(document.getElementById('fe-para').value)+'.</div>';btn.style.display='none';
+  carregarFiscal();
+}
+
+// ---------- Configuração fiscal ----------
+function fisConfig(cliId){
+  const c=_fis.clis.find(x=>x.id===cliId)||{};const cfg=_fis.cfg[cliId]||{};
+  const cert=_fis.certs[cliId],pr=_fis.procs[cliId]||{};
+  const sel=(id,v,opts)=>'<select id="'+id+'" class="si" style="width:100%">'+opts.map(o=>'<option value="'+o[0]+'"'+((v||'')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+  const ck=(id,v,t)=>'<label style="display:flex;gap:.45rem;align-items:center;font-size:12.5px;color:#334155;cursor:pointer;margin-bottom:.4rem"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+'> '+t+'</label>';
+  const procTxt=o=>{const p=pr[o];return p?(CTL_PROC_ST[p.status]||p.status)+(p.validade?' até '+fmtDt(p.validade):''):'Não possui';};
+  _ctlEdit={tipo:'fisconfig',id:cliId};
+  _abrirCtl('⚙ Configuração fiscal',_esc(c.nome||'')+' · '+docHtml(c.documento||''),
+    '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:.6rem .8rem;font-size:12.5px;margin-bottom:.8rem;display:grid;grid-template-columns:auto 1fr;gap:.15rem .7rem">'+
+      '<span style="color:#64748b">Certificado A1</span><span>'+(cert?(cert.tipo||'A1')+(cert.validade?' · validade '+fmtDt(cert.validade):''):'<b style="color:#dc2626">não cadastrado</b>')+' · senha: <b>'+(cfg.senha_cert_cadastrada?'cadastrada':'não cadastrada')+'</b></span>'+
+      '<span style="color:#64748b">Procuração Rodrigues</span><span>'+procTxt('rodrigues')+'</span><span style="color:#64748b">Procuração Gabriel</span><span>'+procTxt('gabriel')+'</span>'+
+      '<span style="color:#64748b">Receita</span><span>'+_esc(cfg.situacao_receita||'não consultada')+(cfg.cnaes&&cfg.cnaes.length?' · '+cfg.cnaes.length+' CNAEs':'')+'</span>'+
+      '<span></span><span style="font-size:11px;color:#94a3b8">Certificado e procurações vêm da aba Controle — edite lá.</span></div>'+
+    '<div class="fr"><div class="fg"><label>Tipo</label>'+sel('fc-tipo',cfg.tipo,[['','—'],['servico','Serviço'],['comercio','Comércio'],['servico_comercio','Serviço e comércio']])+'</div>'+
+    '<div class="fg"><label>Sistema emissor do cliente</label><input id="fc-sis" value="'+_esc(cfg.sistema_emissor||'')+'" placeholder="Emissor Nacional, Bling, Tiny..."></div></div>'+
+    '<div class="fr"><div class="fg"><label>Captação NFS-e</label>'+sel('fc-mnfse',cfg.metodo_nfse,[['','—'],['procuracao','Procuração e-CAC'],['certificado','Certificado A1 do portal'],['upload','Upload de XML'],['sem_emissao','Não emite']])+'</div>'+
+    '<div class="fg"><label>Captação NF-e / NFC-e</label>'+sel('fc-mnfe',cfg.metodo_nfe,[['','—'],['autxml','autXML da Rodrigues'],['certificado','Certificado A1 do portal'],['eproc_sefaz','e-Procuração SEFAZ-RJ'],['upload','Upload de XML'],['nao_se_aplica','Não se aplica']])+'</div></div>'+
+    ck('fc-autxml',cfg.autxml_rodrigues,'CNPJ da Rodrigues (55.650.943/0001-51) está no <b>autXML</b> das notas do cliente')+
+    ck('fc-eproc',cfg.eproc_sefaz_rj,'Tem <b>e-Procuração SEFAZ-RJ</b> para a Rodrigues')+
+    '<div class="fg"><label>Observação</label><input id="fc-obs" value="'+_esc(cfg.observacao||'')+'"></div>'+
+    (cfg.cnaes&&cfg.cnaes.length?'<details><summary style="cursor:pointer;font-size:12px;color:#64748b">CNAEs ('+cfg.cnaes.length+')</summary><div style="font-size:11.5px;color:#475569;margin-top:.3rem">'+cfg.cnaes.map(x=>(x.principal?'<b>':'')+_esc(x.codigo+' — '+x.descricao)+(x.principal?'</b>':'')).join('<br>')+'</div></details>':''),'Salvar');
+}
+async function _fisSalvarConfig(id,quem,agora){
+  const v=k=>{const el=document.getElementById(k);return el?(el.value||'').trim():'';};
+  const p={cliente_id:id,empresa_id:userEmpresa||null,tipo:v('fc-tipo')||null,sistema_emissor:v('fc-sis')||null,metodo_nfse:v('fc-mnfse')||null,metodo_nfe:v('fc-mnfe')||null,
+    autxml_rodrigues:document.getElementById('fc-autxml').checked,eproc_sefaz_rj:document.getElementById('fc-eproc').checked,observacao:v('fc-obs')||null,atualizado_por:quem,updated_at:agora};
+  const {error}=await db.from('fiscal_config_cliente').upsert([p],{onConflict:'cliente_id'});if(error)throw error;
+}
+// Situação na Receita + CNAEs + tipo sugerido (BrasilAPI)
+function _fisTipoPorCnae(cods){
+  const div=cods.map(c=>parseInt(String(c).padStart(7,'0').slice(0,2),10));
+  const com=div.some(d=>(d>=45&&d<=47)||(d>=10&&d<=33));const serv=div.some(d=>!((d>=45&&d<=47)||(d>=10&&d<=33)));
+  return com&&serv?'servico_comercio':com?'comercio':'servico';
+}
+async function fisAtualizarReceita(){
+  const alvo=_fis.rows.filter(r=>!r.fora&&r.c.id&&r.doc.length===14);
+  if(!confirm('Consultar a Receita (BrasilAPI) para '+alvo.length+' empresas? Leva cerca de 1 segundo por empresa. O tipo só é preenchido onde ainda estiver em branco.'))return;
+  const st=document.getElementById('fis-status');let ok=0,falha=0;const quem=userNome||userEmail||'';
+  for(let i=0;i<alvo.length;i++){
+    const r=alvo[i];st.textContent='Consultando '+(i+1)+'/'+alvo.length+' — '+r.c.nome;
+    try{
+      const resp=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+r.doc);if(!resp.ok)throw new Error(resp.status);
+      const d=await resp.json();
+      const cnaes=[{codigo:String(d.cnae_fiscal||''),descricao:d.cnae_fiscal_descricao||'',principal:true}].concat((d.cnaes_secundarios||[]).filter(x=>x.codigo).map(x=>({codigo:String(x.codigo),descricao:x.descricao||'',principal:false})));
+      const p={cliente_id:r.c.id,empresa_id:userEmpresa||null,situacao_receita:d.descricao_situacao_cadastral||null,situacao_consultada_em:new Date().toISOString(),cnaes,atualizado_por:quem,updated_at:new Date().toISOString()};
+      if(!r.cfg.tipo)p.tipo=_fisTipoPorCnae(cnaes.map(x=>x.codigo));
+      const {error}=await db.from('fiscal_config_cliente').upsert([p],{onConflict:'cliente_id'});if(error)throw error;ok++;
+    }catch(e){falha++;}
+    await new Promise(z=>setTimeout(z,700));
+  }
+  st.textContent='Receita atualizada: '+ok+' ok'+(falha?', '+falha+' sem resposta (tente de novo depois)':'')+'.';
+  carregarFiscal();
+}
+
+// ---------- Importação: CSV (Cláudio) e XML ----------
+function fisImportar(){
+  _fis.imp=null;_ctlEdit={tipo:'fisimp'};
+  _abrirCtl('📥 Importar notas','<b>CSV/JSON</b> no formato do levantamento do Cláudio, ou <b>XML</b> de NF-e (55/65), NFS-e nacional e CT-e — um a um ou em .zip.',
+    '<div class="ctl-drop" style="margin-bottom:.8rem"><div class="fg" style="margin:0"><label>Arquivos (.csv, .json, .xml ou .zip)</label><input type="file" id="fi-arq" multiple accept=".csv,.json,.xml,.zip,text/csv,application/json,text/xml,application/zip" onchange="fisLerArquivos(this)"></div></div>'+
+    '<div id="fi-res" style="font-size:12.5px"></div>','Importar');
+}
+function _fisCsv(txt){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+    else if(ch==='"')q=true;else if(ch===','||ch===';'){row.push(f);f='';}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f='';}else if(ch!=='\r')f+=ch;}
+  if(f||row.length){row.push(f);rows.push(row);}
+  const hd=(rows.shift()||[]).map(h=>h.trim().toLowerCase());
+  return rows.filter(r=>r.some(x=>x.trim())).map(r=>{const o={};hd.forEach((h,i)=>o[h]=(r[i]||'').trim());return o;});
+}
+const _fisDataBR=s=>{s=String(s||'').trim();let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return m[3]+'-'+m[2]+'-'+m[1];m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null;};
+const _fisCompBR=s=>{s=String(s||'').trim();let m=s.match(/^(\d{2})\/(\d{4})$/);if(m)return m[2]+'-'+m[1]+'-01';m=s.match(/^(\d{4})-(\d{2})/);return m?m[1]+'-'+m[2]+'-01':null;};
+function _fisCliPorDoc(doc){return _fis.clis.find(c=>_fisDig(c.documento)===doc)||null;}
+function _fisNotaDeLinha(o){
+  const cnpj=_fisDig(o.cnpj||o.cnpj_cliente);const emis=_fisDataBR(o.emissao||o.data_emissao);
+  const tdoc=_fisDig(o.tomador_doc||o.contraparte_doc);
+  const sit=o.situacao||'';const cli=_fisCliPorDoc(cnpj);
+  return {empresa_id:userEmpresa||null,cliente_id:cli?cli.id:null,cnpj_cliente:cnpj,cliente_nome:o.empresa||o.cliente_nome||(cli&&cli.nome)||null,
+    competencia:emis?emis.slice(0,7)+'-01':_fisCompBR(o.competencia),competencia_doc:_fisCompBR(o.competencia),
+    direcao:(o.direcao||'emitida').toLowerCase(),modelo:(o.modelo||'nfse').toLowerCase(),chave:_fisDig(o.chave)||o.chave,numero:o.numero||null,serie:o.serie||null,data_emissao:emis,
+    contraparte_doc:tdoc&&tdoc.length>=11?tdoc:null,contraparte_nome:o.tomador||o.contraparte_nome||(!tdoc&&o.tomador_doc?o.tomador_doc:null),
+    municipio_incidencia:o.municipio_incidencia||null,cod_trib:o.cod_trib||null,desc_trib:o.desc_trib||null,cfop:o.cfop||null,
+    valor_total:_fisN(o.valor_servico||o.valor_total),base_iss:o.bc_iss||o.base_iss?_fisN(o.bc_iss||o.base_iss):null,aliq_iss:o.aliq_iss?_fisN(o.aliq_iss):null,valor_iss:_fisN(o.iss||o.valor_iss),
+    iss_retido:/^(2|3)/.test(String(o.retencao_iss||''))||String(o.iss_retido||'').toLowerCase()==='true',irrf:_fisN(o.irrf),csrf:_fisN(o.csrf),inss:_fisN(o.inss),valor_liquido:o.liquido||o.valor_liquido?_fisN(o.liquido||o.valor_liquido):null,
+    situacao:sit||null,cancelada:/cancel|substitu/i.test(sit),origem:o.origem||'importacao_claudio',dados:o};
+}
+// ----- XML -----
+function _x(el,path){if(!el)return null;let cur=[el];for(const p of path.split('/')){const nx=[];cur.forEach(c=>{for(const ch of c.children)if(ch.localName===p)nx.push(ch);});if(!nx.length)return null;cur=nx;}return cur[0];}
+const _xt=(el,path)=>{const n=_x(el,path);return n?n.textContent.trim():null;};
+function _xFind(el,name){if(!el)return null;if(el.localName===name)return el;const r=el.getElementsByTagNameNS('*',name);return r.length?r[0]:null;}
+function _fisParseXml(txt,nomeArq){
+  const doc=new DOMParser().parseFromString(txt,'text/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw new Error(nomeArq+': XML inválido');
+  const root=doc.documentElement;
+  // Evento de cancelamento de NF-e
+  const ev=_xFind(root,'infEvento');
+  if(ev&&!_xFind(root,'infNFe')){const tp=_xt(ev,'tpEvento');if(tp==='110111')return {cancelamento:true,chave:_xt(ev,'chNFe'),arquivo:nomeArq};throw new Error(nomeArq+': evento '+tp+' não tratado');}
+  const nfe=_xFind(root,'infNFe');
+  if(nfe){
+    const ide=_x(nfe,'ide'),emit=_x(nfe,'emit'),dest=_x(nfe,'dest'),tot=_x(nfe,'total/ICMSTot');
+    const chave=(nfe.getAttribute('Id')||'').replace(/^NFe/,'');
+    const det=_x(nfe,'det');const cfop=det?_xt(det,'prod/CFOP'):null;
+    const emitDoc=_xt(emit,'CNPJ')||_xt(emit,'CPF'),destDoc=dest?(_xt(dest,'CNPJ')||_xt(dest,'CPF')):null;
+    const dh=_xt(ide,'dhEmi')||_xt(ide,'dEmi');
+    return {modelo:_xt(ide,'mod')||'55',chave,numero:_xt(ide,'nNF'),serie:_xt(ide,'serie'),data_emissao:dh?dh.slice(0,10):null,
+      emit:{doc:emitDoc,nome:_xt(emit,'xNome')},dest:{doc:destDoc,nome:dest?_xt(dest,'xNome'):null},
+      municipio:_xt(emit,'enderEmit/xMun'),cfop,valor:_fisN(_xt(tot,'vNF')),situacao:_xFind(root,'protNFe')?'Autorizada ('+(_xt(_xFind(root,'infProt'),'cStat')||'')+')':'Sem protocolo',
+      irrf:_fisN(_xt(nfe,'total/retTrib/vIRRF')),csrf:_fisN(_xt(nfe,'total/retTrib/vRetCSLL'))+_fisN(_xt(nfe,'total/retTrib/vRetPIS'))+_fisN(_xt(nfe,'total/retTrib/vRetCOFINS')),inss:_fisN(_xt(nfe,'total/retTrib/vRetPrev'))};
+  }
+  const cte=_xFind(root,'infCte');
+  if(cte){
+    const ide=_x(cte,'ide'),emit=_x(cte,'emit');const toma=_xFind(cte,'toma')||_x(cte,'dest')||_x(cte,'rem');
+    const dh=_xt(ide,'dhEmi');
+    return {modelo:'cte',chave:(cte.getAttribute('Id')||'').replace(/^CTe/,''),numero:_xt(ide,'nCT'),serie:_xt(ide,'serie'),data_emissao:dh?dh.slice(0,10):null,
+      emit:{doc:_xt(emit,'CNPJ')||_xt(emit,'CPF'),nome:_xt(emit,'xNome')},dest:{doc:toma?(_xt(toma,'CNPJ')||_xt(toma,'CPF')):null,nome:toma?_xt(toma,'xNome'):null},
+      municipio:_xt(ide,'xMunIni'),cfop:_xt(ide,'CFOP'),valor:_fisN(_xt(cte,'vPrest/vTPrest')),situacao:_xFind(root,'protCTe')?'Autorizado':'Sem protocolo',irrf:0,csrf:0,inss:0};
+  }
+  const nfs=_xFind(root,'infNFSe');
+  if(nfs){
+    const dps=_xFind(nfs,'infDPS');const emit=_x(nfs,'emit');const toma=dps?_x(dps,'toma'):null;const val=_x(nfs,'valores');
+    const tribMun=dps?_xFind(dps,'tribMun'):null;const tribFed=dps?_xFind(dps,'tribFed'):null;
+    const tpRet=tribMun?_xt(tribMun,'tpRetISSQN'):null;
+    const pc=tribFed?_x(tribFed,'piscofins'):null;const pcRet=pc&&_xt(pc,'tpRetPisCofins')==='1';
+    const dh=dps?(_xt(dps,'dhEmi')||''):(_xt(nfs,'dhProc')||'');
+    const dComp=dps?_xt(dps,'dCompet'):null;
+    const cst=_xt(nfs,'cStat');
+    return {modelo:'nfse',chave:(nfs.getAttribute('Id')||'').replace(/^NFS/,''),numero:_xt(nfs,'nNFSe'),serie:dps?_xt(dps,'serie'):null,data_emissao:dh?dh.slice(0,10):null,competencia_doc:dComp?dComp.slice(0,7)+'-01':null,
+      emit:{doc:_xt(emit,'CNPJ')||_xt(emit,'CPF'),nome:_xt(emit,'xNome')},dest:{doc:toma?(_xt(toma,'CNPJ')||_xt(toma,'CPF')):null,nome:toma?_xt(toma,'xNome'):null},
+      municipio:_xt(nfs,'xLocIncid')||_xt(nfs,'xLocPrestacao'),cod_trib:dps?_xt(_xFind(dps,'cServ'),'cTribNac'):null,desc_trib:_xt(nfs,'xTribNac'),
+      valor:_fisN(dps?_xt(_xFind(dps,'vServPrest'),'vServ'):null),base_iss:val?_fisN(_xt(val,'vBC')):null,aliq_iss:val?_fisN(_xt(val,'pAliqAplic')):null,valor_iss:val?_fisN(_xt(val,'vISSQN')):0,
+      iss_retido:tpRet==='2'||tpRet==='3',liquido:val?_fisN(_xt(val,'vLiq')):null,
+      irrf:tribFed?_fisN(_xt(tribFed,'vRetIRRF')):0,csrf:(tribFed?_fisN(_xt(tribFed,'vRetCSLL')):0)+(pcRet?_fisN(_xt(pc,'vPis'))+_fisN(_xt(pc,'vCofins')):0),inss:tribFed?_fisN(_xt(tribFed,'vRetCP')):0,
+      situacao:cst==='100'?'100 - NFS-e Gerada':cst?('cStat '+cst):'NFS-e'};
+  }
+  throw new Error(nomeArq+': layout não reconhecido (esperado NF-e, NFC-e, NFS-e nacional ou CT-e)');
+}
+function _fisNotaDeXml(p,txt){
+  const ed=_fisDig(p.emit.doc),dd=_fisDig(p.dest.doc);
+  const ce=_fisCliPorDoc(ed),cd=dd?_fisCliPorDoc(dd):null;
+  let direcao='emitida',cnpj=ed,cli=ce,outro=p.dest;
+  if(!ce&&cd){direcao='recebida';cnpj=dd;cli=cd;outro=p.emit;}
+  const comp=p.data_emissao?p.data_emissao.slice(0,7)+'-01':null;
+  return {nota:{empresa_id:userEmpresa||null,cliente_id:cli?cli.id:null,cnpj_cliente:cnpj,cliente_nome:cli?cli.nome:(direcao==='emitida'?p.emit.nome:p.dest.nome),
+    competencia:comp,competencia_doc:p.competencia_doc||null,direcao,modelo:p.modelo,chave:p.chave,numero:p.numero,serie:p.serie,data_emissao:p.data_emissao,
+    contraparte_doc:_fisDig(outro.doc)||null,contraparte_nome:outro.nome,municipio_incidencia:p.municipio,cod_trib:p.cod_trib||null,desc_trib:p.desc_trib||null,cfop:p.cfop||null,
+    valor_total:p.valor,base_iss:p.base_iss||null,aliq_iss:p.aliq_iss||null,valor_iss:p.valor_iss||0,iss_retido:!!p.iss_retido,irrf:p.irrf||0,csrf:p.csrf||0,inss:p.inss||0,valor_liquido:p.liquido||null,
+    situacao:p.situacao,cancelada:false,origem:'upload_xml',dados:{emit:p.emit,dest:p.dest}},vinculado:!!cli,xml:txt};
+}
+async function fisLerArquivos(inp){
+  const res=document.getElementById('fi-res');const files=[...inp.files];if(!files.length)return;
+  res.innerHTML='<span style="color:#64748b">Lendo '+files.length+' arquivo(s)...</span>';
+  const notas=[],xmls={},cancel=[],erros=[];let semVinc=0;
+  try{
+    const entradas=[];
+    for(const f of files){
+      if(/\.zip$/i.test(f.name)){const JSZip=await _fisZip();const z=await JSZip.loadAsync(f);for(const nm of Object.keys(z.files)){if(!z.files[nm].dir&&/\.xml$/i.test(nm))entradas.push({nome:nm,txt:await z.files[nm].async('string')});}}
+      else entradas.push({nome:f.name,txt:await f.text()});
+    }
+    for(const e of entradas){
+      try{
+        if(/\.csv$/i.test(e.nome))_fisCsv(e.txt.replace(/^\ufeff/,'')).forEach(o=>notas.push(_fisNotaDeLinha(o)));
+        else if(/\.json$/i.test(e.nome)){const j=JSON.parse(e.txt);(Array.isArray(j)?j:(j.notas||[])).forEach(o=>notas.push(_fisNotaDeLinha(o)));}
+        else{const p=_fisParseXml(e.txt,e.nome);if(p.cancelamento){cancel.push(p.chave);continue;}const r=_fisNotaDeXml(p,e.txt);if(!r.vinculado)semVinc++;notas.push(r.nota);xmls[r.nota.chave]=r.xml;}
+      }catch(err){erros.push(err.message);}
+    }
+  }catch(err){res.innerHTML='<div style="color:#dc2626">⚠ '+_esc(err.message)+'</div>';return;}
+  const validas=notas.filter(n=>n.chave&&n.cnpj_cliente&&n.competencia);
+  const uniq={};validas.forEach(n=>uniq[n.chave]=n);const lst=Object.values(uniq);
+  _fis.imp={notas:lst,xmls,cancel};
+  const sm=k=>lst.reduce((s,n)=>s+_fisN(n[k]),0);
+  const empresas=new Set(lst.map(n=>n.cnpj_cliente)).size;
+  const forCad=new Set(lst.filter(n=>!n.cliente_id).map(n=>n.cnpj_cliente)).size;
+  const porComp={};lst.forEach(n=>{const m=_fisMes(n.competencia);porComp[m]=(porComp[m]||0)+1;});
+  res.innerHTML='<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:.7rem .85rem;display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem">'+
+    '<span style="color:#64748b">Notas</span><b>'+lst.length+(notas.length-lst.length?' <span style="color:#b45309;font-weight:400">('+(notas.length-lst.length)+' ignoradas: sem chave/CNPJ/data ou repetidas)</span>':'')+'</b>'+
+    '<span style="color:#64748b">Empresas</span><span>'+empresas+(forCad?' <span style="color:#b45309">('+forCad+' fora do cadastro de clientes)</span>':'')+'</span>'+
+    '<span style="color:#64748b">Valor total</span><b>'+fmt(sm('valor_total'))+'</b>'+
+    '<span style="color:#64748b">ISS retido</span><span>'+fmt(lst.filter(n=>n.iss_retido).reduce((s,n)=>s+_fisN(n.valor_iss),0))+'</span>'+
+    '<span style="color:#64748b">IRRF</span><span>'+fmt(sm('irrf'))+'</span>'+
+    '<span style="color:#64748b">Competências</span><span>'+Object.keys(porComp).sort().map(m=>nomeMesS(m)+': '+porComp[m]).join(' · ')+'</span>'+
+    (Object.keys(xmls).length?'<span style="color:#64748b">XMLs</span><span>'+Object.keys(xmls).length+' serão guardados no storage'+(semVinc?' · '+semVinc+' sem cliente vinculado':'')+'</span>':'')+
+    (cancel.length?'<span style="color:#64748b">Cancelamentos</span><span>'+cancel.length+' nota(s) serão marcadas como canceladas</span>':'')+
+  '</div>'+(erros.length?'<div style="color:#dc2626;margin-top:.4rem;font-size:12px">'+erros.map(_esc).join('<br>')+'</div>':'');
+}
+async function _fisImportarAplicar(){
+  const imp=_fis.imp;if(!imp||(!imp.notas.length&&!imp.cancel.length))throw new Error('Selecione os arquivos.');
+  const res=document.getElementById('fi-res');let n=0;
+  for(const nota of imp.notas){
+    const xml=imp.xmls[nota.chave];
+    if(xml){const path=nota.cnpj_cliente+'/'+_fisMes(nota.competencia)+'/'+nota.chave+'.xml';
+      const {error}=await db.storage.from('fiscal-xml').upload(path,new Blob([xml],{type:'text/xml'}),{upsert:true});
+      if(error)throw new Error('Storage: '+error.message);nota.xml_path=path;}
+  }
+  for(let i=0;i<imp.notas.length;i+=200){
+    const {error}=await db.from('fiscal_notas').upsert(imp.notas.slice(i,i+200),{onConflict:'chave'});if(error)throw error;n+=Math.min(200,imp.notas.length-i);
+    res.insertAdjacentHTML('beforeend','<div style="color:#64748b;font-size:12px">… '+n+' gravadas</div>');
+  }
+  for(const ch of imp.cancel){await db.from('fiscal_notas').update({cancelada:true,situacao:'Cancelada'}).eq('chave',ch);}
+  return n;
 }
 
 </script>
