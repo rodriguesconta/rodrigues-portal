@@ -3121,6 +3121,9 @@ async function salvarCliente(){
   // Salvar obrigações marcadas
   if(cliId){
     const cbMarcados=[...document.querySelectorAll('.cli-obrig-cb:checked')].map(cb=>cb.value);
+    const {data:_obAnt}=id?await db.from('cliente_obrigacoes').select('obrigacao_modelo_id').eq('cliente_id',cliId).eq('ativo',true):{data:[]};
+    const _antSet=new Set((_obAnt||[]).map(x=>x.obrigacao_modelo_id));
+    var _obNovas=cbMarcados.filter(x=>!_antSet.has(x));
     // Remover vínculos antigos
     await db.from('cliente_obrigacoes').delete().eq('cliente_id',cliId);
     // Inserir novos
@@ -3129,6 +3132,19 @@ async function salvarCliente(){
       await db.from('cliente_obrigacoes').insert(novas);
     }
   }
+  // Tarefas do mês atual na hora (a rotina automática só roda no dia 1):
+  // cliente novo, início das obrigações alterado ou obrigação nova marcada.
+  let _tarefasCriadas=0;
+  try{
+    const _antes=id?((todosClis||[]).find(x=>x.id===id)||{}):{};
+    const _iniMudou=!!id&&(_antes.inicio_obrigacoes||null)!==(p.inicio_obrigacoes||null);
+    const _novas=(typeof _obNovas!=='undefined')?_obNovas:[];
+    if(cliId&&p.status==='ativo'&&(!p.inicio_obrigacoes||p.inicio_obrigacoes<=mesAtual())&&(!id||_iniMudou||_novas.length)){
+      const {data:nT,error:eT}=await db.rpc('gerar_tarefas_cliente',{p_cliente:cliId,p_obrigacoes:(!id||_iniMudou)?null:_novas});
+      if(!eT)_tarefasCriadas=nT||0;else console.warn('gerar_tarefas_cliente:',eT.message);
+    }
+  }catch(e){console.warn(e);}
+  if(_tarefasCriadas)toastRC('✓ '+_tarefasCriadas+' tarefa(s) de '+nomeMes(mesAtual())+' criadas para este cliente');
   await logEvento({tipo_evento:'cliente_cadastrado',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:(id?'Cliente editado: ':'Cliente cadastrado: ')+p.nome,dados_json:{documento:p.documento,honorario:p.honorario,dia_vencimento:p.dia_vencimento,status:p.status,regime:regime}});
   carregarClis();
   if(!id && cliId){
