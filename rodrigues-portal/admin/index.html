@@ -1886,6 +1886,14 @@ tr:hover td{background:#f8fafc}
           <option value="imune">Imune (Igreja/ONG)</option>
         </select>
       </div>
+      <div class="fg" style="margin:.2rem 0 .6rem"><label>Início das obrigações * <span style="font-weight:400;color:#94a3b8">(1º mês em que entregamos as obrigações deste cliente)</span></label>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
+          <input type="month" id="c-inicio-obrig" style="width:auto" oninput="cliIniObrigInfo()">
+          <button type="button" class="btn btn-sm" id="c-io-atual" onclick="cliIniObrigSet(0)">Este mês</button>
+          <button type="button" class="btn btn-sm" id="c-io-prox" onclick="cliIniObrigSet(1)">Próximo mês</button>
+        </div>
+        <div id="c-inicio-obrig-info" style="font-size:11.5px;color:#64748b;margin-top:.3rem"></div>
+      </div>
       <div id="cli-obrigacoes-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem .75rem;background:#f8fafc;border-radius:8px;padding:.7rem"></div>
     </div>
 
@@ -2794,7 +2802,9 @@ function renderClis(lista){
     acoes+='<button class="btn btn-danger btn-sm" onclick="excluirCli(\''+c.id+'\',\''+c.nome.replace(/\'/g,"\\'")+'\')">Excluir</button>';
     const _iniC=c.inicio_cobranca?String(c.inicio_cobranca).slice(0,7):'';
     const iniBadge=_iniC&&_iniC>mesAtual()?' <span class="badge" style="background:#eff6ff;color:#1d4ed8;font-size:10.5px" title="Não entra no Gerar cobranças antes disso">💳 cobra a partir de '+nomeMesS(_iniC)+'</span>':'';
-    tb.innerHTML+='<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>';
+    const _iniO=c.inicio_obrigacoes?String(c.inicio_obrigacoes).slice(0,7):'';
+    const iniObBadge=_iniO&&_iniO>mesAtual()?' <span class="badge" style="background:#f5f3ff;color:#6d28d9;font-size:10.5px" title="Tarefas recorrentes só a partir deste mês">📋 obrigações a partir de '+nomeMesS(_iniO)+'</span>':'';
+    tb.innerHTML+='<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+iniObBadge+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>';
   });
 }
 
@@ -2823,7 +2833,8 @@ async function carregarObrigacoesGrid(clienteId){
 async function abrirModalCliente(){
   document.getElementById('m-cli-title').textContent='Novo cliente';
   document.getElementById('c-id').value='';
-  ['c-nome','c-doc','c-email','c-tel','c-hon','c-venc','c-cidade','c-uf','c-inicio-cob','c-cep','c-rua','c-numero','c-bairro','c-complemento'].forEach(id=>document.getElementById(id).value='');
+  ['c-nome','c-doc','c-email','c-tel','c-hon','c-venc','c-cidade','c-uf','c-inicio-cob','c-inicio-obrig','c-cep','c-rua','c-numero','c-bairro','c-complemento'].forEach(id=>document.getElementById(id).value='');
+  cliIniObrigInfo();
   document.getElementById('c-status').value='ativo';
   document.getElementById('c-regime').value='';
   document.getElementById('c-err').classList.add('hidden');
@@ -2852,6 +2863,7 @@ async function editarCli(id){
   document.getElementById('c-status').value=c.status||'ativo';
   document.getElementById('c-regime').value=c.regime||'';
   document.getElementById('c-inicio-cob').value=c.inicio_cobranca||'';
+  document.getElementById('c-inicio-obrig').value=c.inicio_obrigacoes||'';cliIniObrigInfo();
   document.getElementById('c-err').classList.add('hidden');
   document.getElementById('cnpj-status').textContent='';
   await carregarObrigacoesGrid(id);
@@ -2977,7 +2989,7 @@ async function abrirPerfilCliente(id){
 }
 // ===== Ciclo de vida / histórico do cadastro (perfil) =====
 let _perfilHist={c:null,hist:[],histLog:[]};
-const _CAMPO_LBL={nome:'Nome / Razão social',documento:'CNPJ/CPF',email:'E-mail',telefone:'Telefone',honorario:'Honorário',dia_vencimento:'Dia de vencimento',cidade:'Cidade',estado:'UF',cep:'CEP',rua:'Rua',numero:'Número',bairro:'Bairro',complemento:'Complemento',status:'Status',regime:'Regime',inicio_cobranca:'Início da cobrança',responsavel_contato:'Responsável (contato)',emails_secundarios:'E-mails secundários',motivo_paralisacao:'Motivo da paralisação'};
+const _CAMPO_LBL={nome:'Nome / Razão social',documento:'CNPJ/CPF',email:'E-mail',telefone:'Telefone',honorario:'Honorário',dia_vencimento:'Dia de vencimento',cidade:'Cidade',estado:'UF',cep:'CEP',rua:'Rua',numero:'Número',bairro:'Bairro',complemento:'Complemento',status:'Status',regime:'Regime',inicio_cobranca:'Início da cobrança',inicio_obrigacoes:'Início das obrigações',responsavel_contato:'Responsável (contato)',emails_secundarios:'E-mails secundários',motivo_paralisacao:'Motivo da paralisação'};
 const _CAMPO_OCULTO=['updated_at','empresa_id','paralisado_em','reativado_em','created_at','id'];
 function _dtBR(iso,comHora){if(!iso)return'—';const d=new Date(iso.length===10?iso+'T12:00:00':iso);if(isNaN(d))return iso;return comHora?d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('pt-BR');}
 function _tempoDesde(iso){if(!iso)return'';const d=new Date(iso.length===10?iso+'T12:00:00':iso);const m=(new Date().getFullYear()-d.getFullYear())*12+(new Date().getMonth()-d.getMonth());if(m<1)return'este mês';if(m<12)return'há '+m+(m===1?' mês':' meses');const a=Math.floor(m/12),r=m%12;return'há '+a+(a===1?' ano':' anos')+(r?' e '+r+(r===1?' mês':' meses'):'');}
@@ -3081,9 +3093,10 @@ function renderVisao360(mes){
 async function salvarCliente(){
   const id=document.getElementById('c-id').value;
   const regime=document.getElementById('c-regime').value;
-  const p={nome:document.getElementById('c-nome').value.trim(),documento:document.getElementById('c-doc').value.trim(),email:document.getElementById('c-email').value.trim(),telefone:document.getElementById('c-tel').value.trim(),honorario:parseFloat(document.getElementById('c-hon').value)||0,dia_vencimento:parseInt(document.getElementById('c-venc').value)||10,cidade:document.getElementById('c-cidade').value.trim(),estado:document.getElementById('c-uf').value.trim(),cep:document.getElementById('c-cep').value.trim()||null,rua:document.getElementById('c-rua').value.trim()||null,numero:document.getElementById('c-numero').value.trim()||null,bairro:document.getElementById('c-bairro').value.trim()||null,complemento:document.getElementById('c-complemento').value.trim()||null,status:document.getElementById('c-status').value,regime:regime||null,inicio_cobranca:document.getElementById('c-inicio-cob').value||null};
+  const p={nome:document.getElementById('c-nome').value.trim(),documento:document.getElementById('c-doc').value.trim(),email:document.getElementById('c-email').value.trim(),telefone:document.getElementById('c-tel').value.trim(),honorario:parseFloat(document.getElementById('c-hon').value)||0,dia_vencimento:parseInt(document.getElementById('c-venc').value)||10,cidade:document.getElementById('c-cidade').value.trim(),estado:document.getElementById('c-uf').value.trim(),cep:document.getElementById('c-cep').value.trim()||null,rua:document.getElementById('c-rua').value.trim()||null,numero:document.getElementById('c-numero').value.trim()||null,bairro:document.getElementById('c-bairro').value.trim()||null,complemento:document.getElementById('c-complemento').value.trim()||null,status:document.getElementById('c-status').value,regime:regime||null,inicio_cobranca:document.getElementById('c-inicio-cob').value||null,inicio_obrigacoes:document.getElementById('c-inicio-obrig').value||null};
   const err=document.getElementById('c-err');
   if(!p.nome||!p.documento){err.textContent='Nome e documento obrigatórios';err.classList.remove('hidden');return;}
+  if(!id&&!p.inicio_obrigacoes){err.style.color='';err.textContent='Escolha o início das obrigações (este mês ou próximo mês).';err.classList.remove('hidden');document.getElementById('c-inicio-obrig').focus();return;}
   const {data:ret,error}=id?await db.from('clientes').update(p).eq('id',id).select().single():await db.from('clientes').insert([p]).select().single();
   if(error){err.textContent=error.message;err.classList.remove('hidden');return;}
   const cliId=ret?.id||id;
@@ -3096,6 +3109,13 @@ async function salvarCliente(){
         await db.from('cobrancas').delete().in('id',antes.map(c=>c.id));
         await logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:'Cobrança(s) EXCLUÍDA(S) antes do início da cobrança ('+p.inicio_cobranca.slice(0,7)+'): '+p.nome,dados_json:{acao:'exclusao_inicio_cobranca',ids:antes.map(c=>c.id)}});
       }
+    }
+  }
+  // Início das obrigações no futuro: tarefas recorrentes pendentes antes dessa data não deveriam existir
+  if(cliId&&p.inicio_obrigacoes){
+    const {data:tAntes}=await db.from('tarefas').select('id,titulo,competencia,status').eq('cliente_id',cliId).eq('tipo','recorrente').lt('competencia',p.inicio_obrigacoes).neq('status','enviado');
+    if(tAntes&&tAntes.length&&confirm('As obrigações deste cliente começam em '+nomeMes(p.inicio_obrigacoes)+', mas já existem '+tAntes.length+' tarefa(s) recorrente(s) pendente(s) antes disso (ex.: '+tAntes.slice(0,3).map(t=>t.titulo+' '+t.competencia).join('; ')+').\n\nExcluir essas tarefas?')){
+      await db.from('tarefas').delete().in('id',tAntes.map(t=>t.id));
     }
   }
   // Salvar obrigações marcadas
@@ -3116,7 +3136,7 @@ async function salvarCliente(){
     document.getElementById('c-id').value=cliId;
     document.getElementById('m-cli-title').textContent='Editar cliente';
     const err2=document.getElementById('c-err');
-    err2.style.color='#16a34a';err2.textContent='✅ Cliente cadastrado! Agora acompanhe o Caminho do Sucesso abaixo.';err2.classList.remove('hidden');
+    err2.style.color='#16a34a';err2.textContent='✅ Cliente cadastrado! Ele já aparece em Controle (certificado, procuração, Domínio "Precisa cadastrar", licenças) e na aba Fiscal. Acompanhe o Caminho do Sucesso abaixo.';err2.classList.remove('hidden');
     await carregarCaminho(cliId);
     document.getElementById('cli-caminho-sec').scrollIntoView({behavior:'smooth',block:'center'});
   }else{
@@ -5462,7 +5482,7 @@ async function carregarControle(){
   const corpo=document.getElementById('ctl-corpo');
   document.querySelectorAll('.ctl-tabs button').forEach(b=>{const t=b.getAttribute('data-t');if(t!=='visao')b.style.display=(typeof podeAcessarSub!=='function'||podeAcessarSub('controle',t))?'':'none';});
   const res=await Promise.all([
-    db.from('clientes').select('id,nome,documento,status,regime,telefone,email').order('nome').limit(2000),
+    db.from('clientes').select('*').order('nome').limit(2000),
     db.from('controle_certificados').select('*'),
     db.from('controle_procuracoes').select('*'),
     db.from('dominio_cadastros').select('*'),
@@ -5510,7 +5530,8 @@ function _ctlFiltrados(){
 function _ctlChips(opts){
   return '<div class="ctl-chips">'+opts.map(o=>'<button class="'+(_ctl.filtro===o[0]?'active':'')+'" onclick="_ctl.filtro=\''+o[0]+'\';renderControle()">'+o[1]+' <b>'+o[2]+'</b></button>').join('')+'</div>';
 }
-function _empCell(r){return '<td><div style="font-weight:600;color:#1e293b">'+_esc(r.c.nome)+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(r.c.documento)+'</div></td>';}
+function _ctlNovo(c){const d=c&&c.created_at?new Date(c.created_at):null;return d&&!isNaN(d)&&(Date.now()-d)<30*864e5?d:null;}
+function _empCell(r){const nv=_ctlNovo(r.c);return '<td><div style="font-weight:600;color:#1e293b">'+_esc(r.c.nome)+(nv?' <span class="ctl-pill atencao" title="Cliente cadastrado em '+nv.toLocaleDateString('pt-BR')+'">🆕 novo · '+nv.toLocaleDateString('pt-BR').slice(0,5)+'</span>':'')+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(r.c.documento)+'</div></td>';}
 function renderControle(){
   const corpo=document.getElementById('ctl-corpo');if(!corpo)return;
   let aviso=_ctl.faltaSql?'<div class="alert alert-e">⚠️ As tabelas do Controle ainda não existem no banco. Rode o arquivo <b>portal-12nov.sql</b> no Supabase (SQL Editor) e clique em Atualizar.</div>':'';
@@ -5809,8 +5830,8 @@ function _ctlDom(L){
   let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap">'+_ctlChips([['todos','Todas',n('todos')],['falta','Precisam de cadastro',n('falta')],['atencao','Alteração contratual pendente',n('atencao')],['ok','Cadastradas',n('ok')]])+
     '<div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap"><button class="btn btn-sm" onclick="ctlExportarDomPend()">⬇ Exportar pendentes (CSV)</button><button class="btn btn-sm btn-primary" onclick="ctlImportarDom()">📥 Importar relação da Domínio</button></div></div>';
   const ult=_ctl.domLista.map(d=>d.importado_em).filter(Boolean).sort().pop();
-  html+='<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">Relação da Domínio carregada: <b>'+_ctl.domLista.length+'</b> empresas'+(ult?' · última importação em '+_dtBR(ult,true):'')+'. O confronto é feito pelo CNPJ/CPF (só números).</div>';
-  const lst=L.filter(r=>_ctl.filtro==='todos'||r.stDom.k===_ctl.filtro).sort((a,b)=>(a.stDom.k==='ok')-(b.stDom.k==='ok')||a.c.nome.localeCompare(b.c.nome));
+  html+='<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">Relação da Domínio carregada: <b>'+_ctl.domLista.length+'</b> empresas'+(ult?' · última importação em '+_dtBR(ult,true):'')+'. O confronto é feito pelo CNPJ/CPF (só números). <b>Cliente novo cadastrado no portal entra aqui sozinho</b> como "Precisa cadastrar" (com o selo 🆕), até ser cadastrado na Domínio.</div>';
+  const lst=L.filter(r=>_ctl.filtro==='todos'||r.stDom.k===_ctl.filtro).sort((a,b)=>(a.stDom.k==='ok')-(b.stDom.k==='ok')||(!!_ctlNovo(b.c))-(!!_ctlNovo(a.c))||a.c.nome.localeCompare(b.c.nome));
   html+='<div class="card"><div class="card-hdr"><h2>🗂️ Portal × Domínio Sistemas</h2></div><div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Situação</th><th>Cód. Domínio</th><th>Alteração contratual</th><th>Atualizado na Domínio</th><th></th></tr></thead><tbody>'+
     (lst.map(r=>{const d=r.dom||{};return '<tr>'+_empCell(r)+'<td>'+_pill(r.stDom.k,r.stDom.lbl)+'</td><td>'+_esc(d.codigo_dominio||'—')+'</td>'+
       '<td style="font-size:12px;max-width:240px">'+(d.alteracao_pendente?'<span style="color:#b45309;font-weight:600">⚠ '+_esc(d.alteracao_descricao||'Pendente')+'</span>'+(d.alteracao_data?'<div style="color:#94a3b8;font-size:11px">alterado em '+fmtDt(d.alteracao_data)+'</div>':''):'<span style="color:#94a3b8">—</span>')+'</td>'+
@@ -8954,6 +8975,18 @@ async function _fisImportarAplicar(){
   return n;
 }
 
+
+// ===== Início das obrigações (cadastro do cliente) =====
+function cliIniObrigSet(n){const m=n?_fisMesAnt(mesAtual(),-1):mesAtual();document.getElementById('c-inicio-obrig').value=m;cliIniObrigInfo();}
+function cliIniObrigInfo(){
+  const el=document.getElementById('c-inicio-obrig'),info=document.getElementById('c-inicio-obrig-info');if(!el||!info)return;
+  const m=el.value,atual=mesAtual(),prox=_fisMesAnt(atual,-1);
+  const b0=document.getElementById('c-io-atual'),b1=document.getElementById('c-io-prox');
+  if(b0){b0.textContent='Este mês ('+nomeMesS(atual)+')';b0.classList.toggle('btn-primary',m===atual);}
+  if(b1){b1.textContent='Próximo mês ('+nomeMesS(prox)+')';b1.classList.toggle('btn-primary',m===prox);}
+  if(!m){info.innerHTML='Escolha se já entregamos as obrigações de <b>'+nomeMes(atual)+'</b> ou só a partir de <b>'+nomeMes(prox)+'</b>.';return;}
+  info.innerHTML=m<=atual?'✅ As tarefas deste cliente entram a partir de <b>'+nomeMes(m)+'</b> (inclui o mês atual).':'📅 Tarefas só a partir de <b>'+nomeMes(m)+'</b> — nada é gerado antes disso.';
+}
 </script>
 </body>
 </html>
