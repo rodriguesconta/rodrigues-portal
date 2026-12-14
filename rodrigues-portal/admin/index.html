@@ -2755,7 +2755,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.apptop')){['tb-noti
 
 let cliAbaAtiva='ativos';
 async function carregarClis(){
-  const {data}=await db.from('clientes').select('*').order('nome').limit(200);
+  const {data}=await db.from('clientes').select('*').order('nome').limit(2000);
   todosClis=data||[];
   renderClis(todosClis);
 }
@@ -2788,6 +2788,7 @@ function renderClis(lista){
   document.getElementById('cli-tab-paralisados').textContent='⏸ Paralisados ('+totalParalisados+')';
   document.getElementById('cli-count').textContent='('+sorted.length+' exibidos)';
   if(!sorted.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:2rem">Nenhum cliente</td></tr>';return;}
+  const _rowsCli=[];
   sorted.forEach(c=>{
     const b=c.status==='ativo'?'badge-green':c.status==='paralisado'?'badge-yellow':'badge-red';
     const isDup=docCount[c.documento.trim()]>1;
@@ -2804,8 +2805,9 @@ function renderClis(lista){
     const iniBadge=_iniC&&_iniC>mesAtual()?' <span class="badge" style="background:#eff6ff;color:#1d4ed8;font-size:10.5px" title="Não entra no Gerar cobranças antes disso">💳 cobra a partir de '+nomeMesS(_iniC)+'</span>':'';
     const _iniO=c.inicio_obrigacoes?String(c.inicio_obrigacoes).slice(0,7):'';
     const iniObBadge=_iniO&&_iniO>mesAtual()?' <span class="badge" style="background:#f5f3ff;color:#6d28d9;font-size:10.5px" title="Tarefas recorrentes só a partir deste mês">📋 obrigações a partir de '+nomeMesS(_iniO)+'</span>':'';
-    tb.innerHTML+='<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+iniObBadge+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>';
+    _rowsCli.push('<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+iniObBadge+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>');
   });
+  tb.innerHTML=_rowsCli.join('');
 }
 
 function filtrarDuplicados(){
@@ -2821,13 +2823,14 @@ function filtrarCli(q){const qd=soDigitos(q);renderClis(todosClis.filter(c=>c.no
 
 async function carregarObrigacoesGrid(clienteId){
   const grid=document.getElementById('cli-obrigacoes-grid');
-  const {data:modelos}=await db.from('obrigacoes_modelo').select('id,nome').eq('ativo',true).order('nome');
-  if(!modelos||!modelos.length){grid.innerHTML='<p style="font-size:12px;color:#94a3b8">Nenhuma obrigação cadastrada</p>';return;}
+  const [{data:modelos},{data:vinc}]=await Promise.all([
+    db.from('obrigacoes_modelo').select('id,nome').eq('ativo',true).order('nome'),
+    clienteId?db.from('cliente_obrigacoes').select('obrigacao_modelo_id').eq('cliente_id',clienteId).eq('ativo',true):Promise.resolve({data:[]})
+  ]);
   let checked=new Set();
-  if(clienteId){
-    const {data:vinc}=await db.from('cliente_obrigacoes').select('obrigacao_modelo_id').eq('cliente_id',clienteId).eq('ativo',true);
-    (vinc||[]).forEach(v=>checked.add(v.obrigacao_modelo_id));
-  }
+  (vinc||[]).forEach(v=>checked.add(v.obrigacao_modelo_id));
+  window._cliObrigAnt={cliente:clienteId||null,ids:new Set(checked)};
+  if(!modelos||!modelos.length){grid.innerHTML='<p style="font-size:12px;color:#94a3b8">Nenhuma obrigação cadastrada</p>';return;}
   grid.innerHTML=modelos.map(om=>'<label style="font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" class="cli-obrig-cb" value="'+om.id+'" '+(checked.has(om.id)?'checked':'')+'>'+om.nome+'</label>').join('');
 }
 async function abrirModalCliente(){
@@ -3097,55 +3100,52 @@ async function salvarCliente(){
   const err=document.getElementById('c-err');
   if(!p.nome||!p.documento){err.textContent='Nome e documento obrigatórios';err.classList.remove('hidden');return;}
   if(!id&&!p.inicio_obrigacoes){err.style.color='';err.textContent='Escolha o início das obrigações (este mês ou próximo mês).';err.classList.remove('hidden');document.getElementById('c-inicio-obrig').focus();return;}
+  const btnSalvar=document.querySelector('#m-cli button[onclick="salvarCliente()"]');
+  const _btnTxt=btnSalvar?btnSalvar.textContent:'';
+  if(btnSalvar){btnSalvar.disabled=true;btnSalvar.textContent='Salvando...';}
+  try{
+  const _antes=id?((todosClis||[]).find(x=>x.id===id)||{}):{};
   const {data:ret,error}=id?await db.from('clientes').update(p).eq('id',id).select().single():await db.from('clientes').insert([p]).select().single();
   if(error){err.textContent=error.message;err.classList.remove('hidden');return;}
   const cliId=ret?.id||id;
-  // Início da cobrança no futuro: cobranças mensais em aberto antes dessa data não deveriam existir
-  if(cliId&&p.inicio_cobranca){
-    const {data:antes}=await db.from('cobrancas').select('id,valor,data_vencimento').eq('cliente_id',cliId).eq('status','a_receber').is('observacao',null).lt('data_vencimento',p.inicio_cobranca.slice(0,7)+'-01');
-    if(antes&&antes.length){
-      const lista=antes.map(c=>fmtDt(c.data_vencimento)+' — R$ '+Number(c.valor).toFixed(2).replace('.',',')).join('\n');
-      if(confirm('A cobrança deste cliente começa em '+nomeMes(p.inicio_cobranca.slice(0,7))+', mas já existe(m) '+antes.length+' cobrança(s) mensal(is) em aberto antes disso:\n\n'+lista+'\n\nExcluir essas cobranças agora?')){
-        await db.from('cobrancas').delete().in('id',antes.map(c=>c.id));
-        await logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:'Cobrança(s) EXCLUÍDA(S) antes do início da cobrança ('+p.inicio_cobranca.slice(0,7)+'): '+p.nome,dados_json:{acao:'exclusao_inicio_cobranca',ids:antes.map(c=>c.id)}});
-      }
+  // ---- obrigações: grava só o que mudou (mantém prazo personalizado das que já existiam)
+  const cbMarcados=[...document.querySelectorAll('.cli-obrig-cb:checked')].map(cb=>cb.value);
+  const _ant=(window._cliObrigAnt&&window._cliObrigAnt.cliente===(id||null))?window._cliObrigAnt.ids:new Set();
+  const _obNovas=cbMarcados.filter(x=>!_ant.has(x));
+  const _obRemov=[..._ant].filter(x=>!cbMarcados.includes(x));
+  const _iniMudou=!!id&&(_antes.inicio_obrigacoes||null)!==(p.inicio_obrigacoes||null);
+  const _cobMudou=!id||(_antes.inicio_cobranca||null)!==(p.inicio_cobranca||null);
+  const tarefasObrig=(async()=>{
+    if(!cliId)return;
+    const mexer=_obNovas.concat(_obRemov);
+    if(mexer.length)await db.from('cliente_obrigacoes').delete().eq('cliente_id',cliId).in('obrigacao_modelo_id',mexer);
+    if(_obNovas.length)await db.from('cliente_obrigacoes').insert(_obNovas.map(omId=>({cliente_id:cliId,obrigacao_modelo_id:omId,ativo:true})));
+  })();
+  // ---- conferências de início (só quando o campo mudou), em paralelo
+  const [cobAntes,tarAntes]=await Promise.all([
+    cliId&&p.inicio_cobranca&&_cobMudou&&id?db.from('cobrancas').select('id,valor,data_vencimento').eq('cliente_id',cliId).eq('status','a_receber').is('observacao',null).lt('data_vencimento',p.inicio_cobranca.slice(0,7)+'-01').then(r=>r.data||[]):Promise.resolve([]),
+    cliId&&p.inicio_obrigacoes&&_iniMudou?db.from('tarefas').select('id,titulo,competencia,status').eq('cliente_id',cliId).eq('tipo','recorrente').lt('competencia',p.inicio_obrigacoes).neq('status','enviado').then(r=>r.data||[]):Promise.resolve([]),
+    tarefasObrig
+  ]);
+  if(cobAntes.length){
+    const lista=cobAntes.map(c=>fmtDt(c.data_vencimento)+' — R$ '+Number(c.valor).toFixed(2).replace('.',',')).join('\n');
+    if(confirm('A cobrança deste cliente começa em '+nomeMes(p.inicio_cobranca.slice(0,7))+', mas já existe(m) '+cobAntes.length+' cobrança(s) mensal(is) em aberto antes disso:\n\n'+lista+'\n\nExcluir essas cobranças agora?')){
+      await db.from('cobrancas').delete().in('id',cobAntes.map(c=>c.id));
+      logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:'Cobrança(s) EXCLUÍDA(S) antes do início da cobrança ('+p.inicio_cobranca.slice(0,7)+'): '+p.nome,dados_json:{acao:'exclusao_inicio_cobranca',ids:cobAntes.map(c=>c.id)}});
     }
   }
-  // Início das obrigações no futuro: tarefas recorrentes pendentes antes dessa data não deveriam existir
-  if(cliId&&p.inicio_obrigacoes){
-    const {data:tAntes}=await db.from('tarefas').select('id,titulo,competencia,status').eq('cliente_id',cliId).eq('tipo','recorrente').lt('competencia',p.inicio_obrigacoes).neq('status','enviado');
-    if(tAntes&&tAntes.length&&confirm('As obrigações deste cliente começam em '+nomeMes(p.inicio_obrigacoes)+', mas já existem '+tAntes.length+' tarefa(s) recorrente(s) pendente(s) antes disso (ex.: '+tAntes.slice(0,3).map(t=>t.titulo+' '+t.competencia).join('; ')+').\n\nExcluir essas tarefas?')){
-      await db.from('tarefas').delete().in('id',tAntes.map(t=>t.id));
-    }
+  if(tarAntes.length&&confirm('As obrigações deste cliente começam em '+nomeMes(p.inicio_obrigacoes)+', mas já existem '+tarAntes.length+' tarefa(s) recorrente(s) pendente(s) antes disso (ex.: '+tarAntes.slice(0,3).map(t=>t.titulo+' '+t.competencia).join('; ')+').\n\nExcluir essas tarefas?')){
+    await db.from('tarefas').delete().in('id',tarAntes.map(t=>t.id));
   }
-  // Salvar obrigações marcadas
-  if(cliId){
-    const cbMarcados=[...document.querySelectorAll('.cli-obrig-cb:checked')].map(cb=>cb.value);
-    const {data:_obAnt}=id?await db.from('cliente_obrigacoes').select('obrigacao_modelo_id').eq('cliente_id',cliId).eq('ativo',true):{data:[]};
-    const _antSet=new Set((_obAnt||[]).map(x=>x.obrigacao_modelo_id));
-    var _obNovas=cbMarcados.filter(x=>!_antSet.has(x));
-    // Remover vínculos antigos
-    await db.from('cliente_obrigacoes').delete().eq('cliente_id',cliId);
-    // Inserir novos
-    if(cbMarcados.length){
-      const novas=cbMarcados.map(omId=>({cliente_id:cliId,obrigacao_modelo_id:omId,ativo:true}));
-      await db.from('cliente_obrigacoes').insert(novas);
-    }
+  // ---- tarefas do mês atual na hora (a rotina automática só roda no dia 1)
+  if(cliId&&p.status==='ativo'&&(!p.inicio_obrigacoes||p.inicio_obrigacoes<=mesAtual())&&(!id||_iniMudou||_obNovas.length)){
+    db.rpc('gerar_tarefas_cliente',{p_cliente:cliId,p_obrigacoes:(!id||_iniMudou)?null:_obNovas}).then(({data:nT,error:eT})=>{
+      if(eT)console.warn('gerar_tarefas_cliente:',eT.message);else if(nT)toastRC('✓ '+nT+' tarefa(s) de '+nomeMes(mesAtual())+' criadas para este cliente');
+    });
   }
-  // Tarefas do mês atual na hora (a rotina automática só roda no dia 1):
-  // cliente novo, início das obrigações alterado ou obrigação nova marcada.
-  let _tarefasCriadas=0;
-  try{
-    const _antes=id?((todosClis||[]).find(x=>x.id===id)||{}):{};
-    const _iniMudou=!!id&&(_antes.inicio_obrigacoes||null)!==(p.inicio_obrigacoes||null);
-    const _novas=(typeof _obNovas!=='undefined')?_obNovas:[];
-    if(cliId&&p.status==='ativo'&&(!p.inicio_obrigacoes||p.inicio_obrigacoes<=mesAtual())&&(!id||_iniMudou||_novas.length)){
-      const {data:nT,error:eT}=await db.rpc('gerar_tarefas_cliente',{p_cliente:cliId,p_obrigacoes:(!id||_iniMudou)?null:_novas});
-      if(!eT)_tarefasCriadas=nT||0;else console.warn('gerar_tarefas_cliente:',eT.message);
-    }
-  }catch(e){console.warn(e);}
-  if(_tarefasCriadas)toastRC('✓ '+_tarefasCriadas+' tarefa(s) de '+nomeMes(mesAtual())+' criadas para este cliente');
-  await logEvento({tipo_evento:'cliente_cadastrado',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:(id?'Cliente editado: ':'Cliente cadastrado: ')+p.nome,dados_json:{documento:p.documento,honorario:p.honorario,dia_vencimento:p.dia_vencimento,status:p.status,regime:regime}});
+  window._cliObrigAnt={cliente:cliId,ids:new Set(cbMarcados)};
+  // histórico em segundo plano (não segura a tela)
+  logEvento({tipo_evento:'cliente_cadastrado',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:(id?'Cliente editado: ':'Cliente cadastrado: ')+p.nome,dados_json:{documento:p.documento,honorario:p.honorario,dia_vencimento:p.dia_vencimento,status:p.status,regime:regime}});
   carregarClis();
   if(!id && cliId){
     // Cliente NOVO: não fecha o modal — já abre o Caminho do Sucesso para começar o passo a passo
@@ -3156,7 +3156,10 @@ async function salvarCliente(){
     await carregarCaminho(cliId);
     document.getElementById('cli-caminho-sec').scrollIntoView({behavior:'smooth',block:'center'});
   }else{
-    fecharModal('m-cli');
+    fecharModal('m-cli');toastRC('✓ Cliente salvo');
+  }
+  }finally{
+    if(btnSalvar){btnSalvar.disabled=false;btnSalvar.textContent=_btnTxt||'Salvar';}
   }
 }
 // ===== Caminho do Sucesso (onboarding passo a passo por cliente) =====
