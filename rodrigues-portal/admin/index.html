@@ -1461,6 +1461,7 @@ tr:hover td{background:#f8fafc}
       <div class="page-hdr">
         <h1>Tarefas</h1>
         <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-sm" style="background:#0f172a;color:#fff;border:none;font-weight:600" onclick="tarCertificados()" title="Baixar certificado digital e ver a senha">🔐 Certificados</button>
           <button class="btn btn-sm" style="background:#4A6BD4;color:#fff;border:none;font-weight:600" onclick="abrirModalTarefa()">+ Nova demanda</button>
           <button id="btn-ia-demanda" class="btn btn-sm hidden" style="background:linear-gradient(135deg,#7c3aed,#4A6BD4);color:#fff;border:none;font-weight:600" onclick="abrirModalIA()">🤖 Criar com IA</button>
         </div>
@@ -3129,12 +3130,14 @@ async function salvarCliente(){
   ]);
   if(cobAntes.length){
     const lista=cobAntes.map(c=>fmtDt(c.data_vencimento)+' — R$ '+Number(c.valor).toFixed(2).replace('.',',')).join('\n');
-    if(confirm('A cobrança deste cliente começa em '+nomeMes(p.inicio_cobranca.slice(0,7))+', mas já existe(m) '+cobAntes.length+' cobrança(s) mensal(is) em aberto antes disso:\n\n'+lista+'\n\nExcluir essas cobranças agora?')){
+    if(await confirmarExclusao('A cobrança deste cliente começa em '+nomeMes(p.inicio_cobranca.slice(0,7))+', mas já existe(m) '+cobAntes.length+' cobrança(s) mensal(is) em aberto antes disso:\n\n'+lista+'\n\nExcluir essas cobranças agora?')){
+      await _guardarLixeira('cobrancas','id',cobAntes.map(c=>c.id));
       await db.from('cobrancas').delete().in('id',cobAntes.map(c=>c.id));
       logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',cliente_id:cliId,cliente_nome:p.nome,mensagem:'Cobrança(s) EXCLUÍDA(S) antes do início da cobrança ('+p.inicio_cobranca.slice(0,7)+'): '+p.nome,dados_json:{acao:'exclusao_inicio_cobranca',ids:cobAntes.map(c=>c.id)}});
     }
   }
-  if(tarAntes.length&&confirm('As obrigações deste cliente começam em '+nomeMes(p.inicio_obrigacoes)+', mas já existem '+tarAntes.length+' tarefa(s) recorrente(s) pendente(s) antes disso (ex.: '+tarAntes.slice(0,3).map(t=>t.titulo+' '+t.competencia).join('; ')+').\n\nExcluir essas tarefas?')){
+  if(tarAntes.length&&await confirmarExclusao('As obrigações deste cliente começam em '+nomeMes(p.inicio_obrigacoes)+', mas já existem '+tarAntes.length+' tarefa(s) recorrente(s) pendente(s) antes disso (ex.: '+tarAntes.slice(0,3).map(t=>t.titulo+' '+t.competencia).join('; ')+').\n\nExcluir essas tarefas?')){
+    await _guardarLixeira('tarefas','id',tarAntes.map(t=>t.id));
     await db.from('tarefas').delete().in('id',tarAntes.map(t=>t.id));
   }
   // ---- tarefas do mês atual na hora (a rotina automática só roda no dia 1)
@@ -3571,7 +3574,7 @@ async function salvarContato(){
   if(error){err.textContent=error.message;err.classList.remove('hidden');return;}
   fecharModal('m-contato');carregarContatos();
 }
-async function excluirContato(id){if(!confirm('Excluir este contato?'))return;await db.from('contatos').delete().eq('id',id);carregarContatos();}
+async function excluirContato(id){if(!await confirmarExclusao('Excluir este contato?'))return;await _guardarLixeira('contatos','id',[id]);await db.from('contatos').delete().eq('id',id);carregarContatos();}
 
 // ================= CAMINHO DO SUCESSO — quadro geral =================
 let _camRows=[],_camTotalPassos=0;
@@ -3738,7 +3741,7 @@ async function salvarEmailContato(){
   if(error){err.textContent=(error.code==='23505'?'Esse e-mail já está na base.':error.message);err.classList.remove('hidden');return;}
   fecharModal('m-econtato');carregarEmailContatos();
 }
-async function excluirEmailContato(id){if(!confirm('Remover este contato da base de e-mail?'))return;await db.from('email_contatos').delete().eq('id',id);carregarEmailContatos();}
+async function excluirEmailContato(id){if(!await confirmarExclusao('Remover este contato da base de e-mail?'))return;await _guardarLixeira('email_contatos','id',[id]);await db.from('email_contatos').delete().eq('id',id);carregarEmailContatos();}
 
 /* ----- Campanhas ----- */
 async function carregarCampanhas(){const {data}=await db.from('email_campanhas').select('*').order('created_at',{ascending:false}).limit(500);_campanhas=data||[];renderCampanhas();}
@@ -3828,7 +3831,7 @@ async function enviarCampanha(){
   }catch(e){alerta('alerta-com','Falha ao enviar: '+e.message,'e');}
   fecharModal('m-campanha');carregarCampanhas();
 }
-async function excluirCampanha(id){if(!confirm('Excluir esta campanha?'))return;await db.from('email_campanhas').delete().eq('id',id);carregarCampanhas();}
+async function excluirCampanha(id){if(!await confirmarExclusao('Excluir esta campanha?'))return;await _guardarLixeira('email_campanhas','id',[id]);await db.from('email_campanhas').delete().eq('id',id);carregarCampanhas();}
 
 // ================= META ADS =================
 async function carregarMetaAds(){
@@ -3917,7 +3920,8 @@ async function importEmailCSV(input){
   await carregarEmailContatos();
 }
 async function excluirCli(id,nome){
-  if(!confirm('Excluir "'+nome+'"? Todos os dados serão apagados permanentemente.'))return;
+  if(!await confirmarExclusao('Excluir o cliente "'+nome+'"? Todos os dados dele serão apagados.'))return;
+  await _guardarLixeira('cobrancas','cliente_id',[id]);await _guardarLixeira('clientes','id',[id]);
   await db.from('cobrancas').delete().eq('cliente_id',id);
   await db.from('clientes').delete().eq('id',id);
   await logEvento({tipo_evento:'cliente_cadastrado',canal:'portal_direto',status:'sucesso',cliente_nome:nome,mensagem:'Cliente EXCLUÍDO: '+nome,dados_json:{acao:'excluir'}});
@@ -4348,8 +4352,9 @@ async function salvarCob(){
   fecharModal('m-cob');carregarCobs();loadDash();
 }
 async function excluirCob(id){
-  if(!confirm('Excluir esta cobrança?'))return;
+  if(!await confirmarExclusao('Excluir esta cobrança?'))return;
   const {data:cobExc}=await db.from('cobrancas').select('*,clientes(nome)').eq('id',id).single();
+  await _guardarLixeira('cobrancas','id',[id]);
   await db.from('cobrancas').delete().eq('id',id);
   await logEvento({tipo_evento:'cobranca_criada',canal:'portal_direto',status:'sucesso',cliente_nome:cobExc?.clientes?.nome||'--',valor:parseFloat(cobExc?.valor||0),mensagem:'Cobrança EXCLUÍDA: '+(cobExc?.clientes?.nome||'--'),dados_json:{acao:'excluir',data_vencimento:cobExc?.data_vencimento}});
   carregarCobs();
@@ -4654,7 +4659,8 @@ async function encerrarRecorrencia(id,silencioso){
   const mes=mesAtual();
   const {data:inst}=await db.from('despesas').select('id,descricao,status').gte('data_despesa',mes+'-01').lte('data_despesa',mes+'-'+ultimoDia(mes)).eq('status','pendente');
   const alvo=(inst||[]).filter(x=>x.id!==id&&_despRecKey(x.descricao)===_despRecKey(r.descricao));
-  if(alvo.length&&(silencioso||confirm('Existe '+alvo.length+' lançamento pendente de '+nomeMes(mes)+' gerado por ela. Excluir também?'))){
+  if(alvo.length&&(silencioso||await confirmarExclusao('Existe '+alvo.length+' lançamento pendente de '+nomeMes(mes)+' gerado por ela. Excluir também?'))){
+    await _guardarLixeira('despesas','id',alvo.map(x=>x.id));
     await db.from('despesas').delete().in('id',alvo.map(x=>x.id));
   }
   if(!silencioso){toastRC('✓ Recorrência encerrada');}
@@ -4665,7 +4671,8 @@ async function excluirDesp(id){
   const d=_despCache.find(x=>x.id===id)||{};
   const modelo=d.recorrente?d:_despRecMap[_despRecKey(d.descricao)];
   if(!modelo){
-    if(!confirm('Excluir esta despesa?'))return;
+    if(!await confirmarExclusao('Excluir esta despesa?'))return;
+    await _guardarLixeira('despesas','id',[id]);
     await db.from('despesas').delete().eq('id',id);
     toastRC('✓ Despesa excluída');carregarDesps();return;
   }
@@ -4681,7 +4688,8 @@ async function excluirDesp(id){
 }
 async function _mddAcao(acao,id,modeloId){
   fecharModal('m-desp-del');
-  if(acao==='mes'||acao==='tudo'){const {error}=await db.from('despesas').delete().eq('id',id);if(error){alerta('alerta-desp','Erro: '+error.message,'e');return;}}
+  if((acao==='mes'||acao==='tudo')&&!await confirmarExclusao(acao==='mes'?'Excluir o lançamento deste mês?':'Excluir este lançamento e encerrar a recorrência?'))return;
+  if(acao==='mes'||acao==='tudo'){await _guardarLixeira('despesas','id',[id]);const {error}=await db.from('despesas').delete().eq('id',id);if(error){alerta('alerta-desp','Erro: '+error.message,'e');return;}}
   if((acao==='encerrar'||acao==='tudo')&&modeloId!==id){await db.from('despesas').update({recorrente:false,periodicidade:null}).eq('id',modeloId);}
   if(acao==='encerrar'&&modeloId===id){await db.from('despesas').update({recorrente:false,periodicidade:null}).eq('id',id);}
   toastRC(acao==='mes'?'✓ Excluída só deste mês':'✓ Recorrência encerrada');
@@ -4781,8 +4789,9 @@ function _preencherAnosIrpf(){
 async function limparAnoIrpf(){
   const ano=(document.getElementById('irpf-ano')||{}).value;
   if(!ano)return;
-  if(!confirm('Apagar TODOS os registros de IRPF do ano '+ano+'?\nEsta ação não pode ser desfeita.'))return;
+  if(!await confirmarExclusao('Apagar TODOS os registros de IRPF do ano '+ano+'?'))return;
   if(!confirm('Confirmar de novo: remover definitivamente os clientes/cobranças de IRPF '+ano+'?'))return;
+  await _guardarLixeira('irpf_cobrancas','ano',[ano]);
   const {error}=await db.from('irpf_cobrancas').delete().eq('ano',ano);
   if(error){alerta('alerta-irpf','Erro ao limpar: '+error.message,'e');return;}
   alerta('alerta-irpf','🗑 Registros de IRPF '+ano+' removidos.','s');
@@ -4912,7 +4921,8 @@ function editarIrpfBase(id){
 }
 async function excluirIrpfBase(id,doModal){
   const r=_ib.rows.find(x=>x.id===id);if(!r)return;
-  if(!confirm('Excluir "'+(r.nome_completo||'contribuinte')+'" da Base IRPF?\n\nEssa ação não pode ser desfeita.'))return;
+  if(!await confirmarExclusao('Excluir "'+(r.nome_completo||'contribuinte')+'" da Base IRPF?'))return;
+  await _guardarLixeira('irpf_base','id',[id]);
   const {error}=await db.from('irpf_base').delete().eq('id',id);
   if(error){toastRC('✗ '+error.message);return;}
   _ib.rows=_ib.rows.filter(x=>x.id!==id);
@@ -4990,7 +5000,8 @@ async function salvarIrpf(){
   fecharModal('m-irpf');carregarIrpf();
 }
 async function excluirIrpf(id,nome){
-  if(!confirm('Excluir o cliente IRPF "'+nome+'"?'))return;
+  if(!await confirmarExclusao('Excluir o cliente IRPF "'+nome+'"?'))return;
+  await _guardarLixeira('irpf_cobrancas','id',[id]);
   await db.from('irpf_cobrancas').delete().eq('id',id);
   await logEvento({tipo_evento:'cliente_cadastrado',canal:'portal_direto',status:'sucesso',cliente_nome:nome,mensagem:'Cliente IRPF EXCLUÍDO: '+nome,dados_json:{acao:'excluir',tipo:'IRPF 2026'}});
   carregarIrpf();
@@ -5659,7 +5670,9 @@ function ctlEditarCert(id){
     '<div class="fr"><div class="fg"><label>Tipo</label><select id="cc-tipo" class="si" style="width:100%" onchange="document.getElementById(\'cc-arq-box\').style.display=this.value===\'A3\'?\'none\':\'\'"><option value="A1"'+(c.tipo!=='A3'?' selected':'')+'>A1 (arquivo .pfx/.p12)</option><option value="A3"'+(c.tipo==='A3'?' selected':'')+'>A3 (token / cartão)</option></select></div>'+
     '<div class="fg"><label>Validade *</label><input type="date" id="cc-val" value="'+(c.validade||'')+'"></div></div>'+
     '<div id="cc-arq-box" style="'+(c.tipo==='A3'?'display:none':'')+'"><div class="ctl-drop"><div class="fg" style="margin:0"><label>Arquivo do certificado (.pfx / .p12)'+(c.arquivo_nome?' — atual: <b>'+_esc(c.arquivo_nome)+'</b>':'')+'</label><input type="file" id="cc-arq" accept=".pfx,.p12,.cer,.crt" onchange="ctlLerCert()"></div>'+
-    '<div class="fg" style="margin:.6rem 0 0"><label>Senha do certificado <span style="font-weight:400;color:#94a3b8">(opcional — usada SÓ para ler a validade automaticamente; não é salva)</span></label><input type="password" id="cc-senha" autocomplete="new-password" onchange="ctlLerCert()"></div>'+
+    '<div class="fg" style="margin:.6rem 0 0"><label>Senha do certificado <span style="font-weight:400;color:#94a3b8">'+(c.senha_cadastrada?'(✓ senha já guardada — deixe em branco para manter)':'(lê a validade automaticamente)')+'</span></label><input type="password" id="cc-senha" autocomplete="new-password" onchange="ctlLerCert()"></div>'+
+    '<label style="display:flex;gap:.45rem;align-items:flex-start;font-size:12.5px;color:#334155;cursor:pointer;margin-top:.45rem"><input type="checkbox" id="cc-guardar" checked style="margin-top:2px"> <span>🔐 Guardar a senha <b>criptografada</b> para a equipe acessar pela aba <b>Tarefas → Certificados</b> (cada acesso fica registrado)</span></label>'+
+    (c.senha_cadastrada?'<div style="margin-top:.3rem"><a href="#" style="font-size:12px;color:#dc2626" onclick="event.preventDefault();ctlApagarSenhaCert()">Apagar a senha guardada</a></div>':'')+
     '<div id="cc-leitura" style="font-size:12px;margin-top:.5rem"></div></div></div>'+
     '<div class="fr"><div class="fg"><label>Titular</label><input id="cc-tit" value="'+_esc(c.titular||'')+'"></div><div class="fg"><label>Autoridade certificadora</label><input id="cc-emi" value="'+_esc(c.emissora||'')+'" placeholder="Ex.: Certisign, Serasa, Valid..."></div></div>'+
     '<div class="fg"><label>Onde fica a senha</label><input id="cc-senhaonde" value="'+_esc(c.senha_onde||'')+'" placeholder="Ex.: cofre de senhas / com o cliente"></div>'+
@@ -5937,7 +5950,8 @@ function ctlEditarLic(id){
   _abrirCtl('📋 Editar licença / alvará',_esc(_ctlRow(l.cliente_id).c.nome),_licForm(l,l.cliente_id)+'<div style="text-align:right"><button class="btn btn-sm btn-danger" onclick="ctlExcluirLic(\''+l.id+'\')">Excluir licença</button></div>');
 }
 async function ctlExcluirLic(id){
-  if(!confirm('Excluir esta licença?'))return;
+  if(!await confirmarExclusao('Excluir esta licença/alvará?'))return;
+  await _guardarLixeira('controle_licencas','id',[id]);
   await db.from('controle_licencas').delete().eq('id',id);fecharModal('m-ctl');carregarControle();
 }
 async function ctlLicNaoAplica(cliId){
@@ -5965,6 +5979,11 @@ async function ctlSalvar(){
       const f=document.getElementById('cc-arq')&&document.getElementById('cc-arq').files[0];
       if(f&&tipo!=='A3'){p.storage_path=await _ctlUpload(e.id,'certificados',f);p.arquivo_nome=f.name;}
       const {error}=await db.from('controle_certificados').upsert([p],{onConflict:'cliente_id'});if(error)throw error;
+      const _sen=document.getElementById('cc-senha')?document.getElementById('cc-senha').value:'';
+      if(_sen&&document.getElementById('cc-guardar')&&document.getElementById('cc-guardar').checked){
+        const {error:eS}=await db.rpc('cert_senha_salvar',{p_cliente:e.id,p_senha:_sen});
+        if(eS)throw new Error('Certificado salvo, mas a senha não foi guardada: '+eS.message);
+      }
       await db.from('controle_eventos').insert([{cliente_id:e.id,area:'certificado',descricao:(e.row&&e.row.id?'Certificado atualizado':'Certificado cadastrado')+' — validade '+fmtDt(val)+(f?' · arquivo '+f.name:''),feito_por:quem}]).then(()=>{},()=>{});
     }else if(e.tipo==='proc'){
       const p={cliente_id:e.id,outorgado:e.outorgado,status:v('cp-st'),validade:v('cp-val')||null,servicos:v('cp-serv')||null,observacao:v('cp-obs')||null,atualizado_por:quem,updated_at:agora};
@@ -6348,7 +6367,8 @@ async function salvarPL(){
 }
 
 async function excluirPL(id){
-  if(!confirm('Excluir esta transferência?'))return;
+  if(!await confirmarExclusao('Excluir esta transferência de pró-labore?'))return;
+  await _guardarLixeira('prolabore_transferencias','id',[id]);
   const {error,count}=await db.from('prolabore_transferencias').delete({count:'exact'}).eq('id',id);
   if(error){alert('Erro ao excluir: '+error.message);return;}
   if(count===0){alert('Nada foi excluído. Provável bloqueio de permissão (RLS) na tabela. Verifique a política de DELETE no Supabase.');return;}
@@ -6615,11 +6635,9 @@ async function toggleBloqueioColab(){
 async function excluirColab(){
   const email=document.getElementById('perm-user').value;
   if(!email)return;
-  if(!confirm('EXCLUIR definitivamente o colaborador '+email+'?\n\nIsso apaga o LOGIN, o PERFIL e os VÍNCULOS de clientes. Esta ação não pode ser desfeita.'))return;
   const adminEmail=document.getElementById('u-email').textContent;
-  const senha=prompt('Para confirmar a exclusão, digite a senha do administrador ('+adminEmail+'):');
+  const senha=await _pedirSenha('EXCLUIR definitivamente o colaborador '+email+'?','Isso apaga o LOGIN, o PERFIL e os VÍNCULOS de clientes. Esta ação não pode ser desfeita.',adminEmail);
   if(senha===null)return;
-  if(!senha){alerta('alerta-perm','⚠ Senha não informada. Exclusão cancelada.','e');return;}
   try{
     // Valida a senha do admin sem afetar a sessão atual
     const dbAux=supabase.createClient(SURL,SKEY,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -7250,13 +7268,8 @@ async function validarSenhaMaster(motivo){
     const {data:adm}=await db.from('usuarios').select('email').eq('role','admin').limit(1);
     if(adm&&adm.length)adminEmail=adm[0].email;
   }catch(e){}
-  const senha=prompt((motivo||'Confirme a ação')+'\n\nDigite a senha master ('+adminEmail+'):');
-  if(senha===null)return false;
-  if(!senha){alerta('alert-tar','⚠ Senha não informada. Ação cancelada.','e');return false;}
-  const dbAux=supabase.createClient(SURL,SKEY,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {error}=await dbAux.auth.signInWithPassword({email:adminEmail,password:senha});
-  if(error){alerta('alert-tar','⚠ Senha master incorreta. Ação cancelada.','e');return false;}
-  return true;
+  const senha=await _pedirSenha(motivo||'Confirme a ação','',adminEmail);
+  return senha!==null;
 }
 
 async function arquivarTarefa(id){
@@ -7390,7 +7403,11 @@ async function uploadAnexoModal(input){
 }
 
 async function excluirAnexo(id,path){
-  if(!confirm('Excluir este anexo?'))return;
+  if(!await confirmarExclusao('Excluir este anexo?','O arquivo vai para a lixeira e pode ser restaurado.'))return;
+  // guarda uma cópia do PDF na lixeira (mesmo bucket) antes de apagar
+  const lixPath='lixeira/'+Date.now()+'_'+String(path).split('/').pop();
+  const {error:eCp}=await db.storage.from('tarefa-anexos').copy(path,lixPath);
+  await _guardarLixeira('tarefa_anexos','id',[id],eCp?null:'tarefa-anexos/'+lixPath);
   await db.storage.from('tarefa-anexos').remove([path]);
   await db.from('tarefa_anexos').delete().eq('id',id);
   await carregarAnexosModal();
@@ -8346,7 +8363,8 @@ async function salvarProposta(gerarPdf){
 }
 async function propExcluir(id){
   const p=_props.find(x=>x.id===id);if(!p)return;
-  if(!confirm('Excluir a proposta de '+p.nome+'? Isso não pode ser desfeito.'))return;
+  if(!await confirmarExclusao('Excluir a proposta de '+p.nome+'?'))return;
+  await _guardarLixeira('propostas','id',[id]);
   const {error}=await db.from('propostas').delete().eq('id',id);
   if(error){alert('Erro: '+error.message);return;}
   toastRC('Proposta excluída');carregarPropostas();
@@ -9005,6 +9023,124 @@ function cliIniObrigInfo(){
   if(b1){b1.textContent='Próximo mês ('+nomeMesS(prox)+')';b1.classList.toggle('btn-primary',m===prox);}
   if(!m){info.innerHTML='Escolha se já entregamos as obrigações de <b>'+nomeMes(atual)+'</b> ou só a partir de <b>'+nomeMes(prox)+'</b>.';return;}
   info.innerHTML=m<=atual?'✅ As tarefas deste cliente entram a partir de <b>'+nomeMes(m)+'</b> (inclui o mês atual).':'📅 Tarefas só a partir de <b>'+nomeMes(m)+'</b> — nada é gerado antes disso.';
+}
+
+// ===== Exclusão segura: confirmação + senha master + lixeira =====
+let _senhaMasterEmail=null;
+async function _emailMaster(){
+  if(_senhaMasterEmail)return _senhaMasterEmail;
+  let e='contato@rodriguesconta.com.br';
+  try{const {data:adm}=await db.from('usuarios').select('email').eq('role','admin').limit(1);if(adm&&adm.length)e=adm[0].email;}catch(x){}
+  _senhaMasterEmail=e;return e;
+}
+// Janela com senha oculta. Devolve a senha (já conferida) ou null se cancelar.
+function _pedirSenha(titulo,detalhe,email){
+  return new Promise(resolve=>{
+    let ov=document.getElementById('m-exclusao');
+    if(!ov){ov=document.createElement('div');ov.id='m-exclusao';ov.className='overlay';ov.style.zIndex='9999';document.body.appendChild(ov);}
+    ov.innerHTML='<div class="modal" style="max-width:440px">'+
+      '<h2 style="margin-bottom:.4rem;color:#b91c1c">⚠ Tem certeza?</h2>'+
+      '<div style="font-size:14px;color:#1e293b;font-weight:600;margin-bottom:.3rem">'+_esc(titulo||'Confirmar exclusão')+'</div>'+
+      (detalhe?'<div style="font-size:12.5px;color:#64748b;margin-bottom:.6rem">'+_esc(detalhe)+'</div>':'')+
+      '<div class="fg" style="margin-top:.6rem"><label>Senha master <span style="font-weight:400;color:#94a3b8">('+_esc(email)+')</span></label><input type="password" id="mx-senha" autocomplete="current-password"></div>'+
+      '<div id="mx-err" style="color:#dc2626;font-size:12.5px;min-height:1em"></div>'+
+      '<div class="ma"><button class="btn btn-sm" id="mx-canc">Cancelar</button><button class="btn btn-danger btn-sm" id="mx-ok">Sim, excluir</button></div></div>';
+    ov.classList.remove('hidden');
+    const inp=ov.querySelector('#mx-senha'),ok=ov.querySelector('#mx-ok'),err=ov.querySelector('#mx-err');
+    const fim=v=>{ov.classList.add('hidden');ov.innerHTML='';resolve(v);};
+    ov.querySelector('#mx-canc').onclick=()=>fim(null);
+    const conferir=async()=>{
+      const senha=inp.value;if(!senha){err.textContent='Digite a senha.';inp.focus();return;}
+      ok.disabled=true;ok.textContent='Conferindo...';
+      try{
+        const dbAux=supabase.createClient(SURL,SKEY,{auth:{persistSession:false,autoRefreshToken:false}});
+        const {error}=await dbAux.auth.signInWithPassword({email,password:senha});
+        if(error){err.textContent='Senha incorreta.';ok.disabled=false;ok.textContent='Sim, excluir';inp.select();return;}
+        fim(senha);
+      }catch(e){err.textContent='Não consegui conferir a senha: '+e.message;ok.disabled=false;ok.textContent='Sim, excluir';}
+    };
+    ok.onclick=conferir;
+    inp.onkeydown=e=>{if(e.key==='Enter')conferir();if(e.key==='Escape')fim(null);};
+    setTimeout(()=>inp.focus(),50);
+  });
+}
+async function confirmarExclusao(titulo,detalhe){
+  const email=await _emailMaster();
+  const s=await _pedirSenha(titulo,detalhe||'Esta ação apaga o registro. Uma cópia fica na lixeira do sistema.',email);
+  return s!==null;
+}
+// Guarda uma cópia do que vai ser apagado (tabela lixeira). Nunca impede a exclusão.
+async function _guardarLixeira(tabela,col,valores,storagePath){
+  try{
+    if(!valores||!valores.length)return;
+    const {data}=await db.from(tabela).select('*').in(col,valores);
+    if(!data||!data.length)return;
+    const quem=userNome||userEmail||'';
+    await db.from('lixeira').insert(data.map(r=>({tabela,registro_id:String(r.id||''),registro:r,storage_path:storagePath||null,excluido_por:quem})));
+  }catch(e){console.warn('lixeira:',e);}
+}
+
+// ===== Certificados para a equipe (aba Tarefas) =====
+async function ctlApagarSenhaCert(){
+  const e=_ctlEdit;if(!e||!e.id)return;
+  if(!await confirmarExclusao('Apagar a senha guardada deste certificado?','A equipe deixa de ver a senha na aba Tarefas.'))return;
+  const {error}=await db.rpc('cert_senha_salvar',{p_cliente:e.id,p_senha:''});
+  if(error){alert('Erro: '+error.message);return;}
+  toastRC('Senha apagada');fecharModal('m-ctl');carregarControle();
+}
+let _tarCerts=[];
+async function tarCertificados(){
+  let ov=document.getElementById('m-certs');
+  if(!ov){ov=document.createElement('div');ov.id='m-certs';ov.className='overlay';document.body.appendChild(ov);}
+  ov.innerHTML='<div class="modal" style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem"><h2 style="margin:0">🔐 Certificados digitais</h2><button class="btn btn-sm" onclick="document.getElementById(\'m-certs\').classList.add(\'hidden\')">Fechar</button></div>'+
+    '<div style="font-size:12px;color:#64748b;margin-bottom:.6rem">Baixe o arquivo e veja a senha dos certificados das empresas da sua carteira. Cada acesso fica registrado.</div>'+
+    '<input class="si" id="mc-busca" placeholder="Buscar empresa ou CNPJ" style="width:100%;margin-bottom:.6rem" oninput="tarCertsRender()">'+
+    '<div id="mc-lista" style="max-height:60vh;overflow:auto"><p style="color:#94a3b8;padding:1rem">Carregando...</p></div></div>';
+  ov.classList.remove('hidden');
+  const [{data:certs,error},{data:clis}]=await Promise.all([
+    db.from('controle_certificados').select('*'),
+    db.from('clientes').select('id,nome,documento,status').order('nome').limit(2000)
+  ]);
+  if(error){document.getElementById('mc-lista').innerHTML='<p style="color:#dc2626;padding:1rem">Erro: '+_esc(error.message)+'</p>';return;}
+  const porId={};(clis||[]).forEach(c=>porId[c.id]=c);
+  _tarCerts=(certs||[]).filter(x=>porId[x.cliente_id]&&porId[x.cliente_id].status!=='inativo')
+    .filter(x=>!userClienteIds||userClienteIds.includes(x.cliente_id))
+    .map(x=>Object.assign({},x,{_c:porId[x.cliente_id]})).sort((a,b)=>a._c.nome.localeCompare(b._c.nome));
+  tarCertsRender();
+  setTimeout(()=>{const b=document.getElementById('mc-busca');if(b)b.focus();},50);
+}
+function tarCertsRender(){
+  const box=document.getElementById('mc-lista');if(!box)return;
+  const q=(document.getElementById('mc-busca').value||'').trim().toLowerCase(),qd=soDigitos(q);
+  const L=_tarCerts.filter(x=>!q||x._c.nome.toLowerCase().includes(q)||(qd&&soDigitos(x._c.documento).includes(qd)));
+  if(!L.length){box.innerHTML='<p style="color:#94a3b8;padding:1rem;text-align:center">'+(_tarCerts.length?'Nenhuma empresa encontrada.':'Nenhum certificado cadastrado para as empresas da sua carteira.')+'</p>';return;}
+  box.innerHTML=L.map(x=>{const st=x.validade?_ctlSt(x.validade):{k:'sem',lbl:'Sem validade'};
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;flex-wrap:wrap">'+
+      '<div style="min-width:0"><div style="font-weight:600;color:#0f172a">'+_esc(x._c.nome)+'</div><div style="font-size:11.5px;color:#64748b">'+docHtml(x._c.documento)+' · '+_esc(x.tipo||'A1')+(x.validade?' · validade '+fmtDt(x.validade):'')+' '+_pill(st.k,st.lbl)+'</div>'+
+      '<div id="mc-senha-'+x.cliente_id+'" style="margin-top:.3rem"></div></div>'+
+      '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+
+        (x.storage_path?'<button class="btn btn-sm btn-primary" onclick="tarCertBaixar(\''+x.cliente_id+'\')">⬇ Baixar</button>':'<span style="font-size:11.5px;color:#94a3b8;align-self:center">'+(x.tipo==='A3'?'A3 (token/cartão)':'sem arquivo no portal')+'</span>')+
+        (x.senha_cadastrada?'<button class="btn btn-sm" onclick="tarCertSenha(\''+x.cliente_id+'\')">🔑 Ver senha</button>':'<span style="font-size:11.5px;color:#94a3b8;align-self:center">'+(x.senha_onde?'senha: '+_esc(x.senha_onde):'senha não guardada')+'</span>')+
+      '</div></div>';}).join('');
+}
+async function tarCertBaixar(cli){
+  const x=_tarCerts.find(c=>c.cliente_id===cli);if(!x||!x.storage_path)return;
+  const nome=x.arquivo_nome||((x._c.nome||'certificado')+'.pfx');
+  const {data,error}=await db.storage.from('controle-docs').createSignedUrl(x.storage_path,60,{download:nome});
+  if(error||!data){alert('Não foi possível baixar: '+((error&&error.message)||''));return;}
+  db.from('certificado_acessos').insert([{cliente_id:cli,usuario_email:userEmail||'',acao:'download'}]).then(()=>{},()=>{});
+  const a=document.createElement('a');a.href=data.signedUrl;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+}
+async function tarCertSenha(cli){
+  const box=document.getElementById('mc-senha-'+cli);if(!box)return;
+  box.innerHTML='<span style="font-size:12px;color:#64748b">Buscando...</span>';
+  const {data,error}=await db.rpc('cert_senha_obter',{p_cliente:cli});
+  if(error){box.innerHTML='<span style="font-size:12px;color:#dc2626">'+_esc(error.message)+'</span>';return;}
+  if(!data){box.innerHTML='<span style="font-size:12px;color:#b45309">Senha não encontrada.</span>';return;}
+  box.innerHTML='<span style="display:inline-flex;align-items:center;gap:.4rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:.2rem .55rem;font-size:12.5px">🔑 <code style="font-size:13px;font-weight:700;color:#0f172a" id="mc-s-'+cli+'"></code> <button class="btn btn-sm" style="padding:.1rem .45rem;font-size:11px">Copiar</button></span> <span style="font-size:11px;color:#94a3b8">some em 60s</span>';
+  box.querySelector('code').textContent=data;
+  box.querySelector('button').onclick=()=>{navigator.clipboard.writeText(data).then(()=>toastRC('Senha copiada'));};
+  setTimeout(()=>{if(box)box.innerHTML='';},60000);
 }
 </script>
 </body>
