@@ -462,6 +462,8 @@ tr:hover td{background:#f8fafc}
 .prop-st{border:0;border-radius:999px;font-size:11.5px;font-weight:700;padding:.28rem .55rem;cursor:pointer;outline:none}
 #m-prop textarea{width:100%;font-family:inherit;font-size:12px;line-height:1.4;resize:vertical;border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .55rem}
 @media(max-width:700px){.pp-esc{grid-template-columns:1fr!important}}
+.mc-row{display:grid;grid-template-columns:minmax(0,1fr) 230px 120px;gap:.8rem;align-items:center;padding:.55rem .3rem;border-bottom:1px solid #f1f5f9}.mc-nome{font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-sub{font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-senha{text-align:right}.mc-acao{text-align:right}.mc-sec{font-size:13px;font-weight:700;padding:.8rem .3rem .3rem;border-bottom:2px solid currentColor;position:sticky;top:0;background:#fff;z-index:1}.mc-sec span{font-weight:500;opacity:.7}
+@media(max-width:700px){.mc-row{grid-template-columns:1fr}.mc-senha,.mc-acao{text-align:left}}
 .ctl-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
 .ctl-chips button{border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:.35rem .8rem;font-size:12px;color:#475569;cursor:pointer}
 .ctl-chips button b{color:#1e293b;margin-left:2px}
@@ -2283,6 +2285,7 @@ tr:hover td{background:#f8fafc}
       <div class="fg"><label>Cobrança recorrente?</label><select id="d-recorrente" class="si" style="width:100%" onchange="toggleRecorrencia()"><option value="false">Não</option><option value="true">Sim</option></select></div>
       <div class="fg" id="d-periodicidade-wrap" style="display:none"><label>Periodicidade</label><select id="d-periodicidade" class="si" style="width:100%"><option value="mensal">Mensal</option><option value="anual">Anual</option></select></div>
     </div>
+    <label style="display:flex;gap:.45rem;align-items:flex-start;font-size:12.5px;color:#334155;cursor:pointer;margin:.2rem 0 .7rem"><input type="checkbox" id="d-semanal" style="margin-top:2px"> <span>💳 <b>Pagamento semanal</b> — dar baixa semana a semana (vale também para os próximos meses desta recorrência)</span></label>
     <div class="fg"><label>Observação</label><input id="d-obs"></div>
     <p class="err hidden" id="d-err"></p>
     <div class="ma">
@@ -4515,7 +4518,9 @@ async function carregarDesps(){
   const rn=document.getElementById('desp-rec-n');if(rn)rn.textContent=_despRecs.length;
   const hoje=new Date().toISOString().slice(0,10);
   let tot=0,pago=0,pend=0,venc=0,nVenc=0,rec=0;const porCat={};
-  _despCache.forEach(d=>{const v=parseFloat(d.valor)||0;tot+=v;if(d.status==='pendente'){pend+=v;if(d.data_despesa<hoje){venc+=v;nVenc++;}}else pago+=v;if(d.recorrente||(_despRecKey(d.descricao) in _despRecMap))rec++;const c=d.categorias_despesa?.nome||'Sem categoria';porCat[c]=(porCat[c]||0)+v;});
+  _despCache.forEach(d=>{const v=parseFloat(d.valor)||0;tot+=v;
+    if(d.semanal&&d.status!=='pago'){const W=_despSemanas(d);const pg=W.filter(w=>w.pago).reduce((a,w)=>a+_fisN(w.valor),0);const vv=W.filter(w=>!w.pago&&w.data<hoje).reduce((a,w)=>a+_fisN(w.valor),0);pago+=pg;pend+=v-pg;if(vv){venc+=vv;nVenc++;}}
+    else if(d.status==='pendente'){pend+=v;if(d.data_despesa<hoje){venc+=v;nVenc++;}}else pago+=v;if(d.recorrente||(_despRecKey(d.descricao) in _despRecMap))rec++;const c=d.categorias_despesa?.nome||'Sem categoria';porCat[c]=(porCat[c]||0)+v;});
   const pct=tot?Math.round(pago/tot*100):0;
   const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
   const max=cats.length?cats[0][1]:1;
@@ -4532,7 +4537,7 @@ async function carregarDesps(){
 function filtrarDesp(f){_despFiltro=f;renderDespTabela();}
 function renderDespTabela(){
   const hoje=new Date().toISOString().slice(0,10);
-  const isVenc=d=>d.status==='pendente'&&d.data_despesa<hoje;
+  const isVenc=d=>d.status==='pendente'&&(d.semanal?_despSemanas(d).some(w=>!w.pago&&w.data<hoje):d.data_despesa<hoje);
   const n={todas:_despCache.length,pendente:_despCache.filter(d=>d.status==='pendente').length,pago:_despCache.filter(d=>d.status==='pago').length,vencida:_despCache.filter(isVenc).length};
   const lbl={todas:'Todas',pendente:'Pendentes',pago:'Pagas',vencida:'Vencidas'};
   document.getElementById('desp-chips').innerHTML=Object.keys(lbl).map(k=>'<button class="'+(_despFiltro===k?'active':'')+'" onclick="filtrarDesp(\''+k+'\')">'+lbl[k]+' <b>'+n[k]+'</b></button>').join('');
@@ -4544,8 +4549,8 @@ function renderDespTabela(){
     const v=isVenc(d);
     const recBadge=d.recorrente?' <span class="badge badge-orange" title="Este lançamento é o MODELO da recorrência">🔁 modelo '+(d.periodicidade||'mensal')+'</span>':(_despRecKey(d.descricao) in _despRecMap?' <span class="badge badge-gray" title="Gerado pela recorrência">🔁 recorrente</span>':'');
     const st=d.status==='pago'?'<span class="badge badge-green">✓ Pago</span>':v?'<span class="badge badge-red">⚠ Vencida</span>':'<span class="badge badge-amber">Pendente</span>';
-    const baixaBtn=d.status==='pendente'?'<button class="btn btn-sm" style="background:#dcfce7;color:#15803d;border:none;font-weight:600" onclick="darBaixaDesp(\''+d.id+'\')" title="Marcar como pago">✓ Dar baixa</button>':'';
-    return '<tr'+(v?' style="background:#fef2f2"':'')+'><td style="font-weight:500">'+_esc(d.descricao)+recBadge+(d.observacao?'<div style="font-size:11px;color:#94a3b8">'+_esc(d.observacao)+'</div>':'')+'</td><td><span class="badge badge-gray">'+_esc(d.categorias_despesa?.nome||'--')+'</span></td><td style="font-weight:600;white-space:nowrap">'+fmt(d.valor)+'</td><td style="white-space:nowrap">'+fmtDt(d.data_despesa)+'</td><td>'+st+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+baixaBtn+'<button class="btn btn-sm" onclick="editarDesp(\''+d.id+'\')">Editar</button><button class="btn btn-danger btn-sm" onclick="excluirDesp(\''+d.id+'\')">Excluir</button></td></tr>';
+    const baixaBtn=d.semanal?'':(d.status==='pendente'?'<button class="btn btn-sm" style="background:#dcfce7;color:#15803d;border:none;font-weight:600" onclick="darBaixaDesp(\''+d.id+'\')" title="Marcar como pago">✓ Dar baixa</button>':'');
+    return '<tr'+(v?' style="background:#fef2f2"':'')+'><td style="font-weight:500">'+_esc(d.descricao)+recBadge+(d.observacao?'<div style="font-size:11px;color:#94a3b8">'+_esc(d.observacao)+'</div>':'')+(d.semanal?_despSemanasHtml(d):'')+'</td><td><span class="badge badge-gray">'+_esc(d.categorias_despesa?.nome||'--')+'</span></td><td style="font-weight:600;white-space:nowrap">'+fmt(d.valor)+'</td><td style="white-space:nowrap">'+fmtDt(d.data_despesa)+'</td><td>'+st+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+baixaBtn+'<button class="btn btn-sm" onclick="editarDesp(\''+d.id+'\')">Editar</button><button class="btn btn-danger btn-sm" onclick="excluirDesp(\''+d.id+'\')">Excluir</button></td></tr>';
   }).join('');
 }
 async function darBaixaDesp(id){
@@ -4571,6 +4576,7 @@ function abrirModalDesp(){
   document.getElementById('d-recorrente').value='false';
   document.getElementById('d-periodicidade').value='mensal';
   document.getElementById('d-periodicidade-wrap').style.display='none';
+  document.getElementById('d-semanal').checked=false;
   document.getElementById('d-err').classList.add('hidden');
   document.getElementById('m-desp').classList.remove('hidden');
 }
@@ -4587,6 +4593,7 @@ async function editarDesp(id){
   document.getElementById('d-recorrente').value=data.recorrente?'true':'false';
   document.getElementById('d-periodicidade').value=data.periodicidade||'mensal';
   document.getElementById('d-periodicidade-wrap').style.display=data.recorrente?'block':'none';
+  document.getElementById('d-semanal').checked=!!data.semanal;
   document.getElementById('d-err').classList.add('hidden');
   document.getElementById('m-desp').classList.remove('hidden');
 }
@@ -4595,8 +4602,16 @@ async function salvarDesp(){
   const rec=document.getElementById('d-recorrente').value==='true';
   const p={descricao:document.getElementById('d-desc').value.trim(),valor:parseFloat(document.getElementById('d-val').value)||0,data_despesa:document.getElementById('d-data').value,categoria_id:document.getElementById('d-cat').value||null,status:document.getElementById('d-status').value,observacao:document.getElementById('d-obs').value||null,recorrente:rec,periodicidade:rec?document.getElementById('d-periodicidade').value:null};
   if(!p.descricao||!p.valor||!p.data_despesa){const e=document.getElementById('d-err');e.textContent='Descrição, valor e data obrigatórios';e.classList.remove('hidden');return;}
+  p.semanal=document.getElementById('d-semanal').checked;
+  const _antes=id?(_despCache.find(x=>x.id===id)||{}):{};
+  if(p.semanal&&!_antes.semanal){p.pagamentos=_despSemanasPadrao(p.valor,p.data_despesa);if(p.status==='pago')p.pagamentos.forEach(w=>{w.pago=true;w.pago_em=p.data_despesa;});}
+  if(!p.semanal)p.pagamentos=null;
+  if(p.semanal&&_antes.semanal&&p.status==='pago'&&_antes.status!=='pago'){p.pagamentos=_despSemanas(Object.assign({},_antes,{status:'pendente'})).map(w=>w.pago?w:Object.assign({},w,{pago:true,pago_em:new Date().toISOString().slice(0,10),por:userNome||userEmail||''}));}
+  if(p.semanal&&_antes.semanal&&_antes.pagamentos&&parseFloat(_antes.valor)!==p.valor&&!_antes.pagamentos.some(w=>w.pago))p.pagamentos=_despSemanasPadrao(p.valor,p.data_despesa);
   const {error}=id?await db.from('despesas').update(p).eq('id',id):await db.from('despesas').insert([p]);
-  if(error){const e=document.getElementById('d-err');e.textContent=error.message;e.classList.remove('hidden');return;}
+  if(error){const e=document.getElementById('d-err');e.textContent=(/semanal|pagamentos/.test(error.message)?'Rode o SQL do pagamento semanal no Supabase. ':'')+error.message;e.classList.remove('hidden');return;}
+  // propaga a marcação para o modelo da recorrência (os próximos meses já nascem semanais)
+  if(p.semanal!==!!_antes.semanal){const m=_despRecMap[_despRecKey(p.descricao)];if(m&&m.id!==id)await db.from('despesas').update({semanal:p.semanal}).eq('id',m.id);}
   fecharModal('m-desp');carregarDesps();
 }
 // ===== RECORRENTES: modelos, análise e encerramento =====
@@ -9092,10 +9107,10 @@ let _tarCerts=[];
 async function tarCertificados(){
   let ov=document.getElementById('m-certs');
   if(!ov){ov=document.createElement('div');ov.id='m-certs';ov.className='overlay';document.body.appendChild(ov);}
-  ov.innerHTML='<div class="modal" style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem"><h2 style="margin:0">🔐 Certificados digitais</h2><button class="btn btn-sm" onclick="document.getElementById(\'m-certs\').classList.add(\'hidden\')">Fechar</button></div>'+
+  ov.innerHTML='<div class="modal" style="max-width:1180px;width:96vw"><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem"><h2 style="margin:0">🔐 Certificados digitais</h2><button class="btn btn-sm" onclick="document.getElementById(\'m-certs\').classList.add(\'hidden\')">Fechar</button></div>'+
     '<div style="font-size:12px;color:#64748b;margin-bottom:.6rem">Baixe o arquivo e veja a senha dos certificados das empresas da sua carteira. Cada acesso fica registrado.</div>'+
     '<input class="si" id="mc-busca" placeholder="Buscar empresa ou CNPJ" style="width:100%;margin-bottom:.6rem" oninput="tarCertsRender()">'+
-    '<div id="mc-lista" style="max-height:60vh;overflow:auto"><p style="color:#94a3b8;padding:1rem">Carregando...</p></div></div>';
+    '<div id="mc-lista" style="max-height:68vh;overflow:auto"><p style="color:#94a3b8;padding:1rem">Carregando...</p></div></div>';
   ov.classList.remove('hidden');
   const [{data:certs,error},{data:clis}]=await Promise.all([
     db.from('controle_certificados').select('*'),
@@ -9112,16 +9127,29 @@ async function tarCertificados(){
 function tarCertsRender(){
   const box=document.getElementById('mc-lista');if(!box)return;
   const q=(document.getElementById('mc-busca').value||'').trim().toLowerCase(),qd=soDigitos(q);
+  const hoje=new Date().toISOString().slice(0,10);
   const L=_tarCerts.filter(x=>!q||x._c.nome.toLowerCase().includes(q)||(qd&&soDigitos(x._c.documento).includes(qd)));
   if(!L.length){box.innerHTML='<p style="color:#94a3b8;padding:1rem;text-align:center">'+(_tarCerts.length?'Nenhuma empresa encontrada.':'Nenhum certificado cadastrado para as empresas da sua carteira.')+'</p>';return;}
-  box.innerHTML=L.map(x=>{const st=x.validade?_ctlSt(x.validade):{k:'sem',lbl:'Sem validade'};
-    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;flex-wrap:wrap">'+
-      '<div style="min-width:0"><div style="font-weight:600;color:#0f172a">'+_esc(x._c.nome)+'</div><div style="font-size:11.5px;color:#64748b">'+docHtml(x._c.documento)+' · '+_esc(x.tipo||'A1')+(x.validade?' · validade '+fmtDt(x.validade):'')+' '+_pill(st.k,st.lbl)+'</div>'+
-      '<div id="mc-senha-'+x.cliente_id+'" style="margin-top:.3rem"></div></div>'+
-      '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+
-        (x.storage_path?'<button class="btn btn-sm btn-primary" onclick="tarCertBaixar(\''+x.cliente_id+'\')">⬇ Baixar</button>':'<span style="font-size:11.5px;color:#94a3b8;align-self:center">'+(x.tipo==='A3'?'A3 (token/cartão)':'sem arquivo no portal')+'</span>')+
-        (x.senha_cadastrada?'<button class="btn btn-sm" onclick="tarCertSenha(\''+x.cliente_id+'\')">🔑 Ver senha</button>':'<span style="font-size:11.5px;color:#94a3b8;align-self:center">'+(x.senha_onde?'senha: '+_esc(x.senha_onde):'senha não guardada')+'</span>')+
-      '</div></div>';}).join('');
+  const validos=L.filter(x=>!x.validade||x.validade>=hoje),venc=L.filter(x=>x.validade&&x.validade<hoje);
+  const linha=x=>{const st=x.validade?_ctlSt(x.validade):{k:'sem',lbl:'Sem validade'};
+    return '<div class="mc-row">'+
+      '<div class="mc-emp"><div class="mc-nome" title="'+_esc(x._c.nome)+'">'+_esc(x._c.nome)+'</div><div class="mc-sub">'+docHtml(x._c.documento)+' · '+_esc(x.tipo||'A1')+(x.validade?' · validade '+fmtDt(x.validade):'')+' '+_pill(st.k,st.lbl)+'</div></div>'+
+      '<div class="mc-senha" id="mc-senha-'+x.cliente_id+'">'+(x.senha_cadastrada?'<button class="btn btn-sm" onclick="tarCertSenha(\''+x.cliente_id+'\')">🔑 Ver senha</button>':'<button class="btn btn-sm" style="color:#b45309" onclick="tarCertCadSenha(\''+x.cliente_id+'\')" title="'+_esc(x.senha_onde||'')+'">✏ Cadastrar senha</button>')+'</div>'+
+      '<div class="mc-acao">'+(x.storage_path?'<button class="btn btn-sm btn-primary" onclick="tarCertBaixar(\''+x.cliente_id+'\')">⬇ Baixar</button>':'<span style="font-size:11.5px;color:#94a3b8">'+(x.tipo==='A3'?'A3 (token/cartão)':'sem arquivo')+'</span>')+'</div>'+
+    '</div>';};
+  const sec=(tit,cor,arr)=>arr.length?'<div class="mc-sec" style="color:'+cor+'">'+tit+' <span>('+arr.length+')</span></div>'+arr.map(linha).join(''):'';
+  box.innerHTML=sec('✅ Certificados válidos','#166534',validos)+sec('⚠ Certificados vencidos','#b91c1c',venc);
+}
+async function tarCertCadSenha(cli){
+  const x=_tarCerts.find(c=>c.cliente_id===cli);if(!x)return;
+  const box=document.getElementById('mc-senha-'+cli);
+  box.innerHTML='<span style="display:inline-flex;gap:.3rem;align-items:center"><input type="password" class="si" placeholder="Senha" style="width:130px;padding:.3rem .5rem" id="mc-in-'+cli+'"><button class="btn btn-sm btn-primary" id="mc-ok-'+cli+'">Salvar</button></span>';
+  const inp=document.getElementById('mc-in-'+cli);inp.focus();
+  const salvar=async()=>{const v=inp.value.trim();if(!v)return;
+    const {error}=await db.rpc('cert_senha_salvar',{p_cliente:cli,p_senha:v});
+    if(error){alert('Erro: '+error.message);return;}
+    x.senha_cadastrada=true;toastRC('Senha guardada');tarCertsRender();};
+  document.getElementById('mc-ok-'+cli).onclick=salvar;inp.onkeydown=e=>{if(e.key==='Enter')salvar();};
 }
 async function tarCertBaixar(cli){
   const x=_tarCerts.find(c=>c.cliente_id===cli);if(!x||!x.storage_path)return;
@@ -9137,10 +9165,74 @@ async function tarCertSenha(cli){
   const {data,error}=await db.rpc('cert_senha_obter',{p_cliente:cli});
   if(error){box.innerHTML='<span style="font-size:12px;color:#dc2626">'+_esc(error.message)+'</span>';return;}
   if(!data){box.innerHTML='<span style="font-size:12px;color:#b45309">Senha não encontrada.</span>';return;}
-  box.innerHTML='<span style="display:inline-flex;align-items:center;gap:.4rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:.2rem .55rem;font-size:12.5px">🔑 <code style="font-size:13px;font-weight:700;color:#0f172a" id="mc-s-'+cli+'"></code> <button class="btn btn-sm" style="padding:.1rem .45rem;font-size:11px">Copiar</button></span> <span style="font-size:11px;color:#94a3b8">some em 60s</span>';
+  box.innerHTML='<span style="display:inline-flex;align-items:center;gap:.4rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:.2rem .55rem;font-size:12.5px;white-space:nowrap">🔑 <code style="font-size:13px;font-weight:700;color:#0f172a" id="mc-s-'+cli+'"></code> <button class="btn btn-sm" style="padding:.1rem .45rem;font-size:11px">Copiar</button></span>';
   box.querySelector('code').textContent=data;
   box.querySelector('button').onclick=()=>{navigator.clipboard.writeText(data).then(()=>toastRC('Senha copiada'));};
-  setTimeout(()=>{if(box)box.innerHTML='';},60000);
+  setTimeout(()=>{if(box&&box.isConnected)box.innerHTML='<button class="btn btn-sm" onclick="tarCertSenha(\''+cli+'\')">🔑 Ver senha</button>';},60000);
+}
+
+// ===== Despesas: pagamento semanal (check semana a semana) =====
+function _despSextas(dataRef){
+  const [y,m]=String(dataRef||mesAtual()+'-01').split('-').map(Number);const out=[];
+  const d=new Date(y,m-1,1);while(d.getMonth()===m-1){if(d.getDay()===5)out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d.setDate(d.getDate()+1);}
+  return out;
+}
+function _despSemanasPadrao(valor,dataRef){
+  const sx=_despSextas(dataRef);const n=sx.length||4;const tot=Math.round((parseFloat(valor)||0)*100);
+  const base=Math.floor(tot/n);
+  return sx.map((dt,i)=>({n:i+1,data:dt,valor:(i===n-1?tot-base*(n-1):base)/100,pago:false}));
+}
+function _despSemanas(d){if(Array.isArray(d.pagamentos)&&d.pagamentos.length)return d.pagamentos;const W=_despSemanasPadrao(d.valor,d.data_despesa);if(d.status==='pago')W.forEach(w=>{w.pago=true;w.pago_em=d.data_despesa;});return W;}
+function _despSemanasHtml(d){
+  const W=_despSemanas(d),hoje=new Date().toISOString().slice(0,10);
+  const pg=W.filter(w=>w.pago),vPg=pg.reduce((a,w)=>a+_fisN(w.valor),0);
+  return '<div style="margin-top:.35rem;display:flex;gap:.3rem;flex-wrap:wrap;align-items:center">'+
+    W.map((w,i)=>{const atras=!w.pago&&w.data<hoje;
+      const cor=w.pago?'background:#dcfce7;color:#166534;border-color:#86efac':atras?'background:#fef2f2;color:#b91c1c;border-color:#fecaca':'background:#fff;color:#475569;border-color:#e2e8f0';
+      return '<button type="button" onclick="despToggleSemana(\''+d.id+'\','+i+')" title="'+(w.pago?'Pago em '+fmtDt(w.pago_em||w.data)+(w.por?' por '+w.por:'')+' — clique para desfazer':'Clique para marcar como pago')+'" style="border:1px solid;border-radius:8px;padding:.18rem .5rem;font-size:11px;font-weight:600;cursor:pointer;'+cor+'">'+(w.pago?'☑':'☐')+' Sem '+w.n+' · '+fmtDt(w.data).slice(0,5)+' · '+fmt(w.valor).replace('R$ ','R$')+'</button>';}).join('')+
+    '<span style="font-size:11px;color:#64748b;margin-left:.2rem">'+pg.length+'/'+W.length+' · '+fmt(vPg)+' de '+fmt(d.valor)+'</span>'+
+    '<a href="#" onclick="event.preventDefault();despEditarSemanas(\''+d.id+'\')" style="font-size:11px;margin-left:.3rem">⚙ ajustar</a></div>';
+}
+async function _despSalvarSemanas(d,W){
+  const todas=W.every(w=>w.pago);
+  const upd={pagamentos:W,status:todas?'pago':'pendente'};
+  const {error}=await db.from('despesas').update(upd).eq('id',d.id);
+  if(error){alerta('alerta-desp','Erro: '+error.message,'e');return false;}
+  Object.assign(d,upd);return true;
+}
+async function despToggleSemana(id,i){
+  const d=_despCache.find(x=>x.id===id);if(!d)return;
+  const W=_despSemanas(d).map(w=>Object.assign({},w));const w=W[i];
+  if(w.pago){if(!confirm('Desmarcar o pagamento da semana '+w.n+' ('+fmt(w.valor)+')?'))return;w.pago=false;delete w.pago_em;delete w.por;}
+  else{w.pago=true;w.pago_em=new Date().toISOString().slice(0,10);w.por=userNome||userEmail||'';}
+  if(await _despSalvarSemanas(d,W)){toastRC(w.pago?'✓ Semana '+w.n+' paga':'Semana '+w.n+' desmarcada');carregarDesps();}
+}
+function despEditarSemanas(id){
+  const d=_despCache.find(x=>x.id===id);if(!d)return;
+  const W=_despSemanas(d);
+  let ov=document.getElementById('m-semanas');
+  if(!ov){ov=document.createElement('div');ov.id='m-semanas';ov.className='overlay';document.body.appendChild(ov);}
+  const linha=(w,i)=>'<div class="fr" style="align-items:end;gap:.5rem" data-i="'+i+'"><div class="fg" style="margin-bottom:.4rem"><label>Semana '+(i+1)+' — data</label><input type="date" class="sw-data" value="'+(w.data||'')+'"></div><div class="fg" style="margin-bottom:.4rem"><label>Valor (R$)</label><input type="number" step="0.01" class="sw-val" value="'+(_fisN(w.valor)||'')+'" oninput="despSemTotal()"></div><input type="hidden" class="sw-pago" value="'+(w.pago?'1':'')+'" data-em="'+(w.pago_em||'')+'" data-por="'+_esc(w.por||'')+'"></div>';
+  ov.innerHTML='<div class="modal" style="max-width:460px"><h2 style="margin-bottom:.2rem">⚙ Semanas — '+_esc(d.descricao)+'</h2><div style="font-size:12px;color:#64748b;margin-bottom:.7rem">Ajuste datas e valores de cada semana. O padrão é dividir o valor do mês pelas sextas-feiras.</div>'+
+    '<div id="sw-linhas">'+W.map(linha).join('')+'</div>'+
+    '<div style="display:flex;gap:.4rem;margin:.3rem 0 .6rem"><button class="btn btn-sm" type="button" onclick="despSemAdd()">+ semana</button><button class="btn btn-sm" type="button" onclick="despSemRem()">− semana</button><button class="btn btn-sm" type="button" onclick="despSemDividir(\''+id+'\')">Dividir igual</button></div>'+
+    '<div id="sw-total" style="font-size:12.5px;margin-bottom:.4rem"></div>'+
+    '<label style="display:flex;gap:.45rem;font-size:12.5px;color:#334155;cursor:pointer"><input type="checkbox" id="sw-atualiza" checked> Atualizar o valor do mês para a soma das semanas</label>'+
+    '<div class="ma"><button class="btn btn-sm" onclick="document.getElementById(\'m-semanas\').classList.add(\'hidden\')">Cancelar</button><button class="btn btn-primary btn-sm" onclick="despSemSalvar(\''+id+'\')">Salvar</button></div></div>';
+  ov.classList.remove('hidden');despSemTotal();
+}
+function despSemTotal(){const t=[...document.querySelectorAll('#sw-linhas .sw-val')].reduce((a,i)=>a+_fisN(i.value),0);const el=document.getElementById('sw-total');if(el)el.innerHTML='Soma das semanas: <b>'+fmt(t)+'</b>';}
+function despSemAdd(){const box=document.getElementById('sw-linhas');const n=box.children.length;const ult=box.lastElementChild?box.lastElementChild.querySelector('.sw-data').value:'';let dt='';if(ult){const d=new Date(ult+'T12:00:00');d.setDate(d.getDate()+7);dt=d.toISOString().slice(0,10);}
+  box.insertAdjacentHTML('beforeend','<div class="fr" style="align-items:end;gap:.5rem"><div class="fg" style="margin-bottom:.4rem"><label>Semana '+(n+1)+' — data</label><input type="date" class="sw-data" value="'+dt+'"></div><div class="fg" style="margin-bottom:.4rem"><label>Valor (R$)</label><input type="number" step="0.01" class="sw-val" value="" oninput="despSemTotal()"></div><input type="hidden" class="sw-pago" value=""></div>');despSemTotal();}
+function despSemRem(){const box=document.getElementById('sw-linhas');if(box.children.length>1){const l=box.lastElementChild;if(l.querySelector('.sw-pago').value&&!confirm('Essa semana já está paga. Remover mesmo assim?'))return;l.remove();despSemTotal();}}
+function despSemDividir(id){const d=_despCache.find(x=>x.id===id);if(!d)return;const ins=[...document.querySelectorAll('#sw-linhas .sw-val')];const tot=Math.round((parseFloat(d.valor)||0)*100),n=ins.length,b=Math.floor(tot/n);ins.forEach((el,i)=>el.value=((i===n-1?tot-b*(n-1):b)/100).toFixed(2));despSemTotal();}
+async function despSemSalvar(id){
+  const d=_despCache.find(x=>x.id===id);if(!d)return;
+  const W=[...document.querySelectorAll('#sw-linhas > div')].map((row,i)=>{const pg=row.querySelector('.sw-pago');const w={n:i+1,data:row.querySelector('.sw-data').value,valor:_fisN(row.querySelector('.sw-val').value),pago:!!pg.value};if(w.pago){w.pago_em=pg.dataset.em||w.data;if(pg.dataset.por)w.por=pg.dataset.por;}return w;});
+  if(W.some(w=>!w.data||!(w.valor>0))){alert('Preencha data e valor de todas as semanas.');return;}
+  const tot=Math.round(W.reduce((a,w)=>a+w.valor,0)*100)/100;
+  if(document.getElementById('sw-atualiza').checked&&tot!==parseFloat(d.valor)){const {error}=await db.from('despesas').update({valor:tot}).eq('id',id);if(error){alert('Erro: '+error.message);return;}d.valor=tot;}
+  if(await _despSalvarSemanas(d,W)){document.getElementById('m-semanas').classList.add('hidden');toastRC('Semanas salvas');carregarDesps();}
 }
 </script>
 </body>
