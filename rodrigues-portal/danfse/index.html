@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de DANFSe grátis</title>
+<meta name="description" content="Gerador gratuito de DANFSe: transforma o XML da NFS-e do padrão nacional no PDF oficial, com o bloco de IBS e CBS. Roda no seu navegador, sem enviar a nota para ninguém.">
+<meta property="og:title" content="Gerador de DANFSe grátis — Rodrigues Contabilidade">
+<meta property="og:description" content="Arraste o XML da NFS-e e baixe o DANFSe em PDF. Grátis, no padrão nacional, com IBS/CBS.">
+<meta property="og:image" content="https://rodriguesconta.com.br/danfse/logo.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#0A1F44;--blue:#2f55d4;--orange:#f39a1e;--bg:light-dark(#f5f6fa,#0b1430);--card:light-dark(#fff,#12204a);--ink:light-dark(#121a2e,#eef1f8);--mute:light-dark(#55607a,#a9b3cc);--line:light-dark(#d9deea,#2a3a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+a{color:inherit}
+.w{max-width:1180px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;max-width:1180px;margin:0 auto}
+.top img{height:54px}
+.top span{font-weight:800;font-size:15px}
+.top a{background:var(--orange);color:#0A1F44;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:999px;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;padding:36px 20px 52px;max-width:1180px;margin:0 auto;align-items:center}
+.hero h1{font-size:clamp(32px,4.6vw,50px);font-weight:800}
+.hero p{color:#c9d3ec;font-size:17px;max-width:46ch}
+.pts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pts b{font-weight:600;font-size:14px;border:1px solid #33508f;border-radius:999px;padding:6px 12px;color:#dfe6f7}
+.tool{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:30px 16px;text-align:center;cursor:pointer;transition:.15s}
+#drop.on,#drop:hover{border-color:var(--orange);background:light-dark(#fff7ec,#1a2a5a)}
+#drop strong{display:block;font-size:19px}
+#drop small{color:var(--mute)}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:16px 0}
+label{font-size:14px;font-weight:600;color:var(--mute)}
+select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:22px;color:var(--ink)}
+.chk input{width:20px;height:20px}
+#lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#lista li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+#lista li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lista button,.go{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;background:var(--blue);color:#fff}
+.go{width:100%;background:var(--orange);color:#0A1F44;font-size:17px;margin-top:12px}
+.go:disabled{opacity:.5;cursor:default}
+#st{font-size:14px;color:var(--mute);margin-top:10px;min-height:1.4em}
+.err{color:#d23b3b!important}
+button:focus-visible,select:focus-visible,#drop:focus-visible,a:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);padding-top:20px}.top span{display:none}}
+</style>
+<header>
+  <div class="top">
+    <img src="logo.png" alt="Rodrigues Assessoria Empresarial">
+    <a href="https://wa.me/5521994014601?text=Ol%C3%A1!%20Vim%20pelo%20Gerador%20de%20DANFSe">Falar no WhatsApp</a>
+  </div>
+  <div class="hero">
+    <div>
+      <h1>Seu XML da NFS-e vira PDF oficial em segundos.</h1>
+      <p>Arraste o XML da nota do padrão nacional e baixe o DANFSe no layout oficial, já com o quadro de IBS e CBS da Reforma Tributária. É grátis e o arquivo não sai do seu computador.</p>
+      <div class="pts"><b>Layout oficial Receita/Serpro</b><b>Vários XML de uma vez</b><b>Marca d'água de cancelada</b></div>
+    </div>
+    <div class="tool">
+      <div id="drop" tabindex="0" role="button" aria-label="Escolher arquivos XML">
+        <strong>Solte aqui os XML das notas</strong>
+        <small>ou clique para escolher · chave de 50 dígitos (NFS-e nacional)</small>
+      </div>
+      <input id="f" type="file" accept=".xml,text/xml" multiple hidden>
+      <div class="opts">
+        <div><label for="stc">Situação da nota</label>
+          <select id="stc"><option value="0">Normal</option><option value="1">Substituída</option><option value="2">Cancelada</option></select></div>
+        <label class="chk"><input id="can" type="checkbox" checked> Incluir canhoto</label>
+      </div>
+      <ul id="lista"></ul>
+      <button class="go" id="go" disabled>Carregando o gerador…</button>
+      <div id="st" aria-live="polite"></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.band{padding:56px 0}
+.band h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;max-width:24ch}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.three div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.three h3{font-size:20px;margin-bottom:8px}
+.three p{margin:0;color:var(--mute)}
+.n{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--orange);color:#0A1F44;font-weight:800;margin-bottom:12px}
+@media(max-width:760px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="w">
+  <h2>Como funciona</h2>
+  <div class="three">
+    <div><span class="n">1</span><h3>Baixe o XML</h3><p>No Emissor Nacional ou no portal da sua prefeitura, salve o XML da nota emitida ou recebida.</p></div>
+    <div><span class="n">2</span><h3>Arraste aqui</h3><p>Pode soltar várias notas de uma vez. Tudo é processado no seu navegador, sem envio para servidor.</p></div>
+    <div><span class="n">3</span><h3>Baixe o PDF</h3><p>Sai o DANFSe no modelo oficial, pronto para mandar ao cliente ou arquivar.</p></div>
+  </div>
+</div></section>
+
+<style>
+.cta{background:var(--navy);color:#fff}
+.cta .w{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center;padding-top:56px;padding-bottom:56px}
+.cta h2{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+.cta p{color:#c9d3ec}
+.bar{display:grid;gap:10px}
+.bar div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--orange)}
+.bar em{font-style:normal;font-weight:800;text-align:end}
+.cta a.btn{display:inline-block;margin-top:14px;background:var(--orange);color:#0A1F44;font-weight:800;text-decoration:none;padding:14px 20px;border-radius:999px}
+.cta small{display:block;color:#93a1c4;margin-top:10px;font-size:13px}
+@media(max-width:860px){.cta .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="cta"><div class="w">
+  <div>
+    <h2>A Reforma Tributária muda o imposto da sua empresa a partir de 2027.</h2>
+    <p>Fazemos o diagnóstico da sua empresa com a calculadora oficial da Receita Federal: quanto você paga hoje, quanto vai pagar com CBS e IBS e o que ajustar agora nas notas e no cadastro.</p>
+    <a class="btn" href="https://wa.me/5521994014601?text=Quero%20o%20diagn%C3%B3stico%20da%20Reforma%20Tribut%C3%A1ria">Quero o diagnóstico da minha empresa</a>
+  </div>
+  <div>
+    <p style="margin-top:0;font-weight:600;color:#fff">CBS sobre R$ 10 mil de serviço (simulação 2027)</p>
+    <div class="bar">
+      <div><span>Tributação integral</span><i style="width:100%"></i><em>R$ 880</em></div>
+      <div><span>Profissão intelectual</span><i style="width:70%"></i><em>R$ 616</em></div>
+      <div><span>Saúde</span><i style="width:40%"></i><em>R$ 352</em></div>
+    </div>
+    <small>Calculadora oficial RFB, alíquota de referência de exemplo (CBS 8,8%). Valores reais dependem da alíquota definitiva e da atividade.</small>
+  </div>
+</div></section>
+
+<style>
+footer{padding:28px 0;font-size:14px;color:var(--mute)}
+footer .w{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+</style>
+<footer><div class="w">
+  <span>Rodrigues Assessoria Empresarial · WhatsApp (21) 99401-4601 · contato@rodriguesconta.com.br</span>
+  <span><a href="https://rodriguesconta.com.br">rodriguesconta.com.br</a> · <a href="https://www.instagram.com/rodriguescontabil.pro/">@rodriguescontabil.pro</a></span>
+  <span>Gerador baseado no código aberto da Receita Federal e Serpro (licença MIT).</span>
+</div></footer>
+
+<script src="wasm_exec.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const drop=$('drop'),inp=$('f'),lista=$('lista'),go=$('go'),st=$('st');
+let arquivos=[],pronto=false,dl=null;
+const msg=(t,e)=>{st.textContent=t;st.className=e?'err':''};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function upd(){go.disabled=!pronto||!arquivos.length;go.textContent=!pronto?'Carregando o gerador…':arquivos.length>1?`Gerar ${arquivos.length} PDFs`:'Gerar PDF'}
+function add(fs){for(const f of fs)if(/\.xml$/i.test(f.name))arquivos.push({f,pdf:null});render();upd();msg(arquivos.length?'':'Escolha arquivos .xml',!arquivos.length)}
+function render(){lista.innerHTML=arquivos.map((a,i)=>`<li><span>${esc(a.f.name)}</span>${a.pdf?`<button data-i="${i}">Baixar PDF</button>`:a.erro?'<b class="err">erro</b>':''}</li>`).join('')}
+drop.addEventListener('click',()=>inp.click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+inp.addEventListener('change',()=>{add(inp.files);inp.value=''});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>add(e.dataTransfer.files));
+const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function salvar(a){
+  const nome=a.f.name.replace(/\.xml$/i,'')+'.pdf';
+  if(dl){try{await dl.save({filename:nome,data:new Blob([a.pdf],{type:'application/pdf'})});return}catch(e){}}
+  const u=URL.createObjectURL(new Blob([a.pdf],{type:'application/pdf'}));const l=document.createElement('a');l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+lista.addEventListener('click',e=>{const b=e.target.closest('button');if(b)salvar(arquivos[+b.dataset.i])});
+go.addEventListener('click',async()=>{
+  let ok=0;go.disabled=true;
+  for(const a of arquivos){
+    if(a.pdf){ok++;continue}
+    const xml=await a.f.text();
+    const r=window.danfseWasm.gerarPdf(JSON.stringify({xml,stc:+$('stc').value,canhoto:$('can').checked}));
+    if(r.error){a.erro=r.error;msg(`${a.f.name}: ${r.error}`,true)}else{a.pdf=b64(r.pdf);ok++}
+  }
+  render();upd();
+  if(ok){msg(`${ok} PDF(s) pronto(s). Clique em "Baixar PDF".`);if(arquivos.length===1&&arquivos[0].pdf)salvar(arquivos[0])}
+});
+(async()=>{
+  try{
+    const go2=new Go();
+    // o gerador vem compactado (danfse.wasm.gz, ~7 MB); descompacta aqui no navegador
+    const resp=await fetch('danfse.wasm.gz');if(!resp.ok)throw new Error('arquivo do gerador não encontrado ('+resp.status+')');
+    const total=+resp.headers.get('Content-Length')||0;const rd=resp.body.getReader();const parts=[];let n=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;go.textContent=`Carregando o gerador… ${total?Math.round(n*100/total)+'%':Math.round(n/1048576)+' MB'}`}
+    let bin=new Uint8Array(await new Blob(parts).arrayBuffer());
+    if(bin[0]===0x1f&&bin[1]===0x8b){const ds=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));bin=new Uint8Array(await new Response(ds).arrayBuffer());}
+    const {instance}=await WebAssembly.instantiate(bin,go2.importObject);
+    go2.run(instance);
+    for(let i=0;i<50&&!(window.danfseWasm&&window.danfseWasm.ready!==undefined);i++)await new Promise(r=>setTimeout(r,100));
+    if(!window.danfseWasm||!window.danfseWasm.ready)throw new Error(window.danfseWasm?.error||'gerador indisponível');
+    pronto=true;upd();
+    // aberto pelo Portal Rodrigues (aba Fiscal): ?xml=<link temporário>&nome=<arquivo>
+    const q=new URLSearchParams(location.search);
+    if(q.get('xml')){try{const t=await (await fetch(q.get('xml'))).text();add([new File([t],(q.get('nome')||'nota')+'.xml',{type:'text/xml'})]);go.click();}catch(e){msg('Não consegui abrir o XML do portal: '+e.message,true)}}
+  }catch(e){go.textContent='Não foi possível carregar';msg('Erro ao carregar o gerador: '+e.message,true)}
+  try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}
+})();
+}
+</script>
+</body>
+</html>

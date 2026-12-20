@@ -290,6 +290,109 @@ async function rodarSitfis(b, ctx, t0) {
   return { competencia: comp, feitos, faltam };
 }
 
+// ---------- SERVIÇOS GENÉRICOS (lista liberada em integra_parametros.servicos) ----------
+let _params = null;
+async function parametros() {
+  if (_params) return _params;
+  _params = {};
+  try { (await sb('/rest/v1/integra_parametros?select=chave,valor')).forEach(p => _params[p.chave] = p.valor); } catch (e) {}
+  return _params;
+}
+// tira os PDFs (base64 começando com JVBER) de dentro da resposta
+function extrairPdfs(obj, achados = [], caminho = '') {
+  if (Array.isArray(obj)) obj.forEach((v, i) => { if (typeof v === 'string' && v.length > 500 && v.startsWith('JVBER')) { achados.push({ caminho: caminho + '[' + i + ']', b64: v }); obj[i] = '[pdf]'; } else if (v && typeof v === 'object') extrairPdfs(v, achados, caminho + '[' + i + ']'); });
+  else if (obj && typeof obj === 'object') for (const k of Object.keys(obj)) { const v = obj[k]; if (typeof v === 'string' && v.length > 500 && v.startsWith('JVBER')) { achados.push({ caminho: caminho + '.' + k, b64: v }); obj[k] = '[pdf]'; } else if (v && typeof v === 'object') extrairPdfs(v, achados, caminho + '.' + k); }
+  return achados;
+}
+async function subir(bucket, path, b64) {
+  const { url, key } = SB();
+  const r = await fetch(url + '/storage/v1/object/' + bucket + '/' + path, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/pdf', 'x-upsert': 'true' }, body: Buffer.from(b64, 'base64') });
+  if (!r.ok) throw new Error('Storage: ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  return path;
+}
+const nomeSeguro = n => String(n || 'documento').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ._-]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
+async function rodarServico(b, ctx) {
+  const P = await parametros();
+  const def = (P.servicos || {})[b.servico];
+  if (!def) throw new Error('Serviço não liberado: ' + b.servico + ' (veja integra_parametros.servicos)');
+  const [idSistema, idServico] = b.servico.split('.');
+  const cli = b.cliente_id ? (await sb('/rest/v1/clientes?select=id,nome,documento&id=eq.' + encodeURIComponent(b.cliente_id)))[0] : null;
+  if (!cli) throw new Error('Cliente não encontrado');
+  const doc = so(cli.documento);
+  VERSOES[idSistema] = VERSOES[idSistema] || def.versoes || ['1.0'];
+  const dados = Object.assign({}, def.dados_padrao || {}, b.dados || {});
+  const r = await chamar(def.endpoint || 'Consultar', idSistema, idServico, (def.versoes || ['1.0'])[0], doc, Object.keys(dados).length ? dados : '', def.tipo || 'consulta', cli.id);
+  const d = r.dados && typeof r.dados === 'object' ? JSON.parse(JSON.stringify(r.dados)) : r.dados;
+  const pdfs = d && typeof d === 'object' ? extrairPdfs(d) : [];
+  const salvos = [];
+  for (let i = 0; i < pdfs.length; i++) {
+    const nome = nomeSeguro((b.nome_pdf || idServico + ' - ' + cli.nome) + (pdfs.length > 1 ? ' (' + (i + 1) + ')' : '')) + '.pdf';
+    const path = (b.pasta || 'integra') + '/' + cli.id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
+    await subir('controle-docs', path, pdfs[i].b64);
+    const item = { path: 'controle-docs:' + path, nome, caminho: pdfs[i].caminho };
+    if (b.anexar_tarefa_id && i === 0) {
+      const tp = 'tarefas/' + b.anexar_tarefa_id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
+      await subir('tarefa-anexos', tp, pdfs[i].b64);
+      await sb('/rest/v1/tarefa_anexos', { method: 'POST', body: JSON.stringify({ tarefa_id: b.anexar_tarefa_id, nome_arquivo: nome, storage_path: tp, tamanho_bytes: Math.round(pdfs[i].b64.length * 0.75), uploaded_por: ctx.quem + ' (Integra)' }) });
+      item.tarefa_path = tp;
+    }
+    salvos.push(item);
+  }
+  return { ok: r.ok, status: r.status, mensagens: r.mensagens, dados: d, pdfs: salvos };
+}
+// ---------- CAIXA POSTAL e-CAC (lote) ----------
+function acharLista(d) {
+  if (Array.isArray(d) && d.length && typeof d[0] === 'object') return d;
+  if (d && typeof d === 'object') for (const v of Object.values(d)) { const l = acharLista(v); if (l) return l; }
+  return null;
+}
+function campo(o, re) { for (const [k, v] of Object.entries(o || {})) if (re.test(k) && v != null && typeof v !== 'object') return String(v); return null; }
+function dataBR(v) { if (!v) return null; const s = String(v).replace(/\D/g, ''); if (s.length >= 8) { const iso = /^(19|20)/.test(s) ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) : s.slice(4, 8) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); return iso + (s.length >= 12 ? 'T' + s.slice(8, 10) + ':' + s.slice(10, 12) + ':00-03:00' : 'T12:00:00-03:00'); } return null; }
+async function caixaDe(cli, ctx, P) {
+  const r = await rodarServico({ servico: 'CAIXAPOSTAL.MSGCONTRIBUINTE61', cliente_id: cli.id }, ctx);
+  if (!r.ok) return { ok: false, erro: r.mensagens || 'HTTP ' + r.status };
+  const lista = acharLista(r.dados) || [];
+  const reUrg = new RegExp(String(P.caixa_postal_urgente || 'intima|exclus|termo|malha|notifica|cobran'), 'i');
+  let novas = 0, urgentes = 0;
+  for (const m of lista) {
+    const id = campo(m, /^(isn|id|codigo|numero|codigoMensagem|idMensagem)/i) || JSON.stringify(m).slice(0, 60);
+    const assunto = campo(m, /assunto|titulo|modelo/i) || '(sem assunto)';
+    const row = { cliente_id: cli.id, id_mensagem: String(id), assunto, remetente: campo(m, /remetente|origem|sistema/i), data_envio: dataBR(campo(m, /data|envio/i)), lida_no_ecac: /^(1|true|s|lida)/i.test(campo(m, /leitura|lida/i) || ''), relevancia: campo(m, /relev/i), urgente: reUrg.test(assunto), bruto: m };
+    const ja = await sb('/rest/v1/ecac_mensagens?select=id,tarefa_criada&cliente_id=eq.' + cli.id + '&id_mensagem=eq.' + encodeURIComponent(row.id_mensagem));
+    if (ja.length) continue;
+    await sb('/rest/v1/ecac_mensagens', { method: 'POST', body: JSON.stringify(row) });
+    novas++;
+    if (row.urgente) {
+      urgentes++;
+      const pz = new Date(Date.now() + 2 * 864e5 - 3 * 3600e3).toISOString().slice(0, 10);
+      await sb('/rest/v1/tarefas', { method: 'POST', body: JSON.stringify({ titulo: '📬 e-CAC: ' + assunto.slice(0, 90) + ' — ' + cli.nome, descricao: 'Mensagem na caixa postal do e-CAC (lida pelo Integra Contador em ' + hojeBR().split('-').reverse().join('/') + ').\nAssunto: ' + assunto + '\n\nAbra Controle › Caixa postal para ver os detalhes.', data_prazo: pz, cliente_id: cli.id, prioridade: 'urgente', responsavel: 'Ezequiel', tipo: 'avulsa', status: 'pendente', competencia: pz.slice(0, 7) }) }).catch(() => {});
+      await sb('/rest/v1/ecac_mensagens?cliente_id=eq.' + cli.id + '&id_mensagem=eq.' + encodeURIComponent(row.id_mensagem), { method: 'PATCH', body: JSON.stringify({ tarefa_criada: true }) });
+    }
+  }
+  return { ok: true, total: lista.length, novas, urgentes };
+}
+async function rodarCaixa(b, ctx, t0) {
+  const P = await parametros();
+  let clis = await sb('/rest/v1/clientes?select=id,nome,documento&status=eq.ativo');
+  clis = clis.filter(c => so(c.documento).length === 14);
+  if (b.cliente_id) clis = clis.filter(c => c.id === b.cliente_id);
+  else {
+    if (!ctx.admin) throw new Error('Só o administrador roda o lote.');
+    const procs = await sb('/rest/v1/controle_procuracoes?select=cliente_id,validade&outorgado=eq.rodrigues&status=eq.ativa');
+    const ok = new Set(procs.filter(p => !p.validade || p.validade >= hojeBR()).map(p => p.cliente_id));
+    // quem já foi lido hoje fica de fora (o lote roda em várias chamadas)
+    const hoje = await sb('/rest/v1/integra_chamadas?select=cliente_id&servico=eq.MSGCONTRIBUINTE61&created_at=gte.' + hojeBR() + 'T03:00:00Z');
+    const lidos = new Set((hoje || []).map(h => h.cliente_id));
+    clis = clis.filter(c => ok.has(c.id) && !lidos.has(c.id));
+  }
+  const feitos = [];
+  for (const c of clis) {
+    if (Date.now() - t0 > ORCAMENTO_MS - 2500) break;
+    feitos.push({ cliente: c.nome, ...(await caixaDe(c, ctx, P)) });
+  }
+  return { feitos, faltam: Math.max(0, clis.length - feitos.length) };
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: 'OK' };
   if (event.httpMethod !== 'POST') return out(405, { erro: 'Method not allowed' });
@@ -315,6 +418,8 @@ exports.handler = async (event) => {
     }
     if (b.acao === 'procuracoes') return out(200, { ok: true, ...(await rodarProcuracoes(b, ctx, t0)) });
     if (b.acao === 'sitfis') return out(200, { ok: true, ...(await rodarSitfis(b, ctx, t0)) });
+    if (b.acao === 'servico') return out(200, await rodarServico(b, ctx));
+    if (b.acao === 'caixapostal') return out(200, { ok: true, ...(await rodarCaixa(b, ctx, t0)) });
     return out(400, { erro: 'ação desconhecida' });
   } catch (e) {
     return out(500, { erro: e.message });
