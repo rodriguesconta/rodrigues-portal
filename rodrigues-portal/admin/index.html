@@ -9992,7 +9992,11 @@ async function ctlIntegraLerCert(){
     const cn=(cert.subject.getField('CN')||{}).value||'';const na=cert.validity.notAfter;
     const iso=na.getFullYear()+'-'+String(na.getMonth()+1).padStart(2,'0')+'-'+String(na.getDate()).padStart(2,'0');
     const doc=(cn.match(/:(\d{11,14})\s*$/)||[])[1]||'';
-    window._icCert={b64:btoa(bin),titular:cn.replace(/:\d+\s*$/,''),cnpj:doc,validade:iso};
+    // Converte para PEM (chave cifrada com a mesma senha, AES-256): o OpenSSL 3 do servidor recusa o .pfx antigo do ICP-Brasil
+    const kbags=(p12.getBags({bagType:forge.pki.oids.pkcs8ShroudedKeyBag})[forge.pki.oids.pkcs8ShroudedKeyBag]||[]).concat(p12.getBags({bagType:forge.pki.oids.keyBag})[forge.pki.oids.keyBag]||[]);
+    const chave=kbags.length?kbags[0].key:null;if(!chave)throw new Error('chave privada não encontrada no arquivo');
+    const pem=JSON.stringify({cert:[cert].concat(bags.filter(b=>b!==cert)).map(c=>forge.pki.certificateToPem(c)).join(''),key:forge.pki.encryptRsaPrivateKey(chave,senha,{algorithm:'aes256'})});
+    window._icCert={b64:btoa(bin),pem,titular:cn.replace(/:\d+\s*$/,''),cnpj:doc,validade:iso};
     const venc=new Date(iso+'T12:00:00')<new Date();
     out.innerHTML='<span style="color:'+(venc?'#dc2626':'#16a34a')+';font-weight:600">'+(venc?'⚠ Vencido em ':'✓ Senha confere · válido até ')+na.toLocaleDateString('pt-BR')+'</span>'+(doc&&doc!==RODRIGUES_CNPJ_PROC?'<div style="color:#dc2626;font-weight:600">⚠ Este certificado é do documento '+doc+', não da Rodrigues (55.650.943/0001-51).</div>':'');
   }catch(e){out.innerHTML='<span style="color:#dc2626">Não consegui abrir ('+(/mac|password|Invalid/i.test(e.message)?'senha incorreta?':_esc(e.message))+').</span>';}
@@ -10013,6 +10017,7 @@ async function _ctlSalvarE3(e,v,quem){
   const c=window._icCert||{};
   const {error}=await db.rpc('integra_config_salvar',{p_consumer_key:key||null,p_consumer_secret:sec||null,p_pfx_b64:c.b64||null,p_senha:f?document.getElementById('ic-senha').value:null,p_cpf_gabriel:cpf||null,p_cert_titular:c.titular||null,p_cert_cnpj:c.cnpj||null,p_cert_validade:c.validade||null});
   if(error)throw new Error(error.message);
+  if(c.pem){const {error:eP}=await db.rpc('integra_cert_pem_salvar',{p_pem:c.pem});if(eP)throw new Error('Certificado salvo, mas a conversão não foi gravada: '+eP.message+' (rodou o e3b-certificado.sql?)');}
   window._icCert=null;['ic-key','ic-sec','ic-senha','ic-cpf'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   toastRC('✓ Integra Contador salvo no cofre');
   const {data}=await db.from('integra_config').select('*').eq('id',1).maybeSingle();_ctl.integraCfg=data||_ctl.integraCfg;

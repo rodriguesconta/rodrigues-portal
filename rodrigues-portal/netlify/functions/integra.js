@@ -42,13 +42,19 @@ const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10
 // ---------- segredos e token ----------
 async function segredos() {
   const s = await sb('/rest/v1/rpc/integra_segredos', { method: 'POST', body: '{}' });
-  if (!s || !s.consumer_key || !s.consumer_secret || !s.pfx_b64 || !s.senha) throw new Error('Integra Contador não configurado: cadastre as chaves e o certificado em Controle › ⚙ Integra Contador.');
+  if (!s || !s.consumer_key || !s.consumer_secret || !(s.pem || s.pfx_b64) || !s.senha) throw new Error('Integra Contador não configurado: cadastre as chaves e o certificado em Controle › ⚙ Integra Contador.');
   return s;
 }
-function postMtls(url, headers, body, pfx, passphrase) {
+// Certificado: de preferência o PEM convertido no navegador (A1 do ICP-Brasil costuma usar
+// criptografia antiga no .pfx, que o OpenSSL 3 da Netlify recusa: "Unsupported PKCS12 PFX data")
+function credTls(s) {
+  if (s.pem) { const p = JSON.parse(s.pem); return { cert: p.cert, key: p.key, passphrase: s.senha }; }
+  return { pfx: Buffer.from(s.pfx_b64, 'base64'), passphrase: s.senha };
+}
+function postMtls(url, headers, body, tlsOpt) {
   return new Promise((ok, er) => {
     const u = new URL(url);
-    const req = https.request({ method: 'POST', hostname: u.hostname, path: u.pathname + u.search, headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }, pfx, passphrase, timeout: 7000 }, res => {
+    const req = https.request({ method: 'POST', hostname: u.hostname, path: u.pathname + u.search, headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }, ...tlsOpt, timeout: 7000 }, res => {
       let d = ''; res.on('data', c => d += c); res.on('end', () => ok({ status: res.statusCode, body: d }));
     });
     req.on('timeout', () => req.destroy(new Error('tempo esgotado no SERPRO')));
@@ -65,7 +71,7 @@ async function token(forcar) {
     Authorization: 'Basic ' + Buffer.from(s.consumer_key + ':' + s.consumer_secret).toString('base64'),
     'Role-Type': 'TERCEIROS',
     'Content-Type': 'application/x-www-form-urlencoded'
-  }, 'grant_type=client_credentials', Buffer.from(s.pfx_b64, 'base64'), s.senha);
+  }, 'grant_type=client_credentials', credTls(s));
   let j = {}; try { j = JSON.parse(r.body); } catch (e) {}
   if (r.status !== 200 || !j.access_token) throw new Error('Token SERPRO recusado (HTTP ' + r.status + '): ' + String(j.error_description || j.message || r.body).slice(0, 200));
   const t = { id: 1, access_token: j.access_token, jwt_token: j.jwt_token || '', expira_em: new Date(Date.now() + (Number(j.expires_in) || 3600) * 1000).toISOString(), atualizado_em: new Date().toISOString() };
