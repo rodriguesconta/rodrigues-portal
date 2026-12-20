@@ -550,6 +550,14 @@ tr:hover td{background:#f8fafc}
 .fg-guia.fim .fg-nx .fg-lbl{color:#15803D}
 .fg-nx>b{display:block;font-size:15px;color:#0F172A;margin:.1rem 0 .2rem}
 .fg-nx p{font-size:13px;color:#334155;line-height:1.5;margin:0}.fg-nx a{color:#2440C4;font-weight:600}
+
+.pg-box{border:1px solid #C9D4FB;background:#F7F9FF;border-radius:12px;padding:.75rem .85rem;margin-bottom:.7rem}
+.pg-h{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem}.pg-h b{font-size:13.5px;color:#0F172A}.pg-h span{font-size:11.5px;color:#64748b}
+.pg-av{font-size:12px;color:#9a3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:.45rem .6rem;margin-bottom:.55rem}
+.pg-zero{font-size:12.5px;color:#15803D;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:.6rem .7rem}
+.pg-calc{font-size:12.5px;color:#1e3a8a;background:#EEF2FE;border-radius:8px;padding:.45rem .6rem;margin-bottom:.55rem}
+.pg-mot{font-size:12px;color:#b45309;margin-bottom:.5rem}
+#app .btn.pg-tx{letter-spacing:.01em}
 /* =====================================================================
    VISUAL 2026 (Pacote 2e): mesma linguagem do Portal do Empresário.
    Só aparência: nenhuma regra de negócio muda aqui.
@@ -10005,6 +10013,68 @@ function fechLiberacoes(){
     L.map(l=>'<label style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;min-height:44px;cursor:pointer"><span><b>'+_esc(l.nome)+'</b>'+(l.liberado?'<div style="font-size:11.5px;color:#16a34a">liberada'+(l.liberado_por?' por '+_esc(l.liberado_por):'')+(l.liberado_em?' em '+_dtBR(l.liberado_em,true):'')+'</div>':'<div style="font-size:11.5px;color:#d97706">não liberada — só o Ezequiel aprova</div>')+'</span><input type="checkbox" class="fl-cb" value="'+l.tipo+'"'+(l.liberado?' checked':'')+' style="width:20px;height:20px"></label>').join('')||'<p style="color:#94a3b8">Rode o e2-fechamento.sql.</p>');
 }
 function _fechRow(id){return _fech.rows.find(r=>r.id===id);}
+// ---------- PGDAS-D: calcular e TRANSMITIR direto pelo portal (Integra · PGDASD.TRANSDECLARACAO11) ----------
+const PGDAS_ATIV=[[14,'Serviços · Anexo III · ISS do próprio município'],[15,'Serviços · Anexo III · com ISS retido'],[13,'Serviços · Anexo III · ISS de outro município'],
+  [11,'Serviços · fator R (III/V) · ISS do próprio município'],[12,'Serviços · fator R (III/V) · com ISS retido'],[10,'Serviços · fator R (III/V) · ISS de outro município'],
+  [17,'Serviços · Anexo IV · ISS do próprio município'],[18,'Serviços · Anexo IV · com ISS retido'],[16,'Serviços · Anexo IV · ISS de outro município'],
+  [1,'Revenda de mercadorias · sem ST'],[2,'Revenda de mercadorias · com ST'],[4,'Venda de industrializados · sem ST'],[5,'Venda de industrializados · com ST'],[7,'Locação de bens móveis']];
+function _fechAtivPadrao(r){if(r.pgdas_atividade)return Number(r.pgdas_atividade);const an=String(r.anexo||r._c.anexo_simples||'').toUpperCase(),ret=r._f&&Number(r._f.iss_retido)>0;
+  if(an==='I')return 1;if(an==='II')return 4;if(an==='IV')return ret?18:17;if(an==='V'||an==='V/III')return ret?12:11;return ret?15:14;}
+function _fechPgdasBox(r){
+  const rec=r.receita_conferida_em?Number(r.receita_mes)||0:null,zero=rec===0,calc=r.pgdas_calculo||null;
+  const aprovOk=r.das_origem!=='portal'||!!r.aprovado_em;
+  const calcOk=zero||(calc&&Number(calc.receita)===rec&&Number(calc.ativ)===_fechAtivPadrao(r));
+  const motivo=rec==null?'Confira a receita (passo 1) antes de transmitir.':!aprovOk?'Aprove a prévia (passo 3) antes de transmitir.':!calcOk?'Calcule na Receita primeiro: a transmissão só vai se o valor calculado for exatamente o mesmo.':'';
+  return '<div class="pg-box"><div class="pg-h"><b>Transmitir pela Receita Federal</b><span>direto daqui, pelo Integra Contador</span></div>'+
+    (r.das_origem!=='portal'?'<div class="pg-av">Este cliente está marcado como <b>DAS pelo Domínio</b>. Só transmita aqui se o Domínio não for transmitir este mês.</div>':'')+
+    '<div class="fr"><div class="fg"><label for="fm-ativ">Atividade no PGDAS-D</label>'+(zero?'<div class="pg-zero">Sem movimento: declaração sem atividades (receita R$ 0,00)</div><input type="hidden" id="fm-ativ" value="0">':
+      '<select id="fm-ativ" class="si" style="width:100%">'+PGDAS_ATIV.map(a=>'<option value="'+a[0]+'"'+(a[0]===_fechAtivPadrao(r)?' selected':'')+'>'+a[0]+' · '+a[1]+'</option>').join('')+'</select>')+'</div>'+
+    '<div class="fg"><label for="fm-tipo">Tipo da declaração</label><select id="fm-tipo" class="si" style="width:100%"><option value="1">Original</option><option value="2"'+(r.recibo_path||r.pgdas_id_declaracao?' selected':'')+'>Retificadora</option></select></div></div>'+
+    (calc&&!zero?'<div class="pg-calc">Cálculo da Receita em '+_dtBR(calc.em,true)+': <b>'+fmt(calc.total)+'</b> sobre receita de '+fmt(calc.receita)+' (atividade '+calc.ativ+')</div>':'')+
+    (motivo?'<div class="pg-mot">'+motivo+'</div>':'')+
+    '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(zero?'':'<button type="button" class="btn btn-sm" '+(rec==null?'disabled':'')+' onclick="fechPgdas(\'calcular\',\''+r.id+'\',this)">🧮 Calcular na Receita (sem transmitir)</button>')+
+    '<button type="button" class="btn btn-sm btn-primary pg-tx" '+(motivo?'disabled title="'+_esc(motivo)+'"':'')+' onclick="fechPgdas(\'transmitir\',\''+r.id+'\',this)">📤 TRANSMITIR para a Receita</button></div></div>';
+}
+function _pgdasValores(d){const L=(function ach(o){if(!o||typeof o!=='object')return null;if(Array.isArray(o.valoresDevidos))return o.valoresDevidos;for(const v of Object.values(o)){const x=ach(v);if(x)return x;}return null;})(d)||[];
+  return L.map(v=>({codigoTributo:Number(v.codigoTributo),valor:Math.round((Number(v.valor)||0)*100)/100}));}
+async function fechPgdas(modo,id,btn){
+  const r=_fechRow(id);if(!r)return;if(!_integraPronto()){notificar('aviso','Integra Contador não configurado','Configure em Controle › ⚙ Integra Contador.');return;}
+  const ativ=Number((document.getElementById('fm-ativ')||{}).value||_fechAtivPadrao(r)),tipo=Number((document.getElementById('fm-tipo')||{}).value||1);
+  const rec=Number(r.receita_mes)||0,zero=rec===0,doc=soDigitos(r._c.documento),pa=Number(_PA(_fech.comp));
+  if(!r.receita_conferida_em){notificar('aviso','Confira a receita primeiro','Passo 1 do fechamento.');return;}
+  if(doc.length!==14){notificar('erro','CNPJ inválido no cadastro','Corrija o CNPJ do cliente.');return;}
+  const tx=modo==='transmitir';
+  if(tx&&r.das_origem==='portal'&&!r.aprovado_em){notificar('aviso','Aprove a prévia antes','Passo 3 do fechamento.');return;}
+  const calc=r.pgdas_calculo;
+  if(tx&&!zero&&!(calc&&Number(calc.receita)===rec&&Number(calc.ativ)===ativ)){notificar('aviso','Calcule na Receita primeiro','Assim a transmissão só acontece se o valor for exatamente o calculado.');return;}
+  const titulo=(tx?'TRANSMITIR PGDAS-D ':'Calcular PGDAS-D (sem transmitir) ')+nomeMes(_fech.comp)+' — '+r._c.nome;
+  const obs=tx?'Envio definitivo para a Receita Federal: '+(tipo===2?'RETIFICADORA':'ORIGINAL')+', receita '+fmt(rec)+(zero?' (sem movimento)':', imposto '+fmt(calc.total))+'. Depois de transmitida, só uma retificadora corrige.':'Só calcula: nada é enviado à Receita.';
+  if(!await confirmarCusto(titulo,[[tx?'Transmissão da declaração':'Cálculo da declaração',1,_preco('declaracao')]],obs))return;
+  const quem=userNome||userEmail||'';const t0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent=tx?'⏳ Transmitindo...':'⏳ Calculando...';}
+  try{
+    const est={cnpjCompleto:doc};if(!zero)est.atividades=[{idAtividade:ativ,valorAtividade:rec,receitasAtividade:[{valor:rec}]}];
+    const dados={cnpjCompleto:doc,pa,indicadorTransmissao:tx,indicadorComparacao:tx&&!zero&&!!(calc&&calc.valores&&calc.valores.length),
+      declaracao:{tipoDeclaracao:tipo,receitaPaCompetenciaInterno:rec,receitaPaCompetenciaExterno:0,estabelecimentos:[est]}};
+    if(dados.indicadorComparacao)dados.valoresParaComparacao=calc.valores;
+    const nome='PGDAS-D - '+r._c.nome+' - '+_fech.comp.slice(5)+'-'+_fech.comp.slice(0,4);
+    const j=await _servico('PGDASD.TRANSDECLARACAO11',r.cliente_id,dados,tx?{pasta:'fechamento',nome_pdf:nome,anexar_tarefa_id:zero&&r._tar?r._tar.id:null,anexar_caminho:'recibo'}:{});
+    if(!j.ok){const l=_serproLer(j.mensagens||'');notificar('erro',tx?'Não transmitiu':'Não calculou',_esc(l.titulo+(l.texto?' — '+l.texto:'')));if(btn){btn.disabled=false;btn.textContent=t0;}return;}
+    const vals=_pgdasValores(j.dados),total=Math.round(vals.reduce((a,v)=>a+v.valor,0)*100)/100;
+    if(!tx){
+      await _fechUpdate(r,{valor_previa:total,pgdas_atividade:ativ,pgdas_calculo:{valores:vals,total,receita:rec,ativ,em:new Date().toISOString()},historico:_fechHist(r,'Calculado na Receita (sem transmitir): '+fmt(total),quem)});
+      notificar('sucesso','Cálculo da Receita: '+fmt(total),'Prévia atualizada. Confira e clique em TRANSMITIR.');
+    }else{
+      const rc=(j.pdfs||[]).find(x=>/recibo/i.test(x.caminho||''))||(j.pdfs||[])[0];
+      const idDec=_acharV(j.dados,/^idDeclaracao$/i);const maed=(j.pdfs||[]).some(x=>/maed|darf/i.test(x.caminho||''));
+      const p={transmitido_em:new Date().toISOString(),transmitido_por:'Integra (portal) · '+quem,valor_previa:total,pgdas_atividade:zero?null:ativ,pgdas_id_declaracao:idDec?String(idDec):null,integra_consultado_em:new Date().toISOString(),
+        historico:_fechHist(r,'PGDAS-D transmitido pelo portal'+(idDec?' nº '+idDec:'')+' · '+(zero?'sem movimento':fmt(total))+(maed?' · MAED (entrega em atraso)':''),quem)};
+      if(rc)p.recibo_path=rc.path;if(zero){p.valor_das=0;if(r._tar&&rc&&rc.tarefa_path)p.tarefa_id=r._tar.id;}
+      await _fechUpdate(r,p);
+      notificar('sucesso','Declaração transmitida','PGDAS-D de '+nomeMes(_fech.comp)+(idDec?' nº '+idDec:'')+' entregue à Receita.'+(zero?' Sem movimento: recibo pronto para envio.':' Agora gere o DAS (passo 5).')+(maed?' Atenção: entrega fora do prazo gerou MAED (multa), o PDF foi salvo.':''));
+    }
+    await carregarFechamento();if(document.getElementById('m-ctl')&&!document.getElementById('m-ctl').classList.contains('hidden'))fechAbrir(id);
+  }catch(e){notificar('erro','Integra — não deu certo',_esc(e.message));if(btn){btn.disabled=false;btn.textContent=t0;}}
+}
 // ---------- Fechamento: guia "próximo passo" e atalho de empresa zerada (2e) ----------
 const SIMPLES_PORTAL_URL='https://www8.receita.fazenda.gov.br/SimplesNacional/';
 function _fechZero(r){return (r.receita_conferida_em&&Number(r.receita_mes)===0)||(r.valor_previa!=null&&Number(r.valor_previa)===0)||(r.valor_das!=null&&Number(r.valor_das)===0);}
@@ -10015,7 +10085,7 @@ function _fechGuia(r){
     receita:['Conferir a receita do mês',zero||!(r._recFiscal>0)?'Empresa sem faturamento? Clique em <b>Sem movimento (zerada)</b>: receita, prévia e DAS ficam em R$ 0,00 de uma vez'+(portal&&podeAprovar?' e a prévia já sai aprovada':'')+'. Se teve receita, confira o valor e clique em <b>Conferir receita</b>.':'Confira a receita que veio da aba Fiscal (ajuste se precisar) e clique em <b>Conferir receita</b>.'],
     previa:['Informar a prévia do DAS','Digite o valor da prévia (Domínio ou PGDAS-D) no passo 2 e clique em <b>Salvar alterações</b>, lá embaixo. Empresa zerada: valor 0.'],
     aprovacao:['Aprovar a prévia',podeAprovar?'Confira o valor e clique em <b>Aprovar prévia</b> no passo 3.':'A primeira transmissão do PGDAS-D pelo portal ainda não foi liberada: o Ezequiel precisa aprovar esta prévia.'],
-    transmissao:['Transmitir a declaração',portal?'1) Transmita o PGDAS-D'+(zero?' <b>sem movimento</b>':'')+' no <a href="'+SIMPLES_PORTAL_URL+'" target="_blank" rel="noopener">Portal do Simples Nacional</a> (a transmissão direto por aqui ainda não está ligada). 2) Volte e clique em <b>Buscar recibo no Integra</b>: marca como transmitido, guarda o recibo'+(r._tar?' e já anexa na tarefa DAS':'')+'. Sem Integra, use <b>Marcar como transmitido</b> e anexe o PDF do recibo.':'Transmita pelo Domínio. Depois clique em <b>Buscar recibo no Integra</b> ou em <b>Marcar como transmitido</b>.'],
+    transmissao:['Transmitir a declaração',_integraPronto()?(zero?'Clique em <b>TRANSMITIR para a Receita</b> no passo 4: a declaração sem movimento vai direto para a Receita Federal e o recibo fica salvo'+(r._tar?' e anexado na tarefa DAS':'')+'.':'No passo 4, escolha a atividade, clique em <b>Calcular na Receita</b> (não envia nada) e, conferido o valor, em <b>TRANSMITIR para a Receita</b>.'):portal?'1) Transmita o PGDAS-D'+(zero?' <b>sem movimento</b>':'')+' no <a href="'+SIMPLES_PORTAL_URL+'" target="_blank" rel="noopener">Portal do Simples Nacional</a> (a transmissão direto por aqui ainda não está ligada). 2) Volte e clique em <b>Buscar recibo no Integra</b>: marca como transmitido, guarda o recibo'+(r._tar?' e já anexa na tarefa DAS':'')+'. Sem Integra, use <b>Marcar como transmitido</b> e anexe o PDF do recibo.':'Transmita pelo Domínio. Depois clique em <b>Buscar recibo no Integra</b> ou em <b>Marcar como transmitido</b>.'],
     das:[mei?'Gerar o DAS-MEI':'Gerar ou anexar o DAS',zero?'Sem movimento: informe <b>0</b> no valor do DAS e salve.':'Clique em <b>Gerar DAS pelo Integra</b> (preenche valor, vencimento e PDF) ou anexe o PDF e o valor, e salve.'],
     envio:['Enviar ao cliente',zero?'Clique em <b>Enviar ao cliente</b>: o tipo <b>SEM MOVIMENTO</b> já vem marcado e o recibo da declaração vai anexado.':'Clique em <b>Enviar ao cliente</b> (e-mail e WhatsApp, com o PDF do DAS anexado).'],
     pagamento:['Acompanhar o pagamento','Depois do vencimento, confira no Integra ou marque a situação do pagamento.'],
@@ -10052,8 +10122,9 @@ function fechAbrir(id){
       (r.aprovado_em?'<div style="font-size:12.5px;color:#16a34a">✓ Aprovado por '+_esc(r.aprovado_por||'')+' em '+_dtBR(r.aprovado_em,true)+'</div>'+(userRole==='admin'&&!r.transmitido_em?'<button type="button" class="btn btn-sm" style="margin-top:.4rem" onclick="fechAcao(\'desaprovar\')">Desfazer aprovação</button>':''):
       (podeAprovar?'<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'aprovar\')">✋ Aprovar prévia de '+(r.valor_previa!=null?fmt(r.valor_previa):'—')+'</button>':'<div style="font-size:12.5px;color:#d97706">🔒 Aguardando o Ezequiel aprovar (primeira transmissão do PGDAS-D ainda não liberada).</div>')));
     h+=sec('transmissao',4,'Transmissão'+(r.das_origem==='portal'?' (PGDAS-D)':' (Domínio)'),
+      (!r.transmitido_em&&_integraPronto()?_fechPgdasBox(r):'')+
       (r.transmitido_em?'<div style="font-size:12.5px;color:#16a34a">✓ Transmitido por '+_esc(r.transmitido_por||'')+' em '+_dtBR(r.transmitido_em,true)+'</div>':
-        '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(_integraPronto()?'<button type="button" class="btn btn-sm btn-primary" onclick="fechIntegra(\'declaracao\',\''+r.id+'\',this)" title="Depois de transmitir no PGDAS-D">🔎 Buscar recibo no Integra</button>':'')+'<button type="button" class="btn btn-sm" '+(r.das_origem==='portal'&&!r.aprovado_em?'disabled title="Precisa de aprovação"':'')+' onclick="fechAcao(\'transmitido\')">📤 Marcar como transmitido</button><a class="btn btn-sm" href="'+SIMPLES_PORTAL_URL+'" target="_blank" rel="noopener">Abrir o PGDAS-D ↗</a></div>')+
+        '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(_integraPronto()?'<button type="button" class="btn btn-sm btn-primary" onclick="fechIntegra(\'declaracao\',\''+r.id+'\',this)" title="Depois de transmitir no PGDAS-D">🔎 Buscar recibo no Integra</button>':'')+'<button type="button" class="btn btn-sm" '+(r.das_origem==='portal'&&!r.aprovado_em?'disabled title="Precisa de aprovação"':'')+' onclick="fechAcao(\'transmitido\')">📤 Marcar como transmitido</button><a class="btn btn-sm" href="'+SIMPLES_PORTAL_URL+'" target="_blank" rel="noopener">Abrir o PGDAS-D no site ↗</a></div>')+
       '<div class="fg" style="margin:.6rem 0 0"><label for="fm-recibo">Recibo da declaração (PDF, opcional)'+(r.recibo_path?' — <a href="#" onclick="event.preventDefault();fechBaixar(\''+r.recibo_path.replace(/'/g,"\\'")+'\')">ver atual</a>':'')+'</label><input type="file" id="fm-recibo" accept="application/pdf,.pdf"></div>');
   }
   h+=sec('das',r.regime==='mei'?1:5,r.regime==='mei'?'DAS-MEI':'DAS',

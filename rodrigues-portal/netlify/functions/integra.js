@@ -328,12 +328,14 @@ async function rodarServico(b, ctx) {
   const d = r.dados && typeof r.dados === 'object' ? JSON.parse(JSON.stringify(r.dados)) : r.dados;
   const pdfs = d && typeof d === 'object' ? extrairPdfs(d) : [];
   const salvos = [];
+  let iAnexo = 0;
+  if (b.anexar_caminho) { const k = pdfs.findIndex(p => new RegExp(String(b.anexar_caminho).replace(/[^A-Za-z0-9_|]/g, ''), 'i').test(p.caminho)); if (k >= 0) iAnexo = k; }
   for (let i = 0; i < pdfs.length; i++) {
     const nome = nomeSeguro((b.nome_pdf || idServico + ' - ' + cli.nome) + (pdfs.length > 1 ? ' (' + (i + 1) + ')' : '')) + '.pdf';
     const path = (b.pasta || 'integra') + '/' + cli.id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
     await subir('controle-docs', path, pdfs[i].b64);
     const item = { path: 'controle-docs:' + path, nome, caminho: pdfs[i].caminho };
-    if (b.anexar_tarefa_id && i === 0) {
+    if (b.anexar_tarefa_id && i === iAnexo) {
       const tp = 'tarefas/' + b.anexar_tarefa_id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
       await subir('tarefa-anexos', tp, pdfs[i].b64);
       await sb('/rest/v1/tarefa_anexos', { method: 'POST', body: JSON.stringify({ tarefa_id: b.anexar_tarefa_id, nome_arquivo: nome, storage_path: tp, tamanho_bytes: Math.round(pdfs[i].b64.length * 0.75), uploaded_por: ctx.quem + ' (Integra)' }) });

@@ -6,6 +6,18 @@
 <title>Portal do Empresário — contabilidade digital para quem presta serviço | Rodrigues</title>
 <meta name="description" content="Contabilidade digital para empresas do Simples Nacional de serviço: DAS pronto, fechamento todo dia 10, procuração conferida na Receita e tudo pelo celular. A partir de R$ 119 por mês.">
 <link rel="canonical" href="https://rodriguesconta.com.br/portal/">
+<script>
+/* evita piscar a página de vendas antes do portal: se há sessão guardada (ou o endereço é do portal), esconde a landing até a rota decidir */
+(function(){try{var h=location.hash,k=localStorage.getItem('pe-auth');if((k&&(!h||/^#app/.test(h)))||/^#(app|entrar|senha|contratar)/.test(h))document.documentElement.classList.add('pe-boot');}catch(e){}})();
+</script>
+<style>
+html.pe-boot #v-landing,html.pe-boot #nav-pub,html.pe-boot footer{display:none!important}
+#boot-sp{display:none}
+html.pe-boot #boot-sp{display:flex;position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#050A1F;color:#C9D2F0;font:500 14px/1.4 system-ui,sans-serif}
+#boot-sp img{width:64px;height:64px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:bsp 1.2s ease-in-out infinite alternate}
+#boot-sp i{width:120px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#5EEAD4,transparent);background-size:200% 100%;animation:bsl 1s linear infinite}
+@keyframes bsp{to{transform:scale(1.06)}}@keyframes bsl{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
 <meta name="theme-color" content="#050A1F">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -80,6 +92,7 @@ p{margin:0 0 1em}
 .marca .sep{width:1px;height:26px;background:rgba(255,255,255,.18)}
 @media(max-width:520px){.marca small,.marca .sep{display:none}.marca img{height:20px}.marca b{font-size:14px}}
 @media(max-width:430px){.marca span:last-child{display:none}}
+@media(max-width:600px){body:not(.modo-app) .marca span:last-child,body:not(.modo-app) .marca .sep{display:none}}
 .nav{display:flex;align-items:center;gap:.2rem}
 .nav a.l{color:#CBD2EE;text-decoration:none;font-size:14px;padding:.6rem .75rem;border-radius:999px;transition:background .2s,color .2s}
 .nav a.l:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -518,11 +531,19 @@ body.modo-app #topo .wrap{max-width:none;padding:0 24px}
 .app-passo{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #EEF0EC;font-size:14.5px;line-height:1.45}
 .app-passo .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
 .dica{font-size:13px;color:var(--muted);line-height:1.45}
+/* ---- login: senha e lembrar acesso (2f) ---- */
+.pw{position:relative}.pw .in{padding-right:46px}
+.pw-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;border-radius:8px;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pw-olho:hover{background:#F1F3EF;color:var(--ink)}
+.lembrar{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;cursor:pointer}
+.lembrar input{width:18px;height:18px;margin-top:2px;accent-color:var(--brand);flex:none}
+.lembrar b{display:block;font-size:14px;font-weight:600}.lembrar small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:2px}
 
 </style>
 </head>
 <body>
 <a class="sr" href="#main">Pular para o conteúdo</a>
+<div id="boot-sp" aria-hidden="true"><img src="/portal/app-192.png" alt=""><i></i><span>Abrindo o Portal do Empresário…</span></div>
 <header id="topo">
   <div class="wrap">
     <a class="marca" href="#" onclick="ir('');return false" aria-label="Portal do Empresário — início">
@@ -562,8 +583,8 @@ body.modo-app #topo .wrap{max-width:none;padding:0 24px}
           <h1 class="rv d1">Sua contabilidade no celular. <span class="serif grad-t">Você no comando.</span></h1>
           <p class="lead rv d2">Para quem presta serviço no Simples Nacional. Você acompanha, envia e paga pelo portal; todo dia 10 a Rodrigues fecha o seu mês: fiscal, pró-labore e contábil.</p>
           <div class="cta rv d3">
-            <a class="btn btn-p" href="#contratar">Começar agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-            <a class="btn btn-ghost" href="#simulador">Simular meu imposto</a>
+            <a class="btn btn-p" href="#contratar">Quero contratar<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+            <a class="btn btn-ghost" href="#planos">Ver planos e preços</a>
           </div>
           <div class="mini-ok rv d4"><span>Contador registrado no CRC</span><span>Sem papelada</span><span>Pronto em minutos</span></div>
           <div class="selo-crc rv d4" id="selo-crc">Contabilidade responsável: Rodrigues Assessoria Empresarial · CNPJ 55.650.943/0001-51</div>
@@ -1097,7 +1118,7 @@ function evento(nome,dados){try{if(window.fbq)fbq('track',nome,dados||{});if(win
 // ---------- rotas ----------
 function ir(h){if(('#'+h)===location.hash||(h===''&&!location.hash))rota();else location.hash=h;}
 window.addEventListener('hashchange',rota);
-function mostrar(v){['v-landing','v-checkout','v-login','v-app'].forEach(x=>$(x).classList.toggle('hidden',x!==v));if(v!=='v-checkout'&&$('wa-ck'))$('wa-ck').classList.add('hidden');if(v!=='v-app')fecharPop&&$('pop')&&fecharPop();document.body.classList.toggle('modo-app',v==='v-app');
+function mostrar(v){document.documentElement.classList.remove('pe-boot');['v-landing','v-checkout','v-login','v-app'].forEach(x=>$(x).classList.toggle('hidden',x!==v));if(v!=='v-checkout'&&$('wa-ck'))$('wa-ck').classList.add('hidden');if(v!=='v-app')fecharPop&&$('pop')&&fecharPop();document.body.classList.toggle('modo-app',v==='v-app');
   $('nav-pub').classList.toggle('hidden',v==='v-app');$('nav-app').classList.toggle('hidden',v!=='v-app');}
 async function rota(){
   const h=location.hash.replace(/^#/,'');
@@ -1258,10 +1279,12 @@ function lgRender(modo){
       '<button type="button" class="btn btn-p btn-bl" id="lg-btn" onclick="lgNovaSenha()">Salvar senha e entrar</button>';
     return;}
   box.innerHTML='<h1 style="font-size:26px">Entrar no portal</h1><p style="color:var(--muted)">Use o e-mail e a senha do seu cadastro.</p>'+
-    '<form onsubmit="lgEntrar();return false" novalidate><div class="fg"><label for="lg-email">E-mail</label><input class="in" id="lg-email" type="email" autocomplete="username" value="'+esc(ls('pe_ultimo_email')||'')+'"></div>'+
-    '<div class="fg"><label for="lg-senha">Senha</label><input class="in" id="lg-senha" type="password" autocomplete="current-password"></div><div id="lg-msg"></div>'+
+    '<form onsubmit="lgEntrar();return false" novalidate><div class="fg"><label for="lg-email">E-mail</label><input class="in" id="lg-email" name="email" type="email" inputmode="email" autocomplete="username" value="'+esc(ls('pe_lembrar')!=='0'?(ls('pe_ultimo_email')||''):'')+'"></div>'+
+    '<div class="fg"><label for="lg-senha">Senha</label><div class="pw"><input class="in" id="lg-senha" name="password" type="password" autocomplete="current-password"><button type="button" class="pw-olho" aria-label="Mostrar senha" onclick="lgOlho()">'+ic('olho',18)+'</button></div></div>'+
+    '<label class="lembrar"><input type="checkbox" id="lg-lembrar"'+(ls('pe_lembrar')!=='0'?' checked':'')+'><span><b>Lembrar meu acesso neste aparelho</b><small>Guarda o e-mail e deixa o navegador salvar a senha. Por segurança, o portal fecha após '+_idleMin()+' min sem uso.</small></span></label><div id="lg-msg"></div>'+
     '<button type="submit" class="btn btn-p btn-bl" id="lg-btn">Entrar</button></form>'+
     '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn-link" onclick="lgEsqueci()">Esqueci a senha</button><a class="btn-link" href="#contratar">Ainda não sou cliente</a></div>';
+  setTimeout(lgAutoPreencher,60);
 }
 async function lgEntrar(){
   const e=$('lg-email').value.trim().toLowerCase(),p=$('lg-senha').value;const b=$('lg-btn');
@@ -1270,8 +1293,15 @@ async function lgEntrar(){
   const {data,error}=await db.auth.signInWithPassword({email:e,password:p});
   b.disabled=false;b.textContent='Entrar';
   if(error){$('lg-msg').innerHTML=msg('erro','E-mail ou senha incorretos','Confira e tente de novo, ou use “Esqueci a senha”.');return;}
-  ls('pe_ultimo_email',e);S.sess=data.session;await iniciarSessao();
+  const lembrar=!$('lg-lembrar')||$('lg-lembrar').checked;ls('pe_lembrar',lembrar?'1':'0');
+  if(lembrar){ls('pe_ultimo_email',e);try{if(window.PasswordCredential&&navigator.credentials)await navigator.credentials.store(new PasswordCredential({id:e,password:p,name:e}));}catch(x){}}
+  else{try{localStorage.removeItem('pe_ultimo_email');if(navigator.credentials&&navigator.credentials.preventSilentAccess)navigator.credentials.preventSilentAccess();}catch(x){}}
+  S.sess=data.session;_idleT=0;_resetIdle();await iniciarSessao();
 }
+function lgOlho(){const i=$('lg-senha');if(!i)return;i.type=i.type==='password'?'text':'password';}
+// preenche e-mail e senha salvos pelo navegador (Chrome/Edge/Android), se a pessoa marcou "lembrar"
+async function lgAutoPreencher(){if(ls('pe_lembrar')==='0'||!window.PasswordCredential||!navigator.credentials)return;
+  try{const c=await navigator.credentials.get({password:true,mediation:'optional'});if(c&&c.password&&$('lg-email')&&$('lg-senha')){$('lg-email').value=c.id;$('lg-senha').value=c.password;}}catch(x){}}
 async function lgEsqueci(){
   const e=($('lg-email')||{}).value?$('lg-email').value.trim().toLowerCase():'';
   if(!emailOk(e)){$('lg-msg').innerHTML=msg('aviso','Digite seu e-mail acima','Mandamos o link para criar uma nova senha.');$('lg-email').focus();return;}
@@ -1287,10 +1317,19 @@ async function lgNovaSenha(){
   notificar('sucesso','Senha salva','Pronto! Você já está dentro do portal.');
   history.replaceState(null,'',location.pathname+'#app/inicio');await iniciarSessao();
 }
-async function sair(){await db.auth.signOut();S.sess=null;S.p=null;S.cache={};history.replaceState(null,'',location.pathname);mostrar('v-landing');notificar('sucesso','Você saiu do portal','');}
-// sessão expira após 60 min sem uso
-let _idle=null;function _resetIdle(){clearTimeout(_idle);if(S.sess)_idle=setTimeout(async()=>{await sair();notificar('aviso','Sessão encerrada','Por segurança, saímos depois de 60 minutos sem uso.');},60*60e3);}
-['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,_resetIdle,{passive:true}));
+async function sair(expirou){clearTimeout(_idle);try{await db.auth.signOut();}catch(e){}S.sess=null;S.p=null;S.cache={};try{localStorage.removeItem('pe_ult_uso');}catch(e){}
+  if(expirou){history.replaceState(null,'',location.pathname+'#entrar');mostrar('v-login');lgRender('entrar');return;}
+  history.replaceState(null,'',location.pathname);mostrar('v-landing');notificar('sucesso','Você saiu do portal','');}
+// sessão expira após X min sem uso (config sessao_inatividade_min, padrão 30). Vale também ao reabrir o app/aba.
+const _idleMin=()=>Math.max(5,Number(CFG.sessao_inatividade_min)||30);
+let _idle=null,_idleT=0;
+function _marcarUso(){const t=Date.now();if(t-_idleT<15e3)return;_idleT=t;try{localStorage.setItem('pe_ult_uso',String(t));}catch(e){}}
+function _ultimoUso(){try{return Number(localStorage.getItem('pe_ult_uso'))||0;}catch(e){return 0;}}
+async function _expirar(){if(!S.sess)return;await sair(true);notificar('aviso','Sessão encerrada','Por segurança, saímos depois de '+_idleMin()+' minutos sem uso. Entre de novo para continuar.');}
+function _resetIdle(){clearTimeout(_idle);if(!S.sess)return;_marcarUso();_idle=setTimeout(_expirar,_idleMin()*60e3);}
+function _venceuInatividade(){const u=_ultimoUso();return !!u&&Date.now()-u>_idleMin()*60e3;}
+['click','keydown','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(S.sess){_idleT=0;_resetIdle();}},{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.sess&&_venceuInatividade())_expirar();});
 
 async function iniciarSessao(){
   const {data:{session}}=await db.auth.getSession();S.sess=session;if(!session){mostrar('v-login');lgRender('entrar');return;}
@@ -1514,7 +1553,7 @@ function copiar(id){const el=$(id);el.select();navigator.clipboard.writeText(el.
 // ---------- onboarding ----------
 async function telaOnboarding(){
   const n=ETAPAS.filter(e=>feita(e[0])).length;
-  let h='<h1>Vamos configurar seu portal</h1><p style="color:var(--muted)">Leva uns 15 minutos. Os passos marcados como obrigatórios liberam o painel.</p>'+
+  let h='<h1>Vamos configurar seu portal</h1><p style="color:var(--muted)">Leva uns 15 minutos. Os passos marcados como obrigatórios liberam o painel.</p>'+cardApp()+
     '<div class="prog" aria-label="Progresso: '+n+' de '+ETAPAS.length+'">'+ETAPAS.map(e=>'<i class="'+(feita(e[0])?'ok':'')+'"></i>').join('')+'</div>';
   const atual=OBRIG.find(e=>!feita(e))||'ativacao';
   ETAPAS.forEach((e,i)=>{
@@ -1855,7 +1894,9 @@ db.auth.onAuthStateChange((ev,session)=>{S.sess=session;if(ev==='PASSWORD_RECOVE
   await carregarConfig();
   try{initLanding();}catch(e){console.warn(e);}
   const q=new URLSearchParams(location.search);
-  const {data:{session}}=await db.auth.getSession();S.sess=session;
+  let {data:{session}}=await db.auth.getSession();S.sess=session;
+  if(session&&!q.get('senha')&&_venceuInatividade()){try{await db.auth.signOut();}catch(e){}session=null;S.sess=null;try{localStorage.removeItem('pe_ult_uso');}catch(e){}
+    if(location.hash.startsWith('#app')||!location.hash){history.replaceState(null,'',location.pathname+'#entrar');}}
   if(q.get('senha')&&session){mostrar('v-login');lgRender('senha');return;}
   if(q.get('senha')&&!session&&/error/.test(location.hash)){mostrar('v-login');lgRender('entrar');$('lg-msg').innerHTML=msg('erro','O link venceu ou já foi usado','Peça outro em “Esqueci a senha” ou fale com a equipe.');return;}
   if(session&&(location.hash===''||location.hash.startsWith('#app')||q.get('checkout'))){try{await iniciarSessao();}catch(e){mostrar('v-login');lgRender('entrar');$('lg-msg').innerHTML=msg('erro','Não carregou o portal',esc(e.message));}return;}
