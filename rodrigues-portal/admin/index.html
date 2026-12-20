@@ -536,6 +536,173 @@ tr:hover td{background:#f8fafc}
 @media(max-width:700px){.dsp-cat{grid-template-columns:1fr 110px}.dsp-cat-bar{display:none}.crm-et{grid-template-columns:1fr 110px}}
 .ib-ano{display:inline-block;font-size:10px;font-weight:700;padding:1px 4px;margin-right:2px;border-radius:4px;background:#f1f5f9;color:#cbd5e1}
 .ib-ano.on{background:#dbeafe;color:#1e40af}
+
+/* ===== Fechamento: guia do próximo passo (2e) ===== */
+.fg-guia{border:1px solid #C9D4FB;background:linear-gradient(180deg,#F5F7FF,#fff);border-radius:14px;padding:.85rem 1rem;margin-bottom:.9rem}
+.fg-guia.fim{border-color:#BBF7D0;background:linear-gradient(180deg,#F0FDF4,#fff)}
+.fg-steps{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.7rem}
+.fg-st{display:inline-flex;align-items:center;gap:.35rem;font-size:11.5px;font-weight:600;color:#64748b;background:#fff;border:1px solid #E2E8F0;border-radius:999px;padding:3px 10px 3px 4px}
+.fg-st i{width:17px;height:17px;border-radius:50%;background:#E2E8F0;color:#fff;font-style:normal;font-size:10px;display:inline-flex;align-items:center;justify-content:center}
+.fg-st.ok{color:#15803D;border-color:#BBF7D0;background:#F0FDF4}.fg-st.ok i{background:#16A34A}
+.fg-st.cur{color:#2440C4;border-color:#3254E2;background:#EEF2FE;box-shadow:0 0 0 3px rgba(50,84,226,.12)}.fg-st.cur i{background:#3254E2}
+.fg-st.na{opacity:.55;text-decoration:line-through}
+.fg-nx .fg-lbl{display:block;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#3254E2}
+.fg-guia.fim .fg-nx .fg-lbl{color:#15803D}
+.fg-nx>b{display:block;font-size:15px;color:#0F172A;margin:.1rem 0 .2rem}
+.fg-nx p{font-size:13px;color:#334155;line-height:1.5;margin:0}.fg-nx a{color:#2440C4;font-weight:600}
+/* =====================================================================
+   VISUAL 2026 (Pacote 2e): mesma linguagem do Portal do Empresário.
+   Só aparência: nenhuma regra de negócio muda aqui.
+   ===================================================================== */
+#app{--rc-brand:#3254E2;--rc-brand2:#2440C4;--rc-soft:#EEF2FE;--rc-ink:#0F172A;--rc-mut:#64748B;--rc-line:#E6E9F0;--rc-bg:#F4F6FA;--rc-r:14px;
+  font-family:"RGeist",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;background:var(--rc-bg);color:var(--rc-ink)}
+body{background:#F4F6FA}
+#app input,#app select,#app textarea,#app button{font-family:inherit}
+/* --- menu lateral --- */
+#app .sidebar{width:248px;background:linear-gradient(180deg,#060B24 0%,#0B1538 55%,#0D1A45 100%);border-right:1px solid rgba(255,255,255,.04);position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:none}
+#app .sidebar::-webkit-scrollbar{display:none}
+#app .sb-logo{border-bottom:1px solid rgba(255,255,255,.07);padding:1.1rem 1.15rem}
+#app .sb-logo h2{font-size:13.5px;letter-spacing:-.01em}
+#app .sb-logo p{color:#8B97C4}
+#app .sb-nav{padding:.7rem .65rem}
+#app .nav-item{position:relative;border-left:0;border-radius:10px;margin:2px 0;padding:.62rem .85rem;color:#A9B3D6;font-size:13.5px;font-weight:500;transition:background .18s,color .18s,transform .18s}
+#app .nav-item svg{width:18px;height:18px;opacity:.85}
+#app .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;transform:translateX(2px)}
+#app .nav-item.active{background:linear-gradient(90deg,rgba(50,84,226,.38),rgba(50,84,226,.12));color:#fff;box-shadow:inset 0 0 0 1px rgba(126,160,255,.18)}
+#app .nav-item.active::before{content:"";position:absolute;left:-.65rem;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#5EEAD4;box-shadow:0 0 12px #5EEAD4}
+#app .nav-item.active svg{opacity:1;color:#9DB4FF}
+#app .sb-foot{border-top:1px solid rgba(255,255,255,.07)}
+#app .sb-foot button{border-color:rgba(255,255,255,.14);color:#C9D2F0;border-radius:10px;min-height:36px}
+#app .sb-foot button:hover{background:rgba(255,255,255,.08);color:#fff}
+/* --- barra do topo --- */
+#app .apptop{background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--rc-line);box-shadow:none;padding:.7rem 2rem}
+#app .tb-greet{font-size:15.5px;letter-spacing:-.01em;color:var(--rc-ink)}
+#app .tb-av{background:linear-gradient(135deg,#3254E2,#5EEAD4);box-shadow:0 0 0 3px #fff,0 0 0 4px #DCE3FB}
+#app .tb-btn{border-radius:10px}
+#app .tb-drop{border-radius:14px;box-shadow:0 18px 40px -12px rgba(15,23,42,.25)}
+/* --- página --- */
+#app .page-wrap{padding:1.75rem 2rem 2.5rem;max-width:1600px;margin:0 auto}
+#app .page-hdr h1{font-size:23px;font-weight:700;letter-spacing:-.02em;color:var(--rc-ink)}
+#app .seclbl{color:#7A86A8;letter-spacing:.09em;font-size:10.5px;margin:1.5rem 0 .7rem}
+/* --- botões --- */
+#app .btn{border-radius:10px;font-weight:600;font-size:13px;padding:.58rem 1.05rem;border:1px solid #DCE1EA;background:#fff;color:var(--rc-ink);box-shadow:0 1px 2px rgba(16,24,40,.05);transition:background .15s,border-color .15s,box-shadow .15s,transform .15s,color .15s;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;white-space:nowrap;line-height:1.2;text-decoration:none}
+#app .btn:hover{border-color:#C3CBDB;background:#F8FAFC;box-shadow:0 4px 12px -4px rgba(16,24,40,.15);transform:translateY(-1px)}
+#app .btn:active{transform:translateY(0)}
+#app .btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(50,84,226,.28)}
+#app .btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+#app .btn-sm{padding:.42rem .78rem;font-size:12.5px;border-radius:9px}
+#app .btn-primary{background:var(--rc-brand);border-color:var(--rc-brand);color:#fff;filter:none}
+#app .btn-primary:hover{background:var(--rc-brand2);border-color:var(--rc-brand2);color:#fff;box-shadow:0 6px 16px -6px rgba(50,84,226,.6)}
+#app .btn-success{background:#16A34A;border-color:#16A34A;color:#fff;filter:none}
+#app .btn-success:hover{background:#15803D;border-color:#15803D;color:#fff}
+#app .btn-danger{background:#fff;border-color:#F5C2C2;color:#DC2626;filter:none}
+#app .btn-danger:hover{background:#DC2626;border-color:#DC2626;color:#fff}
+#app .btn-orange{background:#FFF4EB;border-color:#FBD3B0;color:#C2410C}
+#app .btn-orange:hover{background:#F57C1A;border-color:#F57C1A;color:#fff}
+/* botões que tinham cor própria no código ficam no padrão neutro (sem arco-íris) */
+#app .btn[style*="background"]:not(.btn-primary):not(.btn-success){background:#fff!important;color:var(--rc-ink)!important;border-color:#DCE1EA!important}
+#app .btn[style*="background"]:not(.btn-primary):not(.btn-success):hover{background:#F8FAFC!important;border-color:#C3CBDB!important}
+/* --- campos --- */
+#app .si,#app .fg input,#app .fg select,#app .fg textarea{border:1px solid #DCE1EA;border-radius:10px;min-height:40px;font-size:13.5px;transition:border-color .15s,box-shadow .15s;background-color:#fff}
+#app .fg textarea{min-height:76px}
+#app .si:focus,#app .fg input:focus,#app .fg select:focus,#app .fg textarea:focus{border-color:var(--rc-brand);box-shadow:0 0 0 3px rgba(50,84,226,.15);outline:none}
+#app .fg label{font-size:12.5px;font-weight:600;color:#334155}
+/* --- cartões, indicadores --- */
+#app .card,#app .chart-box{border:1px solid var(--rc-line);border-radius:var(--rc-r);box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -18px rgba(16,24,40,.18)}
+#app .card-hdr{border-bottom:1px solid #EEF1F6}
+#app .card-hdr h2{font-size:15px;letter-spacing:-.01em}
+#app .tile,#app .metric{position:relative;overflow:hidden;border:1px solid var(--rc-line);border-top:1px solid var(--rc-line);border-radius:var(--rc-r);padding:1.05rem 1.15rem 1.1rem;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:transform .2s,box-shadow .2s,border-color .2s}
+#app .tile:hover,#app .metric:hover{transform:translateY(-3px);box-shadow:0 14px 30px -16px rgba(16,24,40,.28);border-color:#D5DCEA}
+#app .tile::after,#app .metric::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:var(--rc-acc,#CBD5E1);transform-origin:left;transform:scaleX(.28);transition:transform .35s ease;opacity:.9}
+#app .tile:hover::after,#app .metric:hover::after{transform:scaleX(1)}
+#app .tile.b,#app .metric.m-blue{--rc-acc:#3254E2}#app .tile.g,#app .metric.m-green{--rc-acc:#16A34A}#app .tile.a,#app .metric.m-amber{--rc-acc:#F57C1A}#app .tile.r,#app .metric.m-red{--rc-acc:#DC2626}#app .tile.p{--rc-acc:#7C3AED}
+#app .tile .tl,#app .metric .lbl{font-size:12.5px;color:var(--rc-mut);font-weight:500}
+#app .tile .tv,#app .metric .val{font-size:23px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#app .tile.sm .tv{font-size:19px}
+#app .tile .ts{font-size:11.5px}
+/* --- faixa de resumo (hero) com movimento --- */
+#app .hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(120deg,#070D2B 0%,#0F1C55 45%,#1B2F8A 100%);border-radius:18px;padding:1.35rem 1.6rem;box-shadow:0 24px 48px -28px rgba(11,21,56,.8)}
+#app .hero::before{content:"";position:absolute;inset:-40%;z-index:-1;background:radial-gradient(closest-side at 30% 40%,rgba(94,234,212,.22),transparent 60%),radial-gradient(closest-side at 70% 60%,rgba(126,160,255,.28),transparent 60%),radial-gradient(closest-side at 55% 20%,rgba(255,122,26,.14),transparent 60%);animation:rcAurora 16s ease-in-out infinite alternate}
+#app .hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%,#000 70%,transparent);mask-image:linear-gradient(90deg,transparent,#000 40%,#000 70%,transparent)}
+@keyframes rcDonut{from{stroke-dashoffset:var(--c)}}
+@keyframes rcAurora{0%{transform:translate3d(-4%,-2%,0) rotate(0)}100%{transform:translate3d(4%,3%,0) rotate(8deg)}}
+#app .hero .h-ttl{font-size:19px;font-weight:700;letter-spacing:-.015em;text-transform:none}
+#app .hero .h-ttl::first-letter{text-transform:uppercase}
+#app .hero .h-sub{color:#C9D2F0}
+#app .hero .h-stats{gap:.6rem}
+#app .hero .h-stats span{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:.5rem .8rem;min-width:130px;color:#C9D2F0;font-size:12px}
+#app .hero .h-stats b{color:#fff;font-size:16px;font-variant-numeric:tabular-nums}
+#app .hero .rc-d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#app .hero svg circle:last-of-type{transition:stroke-dashoffset 1.1s cubic-bezier(.3,.7,.2,1)}
+/* --- tabelas --- */
+#app th{background:#F8FAFC;color:#64748B;font-size:11px;font-weight:700;letter-spacing:.05em;border-bottom:1px solid var(--rc-line)}
+#app td{border-bottom:1px solid #F1F3F8}
+#app tr:hover td{background:#F7F9FF}
+#app .tbl-wrap{border-color:var(--rc-line);border-radius:var(--rc-r)}
+/* --- selos --- */
+#app .badge{border-radius:999px;font-weight:600;padding:.22rem .65rem;font-size:11.5px}
+#app .pill{border-radius:999px}
+/* --- abas --- */
+#app .ctl-tabs button.active{color:var(--rc-brand2);border-bottom-color:var(--rc-brand)}
+#app .tar-tab.active{background:var(--rc-brand)}
+#app .msg-viewtabs button.active{background:var(--rc-brand)}
+/* --- janelas --- */
+#app .overlay{background:rgba(8,13,36,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#app .modal{border-radius:20px;box-shadow:0 30px 80px -20px rgba(8,13,36,.5);animation:rcPop .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes rcPop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* --- entrada de página (só ao trocar de tela) --- */
+@keyframes rcIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#app .rc-enter .hero,#app .rc-enter .tile,#app .rc-enter .metric,#app .rc-enter .card,#app .rc-enter .deck,#app .rc-enter .chart-box{animation:rcIn .45s cubic-bezier(.2,.8,.2,1) both}
+#app .rc-enter .dgrid>*:nth-child(2){animation-delay:.04s}#app .rc-enter .dgrid>*:nth-child(3){animation-delay:.08s}#app .rc-enter .dgrid>*:nth-child(4){animation-delay:.12s}
+@media(prefers-reduced-motion:reduce){#app *{animation:none!important;transition:none!important}}
+/* --- celular --- */
+#app .mob-header{background:linear-gradient(90deg,#060B24,#0F1C55);padding:.7rem 1rem;box-shadow:0 6px 18px -10px rgba(0,0,0,.5)}
+#app .mob-header h2{font-size:15px;letter-spacing:-.01em}
+@media(max-width:768px){
+  #app .sidebar{position:fixed;width:272px;height:100vh;box-shadow:20px 0 50px -20px rgba(0,0,0,.6)}
+  #app .sidebar-overlay.open{background:rgba(8,13,36,.55);backdrop-filter:blur(2px)}
+  #app .page-wrap{padding:1rem .9rem 2rem}
+  #app .page-hdr{gap:.6rem;margin-bottom:1rem}
+  #app .page-hdr h1{font-size:20px}
+  #app .page-hdr>div{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #app .page-hdr>div::-webkit-scrollbar{display:none}
+  #app .page-hdr .btn,#app .page-hdr button{flex:none;font-size:12.5px;padding:.5rem .85rem;min-height:38px}
+  #app .page-hdr input[type=month],#app .page-hdr .si{width:100%}
+  #app .btn-sm{min-height:36px}
+  #app .card-hdr .si,#app .card-hdr input,#app .card-hdr select{width:100%!important;max-width:none!important;flex:1 1 100%}
+  #app .card-hdr>div{display:flex;flex-direction:column;gap:.5rem}
+  #app .hero{padding:1.1rem;border-radius:16px;gap:.9rem}
+  #app .hero>svg{width:70px;height:70px}
+  #app .hero>div{flex:1 1 100%;min-width:0!important}
+  #app .hero .h-stats b{font-size:14.5px}
+  #app .hero .h-stats{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  #app .hero .h-stats span{min-width:0}
+  #app .tile .tv,#app .metric .val{font-size:19px;word-break:break-word}
+  #app .dgrid{gap:.65rem}
+  #app .tar-tab,#app .tar-view{flex:none}
+  /* tabelas viram cartões */
+  #app table.rc-mc thead{display:none}
+  #app table.rc-mc,#app table.rc-mc tbody,#app table.rc-mc tr,#app table.rc-mc td{display:block;width:100%}
+  #app table.rc-mc tr{border:1px solid var(--rc-line);border-radius:14px;margin:0 0 .7rem;padding:.35rem .15rem;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  #app table.rc-mc tr:hover td{background:transparent}
+  #app table.rc-mc td{display:flex;justify-content:space-between;align-items:center;gap:.8rem;border:none!important;padding:.42rem .8rem!important;min-height:38px;text-align:right;font-size:13px}
+  #app table.rc-mc td[data-l]::before{content:attr(data-l);font-size:11.5px;color:#64748B;font-weight:600;text-align:left;flex:none;max-width:45%}
+  #app table.rc-mc td.rc-c1{display:block;text-align:left;font-weight:600;font-size:14px;padding-top:.6rem!important}
+  #app table.rc-mc td.rc-c1::before{display:none}
+  #app table.rc-mc td.rc-act{justify-content:flex-start;flex-wrap:wrap;gap:.4rem;text-align:left}
+  #app table.rc-mc td.rc-act::before{display:none}
+  #app table.rc-mc td[colspan]{display:block;text-align:center}
+  #app table.rc-mc td[colspan]::before{display:none}
+  #app .card .tbl-wrap,#app .tbl-wrap{overflow:visible;border:0;background:transparent}
+  #app .card:has(table.rc-mc){background:transparent;border:0;box-shadow:none}
+  #app .card:has(table.rc-mc) .card-hdr{background:#fff;border:1px solid var(--rc-line);border-radius:14px;margin-bottom:.7rem}
+  /* janelas como folha de baixo */
+  #app .overlay{align-items:flex-end;padding:0}
+  #app .modal{max-width:100%!important;width:100%;border-radius:20px 20px 0 0;max-height:94vh;padding:1.25rem 1.1rem calc(1.25rem + env(safe-area-inset-bottom));animation:rcSheet .25s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rcSheet{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+  #app .ma{position:sticky;bottom:-1.3rem;background:#fff;padding:.7rem 0 .2rem;margin-top:1rem;flex-wrap:wrap}
+  #app .ma .btn{flex:1}
+}
 </style>
 </head>
 <body>
@@ -2616,6 +2783,7 @@ function go(pg){
   document.querySelectorAll('[id^="pg-"]').forEach(el=>el.classList.add('hidden'));
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
   document.getElementById('pg-'+pg).classList.remove('hidden');
+  if(window.rcEnter)rcEnter(pg);
   const navEl=document.querySelector('.nav-item[data-page="'+pg+'"]');
   if(navEl) navEl.classList.add('active');
   // Fecha sidebar no mobile
@@ -2701,10 +2869,10 @@ async function loadDash(){
     '<div style="flex:1;min-width:210px"><div class="h-ttl">Resumo de '+mesLbl+'</div>'+
     '<div class="h-sub">'+pctPrev+'% do faturado no mês já recebido · '+clisL.length+' clientes ativos</div>'+
     '<div class="h-stats">'+
-      '<span>💰 Faturado<b>'+fmt(previstoMes)+'</b></span>'+
-      '<span>✅ Recebido<b>'+fmt(pago)+'</b></span>'+
-      '<span>🟠 A receber<b>'+fmt(aRec)+'</b></span>'+
-      '<span>🔴 Em atraso<b>'+fmt(atras)+'</b></span>'+
+      '<span><i class="rc-d" style="background:#9DB4FF"></i>Faturado<b>'+fmt(previstoMes)+'</b></span>'+
+      '<span><i class="rc-d" style="background:#4ADE80"></i>Recebido<b>'+fmt(pago)+'</b></span>'+
+      '<span><i class="rc-d" style="background:#FDBA74"></i>A receber<b>'+fmt(aRec)+'</b></span>'+
+      '<span><i class="rc-d" style="background:#F87171"></i>Em atraso<b>'+fmt(atras)+'</b></span>'+
     '</div></div></div>';
   document.getElementById('dash-fin1').innerHTML=
     tileHtml('b','Faturamento previsto',fmt(mrr),clisL.length+' clientes ativos')+
@@ -2780,7 +2948,7 @@ async function carregarRecebiveis12(mrr){
   if(el&&window.Chart){
     const ctx=el.getContext('2d');if(chartRD)chartRD.destroy();
     chartRD=new Chart(ctx,{data:{labels:dashRel12.map(x=>x.label),datasets:[
-      {type:'bar',label:'Recebido',data:dashRel12.map(x=>x.recebido),backgroundColor:'#4A6BD4',borderRadius:4,order:2},
+      {type:'bar',label:'Recebido',data:dashRel12.map(x=>x.recebido),backgroundColor:'#3254E2',hoverBackgroundColor:'#2440C4',borderRadius:8,maxBarThickness:34,order:2},
       {type:'line',label:'Faturado',data:dashRel12.map(x=>x.previsto),borderColor:'#cbd5e1',borderDash:[5,4],borderWidth:2,pointRadius:0,order:1}
     ]},options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{ticks:{callback:v=>'R$ '+v.toLocaleString('pt-BR')}}}}});
   }
@@ -3680,9 +3848,9 @@ async function carregarCaminhoBoard(){
 }
 function _donut(pct,size){
   size=size||94; const r=(size/2)-8, c=2*Math.PI*r, off=c*(1-(pct||0)/100);
-  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" style="flex-shrink:0">'+
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" style="flex-shrink:0"><defs><linearGradient id="rcDg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#9DB4FF"/></linearGradient></defs>'+
     '<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="8"/>'+
-    '<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 '+(size/2)+' '+(size/2)+')"/>'+
+    '<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="url(#rcDg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" style="--c:'+c.toFixed(1)+';animation:rcDonut 1.1s cubic-bezier(.3,.7,.2,1) both" transform="rotate(-90 '+(size/2)+' '+(size/2)+')"/>'+
     '<text x="50%" y="50%" text-anchor="middle" dy=".35em" fill="#fff" font-size="21" font-weight="800">'+(pct||0)+'%</text></svg>';
 }
 function renderCaminhoBoard(){
@@ -4119,10 +4287,10 @@ async function carregarCobs(){
       '<div style="flex:1;min-width:210px"><div class="h-ttl">Cobranças de '+mesLbl+'</div>'+
       '<div class="h-sub">'+pct+'% do faturado do mês já recebido · '+L.length+' cobrança'+(L.length===1?'':'s')+'</div>'+
       '<div class="h-stats">'+
-        '<span>💰 Faturado<b>'+fmt(vPrev)+'</b></span>'+
-        '<span>✅ Recebido<b>'+fmt(vPago)+'</b></span>'+
-        '<span>🟠 A receber<b>'+fmt(vAR)+'</b></span>'+
-        '<span>🔴 Em atraso<b>'+fmt(vAtr)+'</b></span>'+
+        '<span><i class="rc-d" style="background:#9DB4FF"></i>Faturado<b>'+fmt(vPrev)+'</b></span>'+
+        '<span><i class="rc-d" style="background:#4ADE80"></i>Recebido<b>'+fmt(vPago)+'</b></span>'+
+        '<span><i class="rc-d" style="background:#FDBA74"></i>A receber<b>'+fmt(vAR)+'</b></span>'+
+        '<span><i class="rc-d" style="background:#F87171"></i>Em atraso<b>'+fmt(vAtr)+'</b></span>'+
       '</div></div></div>';
   });
   const st=document.getElementById('fil-status').value;
@@ -9837,6 +10005,25 @@ function fechLiberacoes(){
     L.map(l=>'<label style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;min-height:44px;cursor:pointer"><span><b>'+_esc(l.nome)+'</b>'+(l.liberado?'<div style="font-size:11.5px;color:#16a34a">liberada'+(l.liberado_por?' por '+_esc(l.liberado_por):'')+(l.liberado_em?' em '+_dtBR(l.liberado_em,true):'')+'</div>':'<div style="font-size:11.5px;color:#d97706">não liberada — só o Ezequiel aprova</div>')+'</span><input type="checkbox" class="fl-cb" value="'+l.tipo+'"'+(l.liberado?' checked':'')+' style="width:20px;height:20px"></label>').join('')||'<p style="color:#94a3b8">Rode o e2-fechamento.sql.</p>');
 }
 function _fechRow(id){return _fech.rows.find(r=>r.id===id);}
+// ---------- Fechamento: guia "próximo passo" e atalho de empresa zerada (2e) ----------
+const SIMPLES_PORTAL_URL='https://www8.receita.fazenda.gov.br/SimplesNacional/';
+function _fechZero(r){return (r.receita_conferida_em&&Number(r.receita_mes)===0)||(r.valor_previa!=null&&Number(r.valor_previa)===0)||(r.valor_das!=null&&Number(r.valor_das)===0);}
+function _fechGuia(r){
+  const et=_fechEtapas(r),cur=r._etapa,portal=r.das_origem==='portal',zero=_fechZero(r),mei=r.regime==='mei';
+  const podeAprovar=userRole==='admin'||((_fech.lib[mei?'pgmei':'pgdasd']||{}).liberado);
+  const T={
+    receita:['Conferir a receita do mês',zero||!(r._recFiscal>0)?'Empresa sem faturamento? Clique em <b>Sem movimento (zerada)</b>: receita, prévia e DAS ficam em R$ 0,00 de uma vez'+(portal&&podeAprovar?' e a prévia já sai aprovada':'')+'. Se teve receita, confira o valor e clique em <b>Conferir receita</b>.':'Confira a receita que veio da aba Fiscal (ajuste se precisar) e clique em <b>Conferir receita</b>.'],
+    previa:['Informar a prévia do DAS','Digite o valor da prévia (Domínio ou PGDAS-D) no passo 2 e clique em <b>Salvar alterações</b>, lá embaixo. Empresa zerada: valor 0.'],
+    aprovacao:['Aprovar a prévia',podeAprovar?'Confira o valor e clique em <b>Aprovar prévia</b> no passo 3.':'A primeira transmissão do PGDAS-D pelo portal ainda não foi liberada: o Ezequiel precisa aprovar esta prévia.'],
+    transmissao:['Transmitir a declaração',portal?'1) Transmita o PGDAS-D'+(zero?' <b>sem movimento</b>':'')+' no <a href="'+SIMPLES_PORTAL_URL+'" target="_blank" rel="noopener">Portal do Simples Nacional</a> (a transmissão direto por aqui ainda não está ligada). 2) Volte e clique em <b>Buscar recibo no Integra</b>: marca como transmitido, guarda o recibo'+(r._tar?' e já anexa na tarefa DAS':'')+'. Sem Integra, use <b>Marcar como transmitido</b> e anexe o PDF do recibo.':'Transmita pelo Domínio. Depois clique em <b>Buscar recibo no Integra</b> ou em <b>Marcar como transmitido</b>.'],
+    das:[mei?'Gerar o DAS-MEI':'Gerar ou anexar o DAS',zero?'Sem movimento: informe <b>0</b> no valor do DAS e salve.':'Clique em <b>Gerar DAS pelo Integra</b> (preenche valor, vencimento e PDF) ou anexe o PDF e o valor, e salve.'],
+    envio:['Enviar ao cliente',zero?'Clique em <b>Enviar ao cliente</b>: o tipo <b>SEM MOVIMENTO</b> já vem marcado e o recibo da declaração vai anexado.':'Clique em <b>Enviar ao cliente</b> (e-mail e WhatsApp, com o PDF do DAS anexado).'],
+    pagamento:['Acompanhar o pagamento','Depois do vencimento, confira no Integra ou marque a situação do pagamento.'],
+    concluido:['Fechamento concluído',zero?'Declaração sem movimento transmitida e recibo enviado. Nada a pagar neste mês.':'Tudo certo neste mês.']};
+  const t=T[cur]||T.concluido;
+  const passos=et.map(e=>'<span class="fg-st '+(e.na?'na':e.ok?'ok':(e.k===cur?'cur':''))+'"><i>'+(e.ok?'✓':'')+'</i>'+e.lbl+'</span>').join('');
+  return '<div class="fg-guia'+(cur==='concluido'?' fim':'')+'"><div class="fg-steps">'+passos+'</div><div class="fg-nx"><span class="fg-lbl">'+(cur==='concluido'?'Pronto':'Próximo passo')+'</span><b>'+t[0]+'</b><p>'+t[1]+'</p></div></div>';
+}
 function fechAbrir(id){
   const r=_fechRow(id);if(!r)return;const c=r._c,comp=_fech.comp;
   _ctlEdit={tipo:'fech',id};
@@ -9847,13 +10034,13 @@ function fechAbrir(id){
   const est=_simplesEstimativa(r.receita_conferida_em?r.receita_mes:(recF||0)+(Number(r.receita_ajuste)||0),r.rbt12,r.anexo||c.anexo_simples,r.fator_r);
   const antV=r._ant&&r._ant.valor_das!=null?Number(r._ant.valor_das):null;
   const podeAprovar=userRole==='admin'||((_fech.lib[r.regime==='mei'?'pgmei':'pgdasd']||{}).liberado);
-  let h='';
+  let h=_fechGuia(r);
   if(r.regime!=='mei'){
     h+=sec('receita',1,'Receita do mês',
       '<div style="font-size:12.5px;color:#334155;margin-bottom:.5rem">Aba Fiscal: <b>'+(recF==null?'sem notas importadas':fmt(recF))+'</b>'+(f?' · '+(f.qtd_emitidas||0)+' nota(s) emitida(s) · ISS retido '+fmt(f.iss_retido||0):'')+'</div>'+
       '<div class="fr"><div class="fg"><label for="fm-aj">Ajuste manual (R$)</label><input type="number" step="0.01" id="fm-aj" value="'+n(r.receita_ajuste||0)+'" oninput="fechRecalc()"></div><div class="fg"><label for="fm-just">Justificativa do ajuste</label><input id="fm-just" value="'+_esc(r.receita_justificativa||'')+'" placeholder="Ex.: receita sem nota (recibo)"></div></div>'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap"><span style="font-size:13px">Receita a declarar: <b id="fm-rec-tot">'+fmt((recF||0)+(Number(r.receita_ajuste)||0))+'</b>'+(r.receita_conferida_em?' <span style="font-size:11.5px;color:#16a34a">✓ conferida por '+_esc(r.receita_conferida_por||'')+' em '+_dtBR(r.receita_conferida_em,true)+'</span>':'')+'</span>'+
-      '<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'receita\')">✓ Conferir receita</button></div>');
+      '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(!r.receita_conferida_em&&!(r._recFiscal>0)?'<button type="button" class="btn btn-sm" onclick="fechAcao(\'zerada\')" title="Receita, prévia e DAS em R$ 0,00">Sem movimento (zerada)</button>':'')+'<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'receita\')">✓ Conferir receita</button></div></div>');
     h+=sec('previa',2,'RBT12, fator R e prévia do DAS',
       '<div class="fr"><div class="fg"><label for="fm-rbt">RBT12 (R$)</label><input type="number" step="0.01" id="fm-rbt" value="'+n(r.rbt12)+'" oninput="fechRecalc()"></div><div class="fg"><label for="fm-folha">Folha 12 meses (R$) <span style="font-weight:400;color:#94a3b8">fator R</span></label><input type="number" step="0.01" id="fm-folha" value="'+n(r.folha_12m)+'" oninput="fechRecalc()"></div>'+
       '<div class="fg"><label for="fm-anexo">Anexo</label><select id="fm-anexo" class="si" style="width:100%" onchange="fechRecalc()">'+['','I','II','III','IV','V','V/III'].map(a=>'<option value="'+a+'"'+((r.anexo||c.anexo_simples||'')===a?' selected':'')+'>'+(a===''?'—':a==='V/III'?'V ou III (fator R)':a)+'</option>').join('')+'</select></div></div>'+
@@ -9866,7 +10053,7 @@ function fechAbrir(id){
       (podeAprovar?'<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'aprovar\')">✋ Aprovar prévia de '+(r.valor_previa!=null?fmt(r.valor_previa):'—')+'</button>':'<div style="font-size:12.5px;color:#d97706">🔒 Aguardando o Ezequiel aprovar (primeira transmissão do PGDAS-D ainda não liberada).</div>')));
     h+=sec('transmissao',4,'Transmissão'+(r.das_origem==='portal'?' (PGDAS-D)':' (Domínio)'),
       (r.transmitido_em?'<div style="font-size:12.5px;color:#16a34a">✓ Transmitido por '+_esc(r.transmitido_por||'')+' em '+_dtBR(r.transmitido_em,true)+'</div>':
-        '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(_integraPronto()?'<button type="button" class="btn btn-sm btn-primary" onclick="fechIntegra(\'declaracao\',\''+r.id+'\',this)">🔎 Verificar declaração no Integra</button>':'')+'<button type="button" class="btn btn-sm" '+(r.das_origem==='portal'&&!r.aprovado_em?'disabled title="Precisa de aprovação"':'')+' onclick="fechAcao(\'transmitido\')">📤 Marcar como transmitido</button></div>')+
+        '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(_integraPronto()?'<button type="button" class="btn btn-sm btn-primary" onclick="fechIntegra(\'declaracao\',\''+r.id+'\',this)" title="Depois de transmitir no PGDAS-D">🔎 Buscar recibo no Integra</button>':'')+'<button type="button" class="btn btn-sm" '+(r.das_origem==='portal'&&!r.aprovado_em?'disabled title="Precisa de aprovação"':'')+' onclick="fechAcao(\'transmitido\')">📤 Marcar como transmitido</button><a class="btn btn-sm" href="'+SIMPLES_PORTAL_URL+'" target="_blank" rel="noopener">Abrir o PGDAS-D ↗</a></div>')+
       '<div class="fg" style="margin:.6rem 0 0"><label for="fm-recibo">Recibo da declaração (PDF, opcional)'+(r.recibo_path?' — <a href="#" onclick="event.preventDefault();fechBaixar(\''+r.recibo_path.replace(/'/g,"\\'")+'\')">ver atual</a>':'')+'</label><input type="file" id="fm-recibo" accept="application/pdf,.pdf"></div>');
   }
   h+=sec('das',r.regime==='mei'?1:5,r.regime==='mei'?'DAS-MEI':'DAS',
@@ -9887,7 +10074,7 @@ function fechAbrir(id){
     (r._atraso>0?'<div style="font-size:12.5px;color:#dc2626;font-weight:600;margin-top:.4rem">⚠ Em aberto há '+r._atraso+' dia(s).</div>':''));
   if(c.categoria_cliente==='digital'){
     const sel=(id,v)=>'<select id="'+id+'" class="si" style="width:100%"><option value="">—</option>'+[['pendente_cliente','Pendente do cliente'],['em_fechamento','Em fechamento'],['fechado','Fechado']].map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
-    h+='<div class="fech-sec"><div class="fech-sec-h"><b>💻 Portal do Empresário: fechamento do dia 10</b></div><div class="fr"><div class="fg"><label for="fm-sf">Fiscal</label>'+sel('fm-sf',r.status_fiscal)+'</div><div class="fg"><label for="fm-sd">DP</label>'+sel('fm-sd',r.status_dp)+'</div><div class="fg"><label for="fm-sc">Contábil</label>'+sel('fm-sc',r.status_contabil)+'</div></div></div>';
+    h+='<div class="fech-sec"><div class="fech-sec-h"><b>💻 Portal do Empresário: fechamento do mês</b></div><div class="fr"><div class="fg"><label for="fm-sf">Fiscal</label>'+sel('fm-sf',r.status_fiscal)+'</div><div class="fg"><label for="fm-sd">DP</label>'+sel('fm-sd',r.status_dp)+'</div><div class="fg"><label for="fm-sc">Contábil</label>'+sel('fm-sc',r.status_contabil)+'</div></div></div>';
   }
   h+='<div class="fg"><label for="fm-obs">Observação</label><input id="fm-obs" value="'+_esc(r.observacao||'')+'"></div>';
   const hist=(r.historico||[]).slice().reverse();
@@ -9946,6 +10133,12 @@ async function fechAcao(acao){
       if(aj!==0&&!just)throw new Error('Explique o ajuste da receita (justificativa).');
       const rec=(r._recFiscal||0)+aj;
       await _fechUpdate(r,{receita_fiscal:r._recFiscal,receita_ajuste:aj,receita_justificativa:just||null,receita_mes:rec,receita_conferida_em:agora,receita_conferida_por:quem,historico:_fechHist(r,'Receita conferida: '+fmt(rec)+(aj?' (ajuste '+fmt(aj)+')':''),quem)});
+    }else if(acao==='zerada'){
+      const podeAprovar=userRole==='admin'||((_fech.lib[r.regime==='mei'?'pgmei':'pgdasd']||{}).liberado);
+      const p={receita_fiscal:r._recFiscal,receita_ajuste:0,receita_justificativa:null,receita_mes:0,receita_conferida_em:agora,receita_conferida_por:quem,valor_previa:0,valor_das:0,
+        historico:_fechHist(r,'Sem movimento: receita, prévia e DAS em R$ 0,00',quem)};
+      if(r.das_origem==='portal'&&podeAprovar&&!r.aprovado_em){p.aprovado_em=agora;p.aprovado_por=quem;}
+      await _fechUpdate(r,p);
     }else if(acao==='aprovar'){
       if(r.valor_previa==null)throw new Error('Salve o valor da prévia antes de aprovar.');
       await _fechUpdate(r,{aprovado_em:agora,aprovado_por:quem,historico:_fechHist(r,'Prévia aprovada: '+fmt(r.valor_previa),quem)});
@@ -9965,6 +10158,7 @@ async function fechEnviar(id){
   if(!todasTarefas.find(t=>t.id===r._tar.id))todasTarefas.push(r._tar);
   fecharModal('m-ctl');
   await prepararEnvio(r._tar.id);
+  if(_fechZero(r)){const sm=document.getElementById('env-movimento');if(sm){sm.value='sem_movimento';try{atualizarEmailMovimento();}catch(e){}}}
 }
 async function _fechSalvarCtl(e,v,quem){
   if(e.tipo==='fechlib'){
@@ -10822,6 +11016,33 @@ async function peBaixar(path,nome){const {data,error}=await db.storage.from('pe-
 async function peConferir(tab,id,tipo,cliId){const {error}=await db.from(tab).update({status:'conferido'}).eq('id',id);if(error){notificar('erro','Não salvou',error.message);return;}
   await _peCarregar();peArquivos(tipo,cliId);_peRender();}
 
+</script>
+<script>
+// ===== VISUAL 2026 (Pacote 2e): animações e tabelas no celular. Só aparência. =====
+(function(){
+  const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // números que "sobem" quando o indicador aparece
+  const parse=t=>{t=String(t||'').trim();let m=t.match(/^(R\$\s?)(-?[\d.]+),(\d{2})$/);if(m)return{pre:m[1],v:parseFloat(m[2].replace(/\./g,'')+'.'+m[3]),dec:2,suf:''};
+    m=t.match(/^(-?\d{1,6})(%?)$/);if(m)return{pre:'',v:parseInt(m[1],10),dec:0,suf:m[2]};return null;};
+  const fmtN=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  function countUp(el){if(RM||el.dataset.rcN===el.textContent||el.children.length)return;const p=parse(el.textContent);if(!p||!p.v){el.dataset.rcN=el.textContent;return;}
+    const fim=el.textContent,t0=performance.now(),dur=750;el.dataset.rcN=fim;
+    const step=t=>{if(el.dataset.rcN!==fim)return;const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=p.pre+fmtN(p.v*e,p.dec)+p.suf;if(k<1)requestAnimationFrame(step);else{el.textContent=fim;}};
+    requestAnimationFrame(step);}
+  const SEL='.tile .tv,.metric .val,.hero .h-stats b,.fech-kpi b';
+  // rótulos das colunas nas tabelas (para virar cartão no celular)
+  function rotular(root){(root||document).querySelectorAll('#app .tbl-wrap table:not(.cdt-tbl)').forEach(tb=>{
+    const ths=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());if(!ths.length)return;tb.classList.add('rc-mc');
+    tb.querySelectorAll('tbody tr').forEach(tr=>{let i=0;[...tr.children].forEach(td=>{if(td.tagName!=='TD')return;const lb=ths[i]||'';
+      if(i===0)td.classList.add('rc-c1');else if(!td.hasAttribute('data-l')){if(lb&&!/^a[çc][õo]es$/i.test(lb))td.setAttribute('data-l',lb);else td.classList.add('rc-act');}
+      i+=Number(td.getAttribute('colspan')||1);});});});}
+  let tm=null;
+  const mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{document.querySelectorAll(SEL).forEach(countUp);rotular();},90);});
+  function ligar(){const a=document.getElementById('app');if(!a)return;mo.observe(a,{childList:true,subtree:true});rotular();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ligar);else ligar();
+  // animação de entrada ao trocar de tela
+  window.rcEnter=function(pg){const el=document.getElementById('pg-'+pg);if(!el||RM)return;el.classList.remove('rc-enter');void el.offsetWidth;el.classList.add('rc-enter');clearTimeout(el._rcT);el._rcT=setTimeout(()=>el.classList.remove('rc-enter'),900);};
+})();
 </script>
 </body>
 </html>

@@ -19,7 +19,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/portal/app-apple.png">
+<link rel="manifest" href="/portal/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rodrigues">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://xuzcczbdbgihkurcbepw.supabase.co">
 <style>
@@ -480,6 +485,39 @@ body.modo-app #topo .wrap{max-width:none;padding:0 24px}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .wa-fab{background:#16A34A;color:#fff;border-radius:12px;box-shadow:0 12px 28px -10px rgba(22,163,74,.7)}
 .fg label.file{margin:0;padding-top:5px;padding-bottom:5px;font-weight:400;letter-spacing:0;text-transform:none}.file-n{display:block;align-self:center;margin:0}
+/* ---- pró-labore por opções (2e) ---- */
+.lbl{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.pl-op{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid #DDE1DA;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s;font-family:inherit;color:var(--ink);min-width:0}
+.pl-op:hover{border-color:#A9B6F2}
+.pl-op:focus-visible{box-shadow:0 0 0 3px rgba(50,84,226,.25);border-color:var(--brand)}
+.pl-op.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand)}
+.pl-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pl-t{font-size:13px;font-weight:600;color:var(--muted)}
+.pl-op.on .pl-t{color:var(--brand2)}
+.pl-r{width:20px;height:20px;border-radius:50%;border:1.5px solid #C7CCC4;display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none}
+.pl-op.on .pl-r{background:var(--brand);border-color:var(--brand);color:#fff}
+.pl-v{font-size:19px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pl-vo{font-size:15px;color:var(--muted);font-weight:600}
+.pl-d{font-size:12.5px;color:var(--muted);line-height:1.35}
+.pl-l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);border-top:1px dashed #E3E6E0;padding-top:5px;font-variant-numeric:tabular-nums}
+.pl-l b{color:var(--ink);font-weight:600}
+.pl-liq b{color:#15803D}
+.pl-outro{margin-top:12px;max-width:420px}
+.pl-calc{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.pl-calc .msg{margin:0}
+/* ---- salvar como app (2e) ---- */
+.app-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;background:linear-gradient(120deg,#0B1433 0%,#13235F 100%);color:#fff;border:0;position:relative;overflow:hidden}
+.app-card::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(closest-side,rgba(94,234,212,.25),transparent);pointer-events:none}
+.app-ic img{display:block;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.app-tx{flex:1;min-width:220px;display:flex;flex-direction:column;gap:3px}
+.app-tx b{font-size:16px}.app-tx span{font-size:14px;color:#C9D2F0;line-height:1.4}
+.app-bt{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.app-card .btn-p{background:#fff;color:#0B1433;border-color:#fff}.app-card .btn-p:hover{background:#E8ECFB}
+.app-card .btn-link{color:#C9D2F0}
+.app-passo{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #EEF0EC;font-size:14.5px;line-height:1.45}
+.app-passo .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.dica{font-size:13px;color:var(--muted);line-height:1.45}
 
 </style>
 </head>
@@ -856,6 +894,69 @@ const WA_SVG='<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="
 function fmtMoeda(v){return (Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function mascMoeda(el){const d=so(el.value).replace(/^0+/,'').slice(0,11);el.value=d?fmtMoeda(Number(d)/100):'';}
 function moneyIn(id,val,extra){return '<div class="money"><span aria-hidden="true">R$</span><input class="in" id="'+id+'" inputmode="numeric" autocomplete="off" placeholder="0,00" value="'+(val!=null&&val!==''&&!isNaN(val)?fmtMoeda(val):'')+'" oninput="mascMoeda(this);'+(extra||'')+'"></div>';}
+// ---------- pró-labore por opções (salário mínimo, INSS 11% e IRRF) ----------
+// Vigências: salário mínimo e teto do INSS. Ajustável sem deploy pela config "prolabore_tabela" (JSON).
+const PL_TAB_PADRAO=[{desde:'2026-01',sm:1621,teto:8475.55},{desde:'2027-01',sm:1743,teto:8475.55,teto_prov:1}];
+// IRRF mensal 2026 (Lei 15.270/2025): tabela progressiva + redução até R$ 7.350
+const IRT={simpl:607.20,faixas:[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]],red_ate:5000,red_max:312.89,red_lim:7350,red_a:978.62,red_b:0.133145};
+const PL={};
+function plTab(comp){let L=PL_TAB_PADRAO;try{const c=CFG.prolabore_tabela;if(c){const j=typeof c==='string'?JSON.parse(c):c;if(Array.isArray(j)&&j.length)L=j;}}catch(e){}
+  const m=String(comp||hojeISO()).slice(0,7);let t=L[0];L.slice().sort((a,b)=>a.desde<b.desde?-1:1).forEach(x=>{if(x.desde<=m)t=x;});return {sm:Number(t.sm)||1621,teto:Number(t.teto)||8475.55,prov:!!t.teto_prov,desde:t.desde};}
+const _r2=v=>Math.round(v*100)/100;
+function plCalc(v,t){v=Number(v)||0;if(v<=0)return {v:0,inss:0,ir:0,liq:0};
+  const inss=_r2(Math.min(v,t.teto)*0.11);const base=Math.max(0,v-Math.max(inss,IRT.simpl));
+  const f=IRT.faixas.find(x=>base<=x[0]);let ir=Math.max(0,base*f[1]-f[2]);
+  const red=v<=IRT.red_ate?Math.min(IRT.red_max,ir):v<=IRT.red_lim?Math.max(0,IRT.red_a-IRT.red_b*v):0;
+  ir=_r2(Math.max(0,ir-red));return {v:_r2(v),inss,ir,liq:_r2(v-inss-ir)};}
+function plOps(t){const o=[{k:'0',t:'Não desejo pró-labore',v:0}];[1,2,3,4,5].forEach(n=>{const v=_r2(t.sm*n);if(v<t.teto)o.push({k:String(n),t:n+(n>1?' salários mínimos':' salário mínimo'),v});});
+  o.push({k:'teto',t:'Teto do INSS',v:t.teto});o.push({k:'outro',t:'Outro valor',v:null});return o;}
+function _plLinhas(c){return '<span class="pl-l"><span>INSS (11%)</span><b>'+brl(c.inss)+'</b></span><span class="pl-l"><span>Imposto de renda</span><b>'+(c.ir>0?brl(c.ir):'isento')+'</b></span><span class="pl-l pl-liq"><span>Você recebe</span><b>'+brl(c.liq)+'</b></span>';}
+// id: prefixo; comp: competência (AAAA-MM); ini: valor inicial (número, 0 = sem pró-labore, null = nada escolhido); cb: nome de função global chamada ao mudar
+function plOpcoes(id,comp,ini,cb){const t=plTab(comp);const ops=plOps(t);let sel=null;
+  if(ini===0)sel='0';else if(ini>0){const a=ops.find(o=>o.v!=null&&Math.abs(o.v-ini)<0.01);sel=a?a.k:'outro';}
+  PL[id]={t,comp,cb,k:sel,v:sel==='outro'?ini:(sel?ops.find(o=>o.k===sel).v:null)};
+  return '<div class="pl-grid" role="radiogroup" aria-label="Valor do pró-labore" id="'+id+'-g">'+ops.map(o=>{const on=o.k===sel;const c=o.v!=null?plCalc(o.v,t):null;
+    return '<button type="button" role="radio" aria-checked="'+on+'" class="pl-op'+(on?' on':'')+(o.k==='0'?' pl-zero':'')+'" data-k="'+o.k+'" onclick="plSel(\''+id+'\',\''+o.k+'\')">'+
+      '<span class="pl-h"><span class="pl-t">'+o.t+'</span><span class="pl-r" aria-hidden="true">'+ic('check',13)+'</span></span>'+
+      (o.k==='0'?'<span class="pl-v">R$ 0,00</span><span class="pl-d">Sem INSS e sem imposto. Também não conta para a aposentadoria.</span>':
+       o.k==='outro'?'<span class="pl-v pl-vo">Digite o valor</span><span class="pl-d">Entre um salário mínimo ('+brl(t.sm)+') e o valor que quiser.</span>':
+       '<span class="pl-v">'+brl(o.v)+'</span>'+_plLinhas(c))+'</button>';}).join('')+'</div>'+
+    '<div id="'+id+'-outro" class="pl-outro'+(sel==='outro'?'':' hidden')+'"><div class="fg"><label for="'+id+'-v">Valor do pró-labore</label>'+moneyIn(id+'-v',sel==='outro'?ini:null,'plOutro(\''+id+'\')')+'</div><div id="'+id+'-calc" class="pl-calc">'+(sel==='outro'&&ini>0?_plLinhas(plCalc(ini,t)):'')+'</div></div>'+
+    '<p class="dica" style="margin-top:8px">Salário mínimo de '+brl(t.sm)+' e teto do INSS de '+brl(t.teto)+(t.prov?' (provisório até a portaria de janeiro)':'')+'. INSS de 11% retido do sócio. O IR segue a tabela de 2026, com isenção até R$ 5.000. É uma estimativa: a equipe confere na folha.</p>';}
+function plSel(id,k){const s=PL[id];if(!s)return;s.k=k;const o=plOps(s.t).find(x=>x.k===k);
+  document.querySelectorAll('#'+id+'-g .pl-op').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+  const box=$(id+'-outro');box.classList.toggle('hidden',k!=='outro');
+  if(k==='outro'){s.v=num($(id+'-v').value);setTimeout(()=>$(id+'-v').focus(),30);}else s.v=o.v;
+  if(s.cb&&window[s.cb])window[s.cb]();}
+function plOutro(id){const s=PL[id];if(!s)return;const v=num($(id+'-v').value);s.v=v;
+  $(id+'-calc').innerHTML=v>0?(v<s.t.sm?msg('aviso','Abaixo do salário mínimo','O pró-labore precisa ser de pelo menos '+brl(s.t.sm)+'.'):_plLinhas(plCalc(v,s.t))):'';if(s.cb&&window[s.cb])window[s.cb]();}
+// devolve {ok, v, k, erro}
+function plValor(id){const s=PL[id];if(!s||!s.k)return {ok:false,erro:'Escolha uma opção de pró-labore.'};
+  if(s.k==='0')return {ok:true,v:0,k:'0'};
+  if(!(s.v>0))return {ok:false,erro:'Digite o valor do pró-labore.'};
+  if(s.v<s.t.sm)return {ok:false,erro:'O pró-labore precisa ser de pelo menos '+brl(s.t.sm)+'.'};
+  return {ok:true,v:s.v,k:s.k};}
+// ---------- salvar como app (PWA) ----------
+let _instPrompt=null;
+const appInstalado=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ehIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_instPrompt=e;});
+window.addEventListener('appinstalled',()=>{_instPrompt=null;try{localStorage.setItem('pe_app_ok','1');}catch(e){}notificar('sucesso','App instalado','O Portal do Empresário agora abre pelo ícone na sua tela.');if(location.hash.indexOf('#app/inicio')===0)appRender();});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/portal/sw.js',{scope:'/portal/'}).catch(()=>{});});
+function _lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function cardApp(){if(appInstalado()||_lsGet('pe_app_ok')||_lsGet('pe_app_dispensa'))return '';
+  return '<div class="card app-card"><div class="app-ic"><img src="/portal/app-192.png" alt="" width="56" height="56"></div><div class="app-tx"><b>Salve o portal como app</b><span>Um ícone na tela do celular ou do computador. Abre direto no painel, em tela cheia, sem procurar o site.</span></div>'+
+    '<div class="app-bt"><button type="button" class="btn btn-p" onclick="instalarApp()">'+ic('baixar',16)+'Salvar como app</button><button type="button" class="btn-link" onclick="dispensarApp()">Agora não</button></div></div>';}
+function dispensarApp(){try{localStorage.setItem('pe_app_dispensa','1');}catch(e){}const c=document.querySelector('.app-card');if(c)c.remove();notificar('info','Tudo bem','Você encontra “Salvar como app” no menu da sua conta.');}
+async function instalarApp(){
+  if(appInstalado()){notificar('sucesso','O app já está instalado','Abra pelo ícone na sua tela.');return;}
+  if(_instPrompt){const p=_instPrompt;_instPrompt=null;p.prompt();try{const r=await p.userChoice;if(r&&r.outcome==='dismissed')notificar('info','Instalação cancelada','Quando quiser, toque de novo em “Salvar como app”.');}catch(e){}return;}
+  const passo=(n,t)=>'<div class="app-passo"><span class="n">'+n+'</span><span>'+t+'</span></div>';
+  let h;
+  if(ehIOS())h='<p class="dica" style="margin:0 0 12px">No iPhone e no iPad, a instalação é feita pelo Safari:</p>'+passo(1,'Abra rodriguesconta.com.br/portal no <b>Safari</b>.')+passo(2,'Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).')+passo(3,'Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.');
+  else if(/android/i.test(navigator.userAgent))h=passo(1,'No Chrome, toque no menu <b>⋮</b> (canto de cima).')+passo(2,'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.')+passo(3,'Confirme em <b>Instalar</b>. O ícone aparece na tela do celular.');
+  else h=passo(1,'No Chrome ou no Edge, clique no ícone de instalar na barra de endereço (o monitor com a seta), ou no menu <b>⋮</b>.')+passo(2,'Escolha <b>Instalar Portal do Empresário</b> (no Chrome: Transmitir, salvar e compartilhar › Instalar página como app).')+passo(3,'Pronto: o atalho fica na área de trabalho e no menu Iniciar.');
+  dlg('Salvar como app',h+'<p class="dica" style="margin-top:12px">O app usa o mesmo login e os mesmos dados do site. Em breve também na Play Store e na App Store.</p>');}
 function fileIn(id,accept){return '<label class="file" for="'+id+'"><input type="file" id="'+id+'" accept="'+accept+'" onchange="var l=this.parentNode;l.querySelector(\'.file-n\').textContent=this.files[0]?this.files[0].name:\'Nenhum arquivo selecionado\';l.classList.toggle(\'tem\',!!this.files[0])">'+
   '<span class="file-b">'+ic('clipe',16)+'Selecionar arquivo</span><span class="file-n">Nenhum arquivo selecionado</span></label>';}
 const VIDEO_PROC='https://www.youtube.com/watch?v=3LQO4ETxHvg&t=80';
@@ -1039,7 +1140,7 @@ function ckRender(){
       ord.map(p=>{const v=valorPlano(p);return '<label class="opc"><input type="radio" name="ck-plano" value="'+p+'"'+(CK.plano===p?' checked':'')+' onchange="CK.plano=this.value;planoEscolhido=null;CK.forma=valorPlano(this.value).prep?\'cartao\':\'pix_boleto\';ckSalvar();ckRender()">'+
         '<span><b>'+PLANO_NOME[p]+' — '+brl(v.m)+'/mês</b>'+(p==='semestral'?' <span class="pill ok" style="margin-left:.3rem">mais escolhido</span>':'')+'<br><span style="color:var(--muted);font-size:14px">'+
         (v.prep?brl(v.tot)+' por '+v.meses+' meses · cartão em até '+v.parc+'x ou Pix/boleto único':'sem fidelidade · cartão, Pix ou boleto, mês a mês')+'</span></span></label>';}).join('')+
-      '<div class="card" style="margin-top:6px"><b>Incluso em todos:</b> DAS todo mês, fechamento do dia 10 (fiscal, pró-labore e contábil), escrituração, documentos e atendimento por chamado.</div>';
+      '<div class="card" style="margin-top:6px"><b>Incluso em todos:</b> DAS todo mês, fechamento do mês até o dia 10 (fiscal, pró-labore e contábil), escrituração, documentos e atendimento por chamado.</div>';
   }else if(CK.passo===2){
     const v=k=>esc(CK[k]||'');
     corpo='<h1 style="font-size:26px">Seus dados</h1>'+
@@ -1212,7 +1313,7 @@ async function carregarPainel(){
 // =====================================================================
 // APP
 // =====================================================================
-const ABAS=[['inicio','home','Início','Painel'],['notas','nota','Notas fiscais','Painel'],['impostos','imposto','Impostos','Painel'],['fechamento','calendario','Dia 10','Painel'],
+const ABAS=[['inicio','home','Início','Painel'],['notas','nota','Notas fiscais','Painel'],['impostos','imposto','Impostos','Painel'],['fechamento','calendario','Fechamento','Painel'],
   ['documentos','pasta','Documentos','Empresa'],['atendimento','chat','Atendimento','Empresa'],['servicos','maleta','Serviços à parte','Empresa'],['perfil','usuario','Meu perfil','Conta'],['conta','ajustes','Minha conta','Conta']];
 const ETAPAS=[['cadastro','Cadastro e contrato'],['empresa','Empresa'],['atividades','Atividades e tributação'],['procuracao','Procuração no e-CAC'],['nota','Nota fiscal'],['prolabore','Pró-labore e sócios'],['treinamentos','Treinamentos'],['ativacao','Ativação']];
 const OBRIG=['empresa','atividades','procuracao','treinamentos'];
@@ -1261,6 +1362,7 @@ function abrirMenuConta(ev){ev&&ev.stopPropagation();const p=S.p||{},u=p.usuario
     '<a href="#app/conta" onclick="fecharPop()">'+ic('cartao')+'Minha assinatura</a>'+
     '<button type="button" onclick="fecharPop();verContrato()">'+ic('contrato')+'Meu contrato</button>'+
     '<a href="#app/documentos" onclick="fecharPop()">'+ic('pasta')+'Documentos da empresa</a>'+
+    (appInstalado()?'':'<button type="button" onclick="fecharPop();instalarApp()">'+ic('baixar')+'Salvar como app</button>')+
     '<div class="sep"></div>'+
     '<a href="'+wa('Olá! Sou cliente do Portal do Empresário ('+(c.nome||'')+') e preciso de ajuda.')+'" target="_blank" rel="noopener" onclick="fecharPop()">'+WA_SVG+'Ajuda no WhatsApp</a>'+
     '<button type="button" onclick="fecharPop();verPrivacidade()">'+ic('cadeado')+'Privacidade</button>'+
@@ -1421,7 +1523,7 @@ async function telaOnboarding(){
     h+='<div class="etapa'+(ok?' ok':'')+'"><h3><span class="n">'+(ok?ic('check',15):i+1)+'</span>'+e[1]+(breve?' <span class="pill ne">próxima fase</span>':OBRIG.includes(e[0])?' <span class="pill '+(ok?'ok':'av')+'">'+(ok?'feito':'obrigatório')+'</span>':'')+
       (!ok&&!breve&&!aberta&&e[0]!=='cadastro'&&e[0]!=='ativacao'?'<button type="button" class="btn btn-sm" style="margin-left:auto" onclick="S.cache.forcar=\''+e[0]+'\';appRender()">Abrir</button>':'')+'</h3>';
     if((aberta||S.cache.forcar===e[0])&&!ok)h+='<div style="margin-top:12px">'+(e[0]==='empresa'?etapaEmpresa():e[0]==='atividades'?etapaAtividades():e[0]==='procuracao'?etapaProcuracao():e[0]==='treinamentos'?etapaTreinamentos():e[0]==='ativacao'?etapaAtivacao():'')+'</div>';
-    if(breve)h+='<p style="margin:.5rem 0 0;color:var(--muted);font-size:14px">'+(e[0]==='nota'?'A emissão de NFS-e pelo portal chega na próxima fase. Até lá, continue no emissor que você já usa e anexe as notas no fechamento do dia 10.':'O recibo de pró-labore pelo portal chega na próxima fase. Até lá, informe o valor no fechamento do dia 10.')+'</p>';
+    if(breve)h+='<p style="margin:.5rem 0 0;color:var(--muted);font-size:14px">'+(e[0]==='nota'?'A emissão de NFS-e pelo portal chega na próxima fase. Até lá, continue no emissor que você já usa e anexe as notas no fechamento do mês.':'O recibo de pró-labore pelo portal chega na próxima fase. Até lá, informe o valor no fechamento do mês.')+'</p>';
     h+='</div>';
   });
   if(S.cache.forcar==='empresa'||(!feita('empresa')&&atual==='empresa'))setTimeout(empresaBuscar,0);
@@ -1451,19 +1553,20 @@ function etapaAtividades(){
       '<div class="fg"><label for="at-desc">Quais serviços você presta?</label><input class="in" id="at-desc"></div>')+
     '<div class="fr"><div class="fg"><label for="at-mun">Município onde presta o serviço (ISS)</label><input class="in" id="at-mun" value="'+esc([d.municipio,d.uf].filter(Boolean).join(' / '))+'"></div>'+
     '<div class="fg"><label for="at-func">Funcionários registrados</label><select class="in" id="at-func"><option value="0">Nenhum</option><option value="1">1</option><option value="2">2</option><option value="3+">3 ou mais</option></select></div></div>'+
-    '<div class="fg"><label for="at-pl">Você tira pró-labore? De quanto por mês?</label>'+moneyIn('at-pl',null,'atSim()')+'<div class="dica">Deixe em branco se não tira. Isso entra no cálculo do fator R.</div></div>'+
+    '<div class="fg"><span class="lbl">Quanto você quer tirar de pró-labore por mês?</span><div class="dica" style="margin:0 0 10px">Escolha uma opção. Embaixo de cada valor aparece o INSS e o imposto de renda. O pró-labore também entra no cálculo do fator R.</div>'+plOpcoes('at',hojeISO().slice(0,7),_plIni(),'atSim')+'</div>'+
     '<div id="at-sim"></div><button type="button" class="btn btn-p" onclick="atSalvar()">'+ic('check',16)+'Salvar atividades</button>';
 }
 function atSim(){
-  const pl=Number(String(($('at-pl')||{}).value||'').replace(/\./g,'').replace(',','.'))||0;const fat=10000;const fr=pl/fat;
+  const r=plValor('at');if(!PL.at||!PL.at.k||(PL.at.k==='outro'&&!(PL.at.v>0))){$('at-sim').innerHTML='';return;}const pl=r.ok?r.v:(PL.at.v||0);const fat=10000;const fr=pl/fat;
   const anexo=fr>=0.28?'III':'V',aliq=anexo==='III'?0.06:0.155;
   $('at-sim').innerHTML=msg('info','Exemplo: faturando R$ 10 mil no mês','Com pró-labore de '+brl(pl)+' o fator R fica em '+(fr*100).toFixed(1).replace('.',',')+'% → '+(anexo==='III'?'Anexo III (6%)':'Anexo V (15,5%)')+'. DAS aproximado: <b>'+brl(fat*aliq)+'</b>. '+(anexo==='V'?'Com pró-labore a partir de '+brl(fat*0.28)+' a empresa iria para o Anexo III. ':'')+'Estimativa da 1ª faixa; a equipe confere o anexo certo da sua atividade.');
 }
-async function atSalvar(){
+async function atSalvar(ok3){
   const at=[...document.querySelectorAll('input[name=at-cnae]:checked')].map(x=>x.value);const desc=($('at-desc')||{}).value||'';
   if(!at.length&&!desc.trim()){notificar('aviso','Marque pelo menos uma atividade','');return;}
-  if($('at-func').value==='3+'&&!confirm('Com 3 ou mais funcionários, o ideal é a contabilidade convencional. Quer seguir mesmo assim? A equipe vai falar com você.'))return;
-  await salvarEtapa('atividades',{atividades:at.length?at.join(' | '):desc.trim(),municipio_iss:$('at-mun').value.trim(),funcionarios:$('at-func').value,prolabore_mensal:($('at-pl').value||'').trim()?'R$ '+$('at-pl').value.trim():'não tira'});
+  const plr=plValor('at');if(!plr.ok){notificar('aviso','Pró-labore',plr.erro);return;}
+  if($('at-func').value==='3+'&&!ok3){dlg('Três ou mais funcionários',msg('aviso','O ideal é a contabilidade convencional','Com 3 ou mais funcionários registrados, a folha exige um acompanhamento maior. Você pode seguir; a equipe vai falar com você.'),'<button type="button" class="btn btn-p" onclick="fecharDlg();atSalvar(true)">Seguir mesmo assim</button>');return;}
+  await salvarEtapa('atividades',{atividades:at.length?at.join(' | '):desc.trim(),municipio_iss:$('at-mun').value.trim(),funcionarios:$('at-func').value,prolabore_mensal:plr.v>0?'R$ '+fmtMoeda(plr.v):'não deseja',prolabore_valor:plr.v});
 }
 function etapaProcuracao(){
   const pr=S.p.procuracao;
@@ -1535,6 +1638,7 @@ function telaInicio(){
     ['Certidão federal',(()=>{const x=(p.certidoes||[]).find(x=>x.tipo==='federal');if(!x)return ['ne','em breve'];return x.validade&&x.validade<hojeISO()?['er','vencida']:/positiva(?! com)/i.test(x.situacao||'')?['er','positiva']:['ok','válida até '+dt(x.validade)];})()]];
   return '<h1>Olá'+(p.usuario&&p.usuario.nome?', '+esc(p.usuario.nome.split(' ')[0]):'')+'!</h1><p style="color:var(--muted);margin-top:-.3rem">'+esc(c.nome||'')+'</p>'+
     (p.assinatura&&p.assinatura.status==='inadimplente'?msg('aviso','Mensalidade em atraso','Regularize para evitar o bloqueio aos '+(p.config.bloqueio_dias||30)+' dias.'):'')+
+    cardApp()+
     '<div class="grid g2">'+
     '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap"><h3 style="margin:0">Fechamento de '+mesNome(f.competencia)+'</h3><span class="pill '+(feitos===4?'ok':dias!=null&&dias<0?'er':'av')+'">'+(feitos===4?'tudo enviado':dias==null?'':dias<0?'prazo passou':dias===0?'vence hoje':'faltam '+dias+' dia(s)')+'</span></div>'+
       '<p style="color:var(--muted);font-size:14px;margin:.3rem 0 .4rem">Até '+dt(prazo)+' · '+feitos+' de 4 itens</p>'+
@@ -1583,16 +1687,16 @@ async function telaFechamento(){
   const ant=String((S.p.fechamento||{}).competencia||'').slice(0,7);const atual=hojeISO().slice(0,7);
   const lib=S.p.liberado;
   const notas=(S.p.faturamento||[]).find(x=>String(x.competencia).slice(0,7)===comp);
-  return '<h1>Fechamento do dia '+(S.p.config.dia_fechamento||10)+'</h1>'+
-    '<p class="pg-sub">Escolha o mês e envie o que a contabilidade precisa.</p>'+
+  return '<h1>Fechamento do mês</h1>'+
+    '<p class="pg-sub">Escolha o mês e envie o que a contabilidade precisa até o dia '+(S.p.config.dia_fechamento||10)+'.</p>'+
     '<div class="mbar">'+mesNav('fech',comp,_mesAdd(atual,-12),atual,v=>{S.cache.fcomp=v;appRender();},stM)+
       '<span class="mbar-t">'+(comp===ant?ic('relogio',16)+'Fechamento em aberto · envie até '+dt((S.p.fechamento||{}).prazo):comp===atual?ic('info',16)+'Mês em andamento · você pode adiantar os envios':ic('alerta',16)+'Mês anterior · envios atrasados ainda são aceitos')+'</span></div>'+
     (!lib?msg('erro','Envios bloqueados','Regularize a mensalidade para voltar a enviar.'):'')+
     '<div class="etapa"><h3><span class="n">1</span>Notas fiscais</h3><p style="font-size:14.5px;color:var(--muted);margin:.5rem 0">'+(notas?(notas.notas||0)+' nota(s) emitida(s) · '+brl(notas.total):'Nenhuma nota importada ainda para '+mesNome(comp))+'. Nota emitida fora do portal? Anexe em Atendimento.</p>'+
       (f.notas_ok_em?'<span class="pill ok">conferidas em '+dt(f.notas_ok_em)+'</span> <button type="button" class="btn-link" onclick="marcar(\'notas\',false)">desfazer</button>':'<button type="button" class="btn btn-p btn-sm" onclick="marcar(\'notas\',true)"'+(lib?'':' disabled')+'>'+ic('check',16)+'Conferi as notas</button>')+'</div>'+
     '<div class="etapa"><h3><span class="n">2</span>Pró-labore</h3>'+(f.prolabore_ok_em?'<p style="margin:.5rem 0"><span class="pill ok">'+(f.sem_prolabore?'sem pró-labore neste mês':'confirmado: '+brl(f.prolabore_valor))+'</span> <button type="button" class="btn-link" onclick="marcar(\'prolabore\',false)">alterar</button></p>':
-      '<div class="fr" style="margin-top:10px"><div class="fg"><label for="fc-pl">Valor do pró-labore</label>'+moneyIn('fc-pl')+'</div></div>'+
-      '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-p btn-sm" onclick="marcarPl()"'+(lib?'':' disabled')+'>'+ic('check',16)+'Confirmar valor</button><button type="button" class="btn btn-sm" onclick="marcar(\'prolabore\',true)"'+(lib?'':' disabled')+'>Não tirei pró-labore</button></div>')+'</div>'+
+      '<p style="font-size:14.5px;color:var(--muted);margin:.5rem 0 12px">Quanto você tirou de pró-labore em '+mesNome(comp)+'?</p>'+plOpcoes('fc',comp,_plIni())+
+      '<div style="margin-top:12px"><button type="button" class="btn btn-p btn-sm" onclick="marcarPl()"'+(lib?'':' disabled')+'>'+ic('check',16)+'Confirmar pró-labore</button></div>')+'</div>'+
     '<div class="etapa"><h3><span class="n">3</span>Extrato bancário</h3><p style="font-size:14.5px;color:var(--muted);margin:.5rem 0">PDF ou OFX do mês inteiro, de cada conta da empresa.</p>'+
       arquivos('ext',S.cache.fex)+(lib?'<div class="fr"><div class="fg"><label for="fx-banco">Banco</label><input class="in" id="fx-banco" placeholder="Ex.: Inter, Itaú"></div><div class="fg"><label for="fx-arq">Arquivo</label>'+fileIn('fx-arq','.pdf,.ofx,.csv,.xlsx,image/*')+'</div></div>'+
       '<button type="button" class="btn btn-p btn-sm" onclick="enviarArq(\'ext\')">'+ic('enviar',16)+'Enviar extrato</button>':'')+'</div>'+
@@ -1616,7 +1720,9 @@ async function marcar(item,ok,valor){
   if(error){notificar('erro','Não salvou',error.message);return;}
   notificar('sucesso','Salvo','');await carregarPainel();appRender();
 }
-function marcarPl(){const v=num($('fc-pl').value);if(!v||v<=0){notificar('aviso','Digite o valor do pró-labore','Ou toque em “Não tirei pró-labore”.');return;}marcar('prolabore',true,v);}
+function marcarPl(){const r=plValor('fc');if(!r.ok){notificar('aviso','Pró-labore',r.erro);return;}if(r.v===0)marcar('prolabore',true);else marcar('prolabore',true,r.v);}
+// valor de pró-labore informado no onboarding (para já deixar a opção marcada)
+function _plIni(){const a=(onb('atividades')||{}).dados||{};if(a.prolabore_valor!=null&&a.prolabore_valor!=='')return Number(a.prolabore_valor);const t=String(a.prolabore_mensal||'');if(/n[ãa]o/i.test(t))return 0;const n=num(t.replace(/[^\d.,]/g,''));return n>0?n:null;}
 const _san=n=>String(n||'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80);
 async function enviarArq(tipo){
   const comp=S.cache.fcomp||String(S.p.fechamento.competencia).slice(0,7);const fi=$(tipo==='ext'?'fx-arq':'fd-arq');const f=fi.files&&fi.files[0];
