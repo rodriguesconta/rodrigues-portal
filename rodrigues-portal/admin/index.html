@@ -9952,7 +9952,7 @@ async function _fechSalvarCtl(e,v,quem){
 async function _integraCall(body){
   const {data:{session}}=await db.auth.getSession();
   const r=await fetch('/.netlify/functions/integra',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+((session&&session.access_token)||'')},body:JSON.stringify(body)});
-  let j={};try{j=await r.json();}catch(e){j={erro:'HTTP '+r.status+' (a função integra está publicada?)'};}
+  const txt=await r.text();let j={};try{j=JSON.parse(txt);}catch(e){j={erro:'HTTP '+r.status+' — '+(txt||'sem resposta').slice(0,160)+(r.status===404?' (a função integra está publicada?)':'')};}
   if(!r.ok||j.erro)throw new Error(j.erro||('HTTP '+r.status));
   return j;
 }
@@ -9975,7 +9975,7 @@ function ctlIntegraConfig(){
     '<div class="ctl-drop"><div class="fg" style="margin:0"><label for="ic-pfx">Certificado e-CNPJ da Rodrigues (.pfx / .p12)</label><input type="file" id="ic-pfx" accept=".pfx,.p12" onchange="ctlIntegraLerCert()"></div>'+
       '<div class="fg" style="margin:.5rem 0 0"><label for="ic-senha">Senha do certificado</label><input id="ic-senha" type="password" autocomplete="new-password" onchange="ctlIntegraLerCert()"></div><div id="ic-leitura" style="font-size:12px;margin-top:.4rem"></div></div>'+
     '<div class="fg"><label for="ic-cpf">CPF do contador Gabriel</label><input id="ic-cpf" inputmode="numeric" placeholder="'+(c.cpf_gabriel_cadastrado?'•••• cadastrado':'só números')+'"></div>'+
-    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm" onclick="ctlIntegraTestar(this)" '+(_integraPronto()?'':'disabled title="Salve as chaves e o certificado primeiro"')+'>🔌 Testar conexão</button><span id="ic-teste" style="font-size:12.5px"></span></div>');
+    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm" onclick="ctlIntegraTestar(this)" '+(_integraPronto()?'':'disabled title="Salve as chaves e o certificado primeiro"')+'>🔌 Testar conexão</button><span id="ic-teste" style="font-size:12.5px;line-height:1.5"></span></div>');
   window._icCert=null;
 }
 async function ctlIntegraLerCert(){
@@ -10003,7 +10003,9 @@ async function ctlIntegraLerCert(){
 }
 async function ctlIntegraTestar(btn){
   const out=document.getElementById('ic-teste');btn.disabled=true;out.textContent='⏳ Pedindo token ao SERPRO...';
-  try{const j=await _integraCall({acao:'teste'});out.innerHTML='<span style="color:#16a34a;font-weight:600">✓ Conectado! Token válido até '+_dtBR(j.expira_em,true)+'</span>';}
+  try{const j=await _integraCall({acao:'teste'});
+    const ps=(j.passos||[]).map(x=>'<div style="color:#16a34a">✓ '+_esc(x)+'</div>').join('');
+    out.innerHTML=j.ok?'<span style="color:#16a34a;font-weight:600">✓ Conectado! Token válido até '+_dtBR(j.expira_em,true)+'</span>'+ps:ps+'<div style="color:#dc2626;font-weight:600">✗ '+_esc(j.erro||'erro')+'</div>';}
   catch(e){out.innerHTML='<span style="color:#dc2626">✗ '+_esc(e.message)+'</span>';}
   btn.disabled=false;
 }

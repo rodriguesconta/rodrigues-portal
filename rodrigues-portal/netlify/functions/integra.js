@@ -11,6 +11,10 @@
 //  • Toda chamada ao SERPRO é registrada em integra_chamadas (custo).
 // =====================================================================
 const https = require('https');
+const tls = require('tls');
+// nunca deixar a função cair sem resposta
+process.on('uncaughtException', e => console.error('uncaught', e && e.message));
+process.on('unhandledRejection', e => console.error('unhandled', e && e.message));
 
 const RODRIGUES = '55650943000151';
 const GATEWAY = 'https://gateway.apiserpro.serpro.gov.br/integra-contador/v1';
@@ -54,9 +58,12 @@ function credTls(s) {
 function postMtls(url, headers, body, tlsOpt) {
   return new Promise((ok, er) => {
     const u = new URL(url);
-    const req = https.request({ method: 'POST', hostname: u.hostname, path: u.pathname + u.search, headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }, ...tlsOpt, timeout: 7000 }, res => {
-      let d = ''; res.on('data', c => d += c); res.on('end', () => ok({ status: res.statusCode, body: d }));
+    let req;
+    try {
+      req = https.request({ method: 'POST', hostname: u.hostname, path: u.pathname + u.search, agent: false, headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }, ...tlsOpt, timeout: 6000 }, res => {
+      let d = ''; res.on('data', c => d += c); res.on('end', () => ok({ status: res.statusCode, body: d })); res.on('error', er);
     });
+    } catch (e) { return er(new Error('Certificado: ' + e.message)); }
     req.on('timeout', () => req.destroy(new Error('tempo esgotado no SERPRO')));
     req.on('error', er); req.write(body); req.end();
   });
@@ -261,8 +268,16 @@ exports.handler = async (event) => {
   try {
     if (b.acao === 'teste') {
       if (!ctx.admin) return out(403, { erro: 'Só o administrador.' });
-      const t = await token(true);
-      return out(200, { ok: true, expira_em: t.expira_em, jwt: !!t.jwt_token });
+      // diagnóstico passo a passo (sem expor segredo)
+      const passos = [];
+      const s = await segredos(); passos.push('chaves e certificado lidos do cofre' + (s.pem ? ' (PEM)' : ' (PFX)'));
+      try { tls.createSecureContext(credTls(s)); passos.push('certificado aberto com a senha'); }
+      catch (e) { return out(200, { ok: false, erro: 'Certificado não abriu no servidor: ' + e.message + (s.pem ? '' : ' — salve o .pfx de novo pela tela (gera o PEM).'), passos }); }
+      try {
+        const t = await token(true);
+        passos.push('token recebido do SERPRO');
+        return out(200, { ok: true, expira_em: t.expira_em, jwt: !!t.jwt_token, passos, ms: Date.now() - t0 });
+      } catch (e) { return out(200, { ok: false, erro: e.message, passos, ms: Date.now() - t0 }); }
     }
     if (b.acao === 'procuracoes') return out(200, { ok: true, ...(await rodarProcuracoes(b, ctx, t0)) });
     if (b.acao === 'sitfis') return out(200, { ok: true, ...(await rodarSitfis(b, ctx, t0)) });
