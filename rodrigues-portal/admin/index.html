@@ -5804,8 +5804,8 @@ async function ctlLerCert(){
     out.innerHTML='<span style="color:#16a34a;font-weight:600">✓ Lido: válido até '+na.toLocaleDateString('pt-BR')+'</span>'+(bate?'':'<div style="color:#dc2626;font-weight:600;margin-top:3px">⚠ Atenção: o certificado é do documento '+docCert+', diferente do CNPJ desta empresa ('+docCli+').</div>');
   }catch(e){out.innerHTML='<span style="color:#dc2626">Não consegui ler ('+(/mac|password|Invalid/i.test(e.message)?'senha incorreta?':_esc(e.message))+'). Preencha a validade manualmente.</span>';}
 }
-async function ctlBaixar(path){
-  const {data,error}=await db.storage.from('controle-docs').createSignedUrl(path,60);
+async function ctlBaixar(path,nome){
+  const {data,error}=await db.storage.from('controle-docs').createSignedUrl(path,60,nome?{download:_nomeArquivo(nome)}:undefined);
   if(error||!data){toastRC('✗ Não foi possível gerar o link');return;}
   window.open(data.signedUrl,'_blank');
 }
@@ -10082,9 +10082,9 @@ function _ctlSitfis(L){
     (lst.map(r=>{const x=S[r.c.id];const s=x?SIT_ST[x.status]||{k:'sem',l:x.status}:{k:'sem',l:'Sem consulta'};
       return '<tr>'+_empCell(r).replace('<td>','<td class="cdt-emp">')+'<td data-l="Proc. Rodrigues">'+_pill(r.stPR.k,r.stPR.lbl)+'</td>'+
         '<td data-l="Situação">'+_pill(s.k,s.l)+'</td>'+
-        '<td data-l="Pendências" style="font-size:12px;color:#475569;max-width:340px">'+(!x||!x.resumo_pendencias?'—':(x.status==='erro'||x.status==='processando')?_serproHtml(x.resumo_pendencias.replace(/^(Protocolo|Relatório):\s*/,'')):_esc(x.resumo_pendencias).slice(0,260))+'</td>'+
+        '<td data-l="Pendências" style="font-size:12px;color:#475569;max-width:340px">'+(!x||!x.resumo_pendencias?'—':(x.status==='erro'||x.status==='processando')?_serproHtml(x.resumo_pendencias.replace(/^(Protocolo|Relatório):\s*/,'')):x.resumo_pendencias.split(' · ').map(l=>'<div style="padding:1px 0;line-height:1.35">'+_esc(l)+'</div>').join(''))+'</td>'+
         '<td data-l="Consultado" style="font-size:11.5px;color:#64748b;white-space:nowrap">'+(x&&x.data_consulta?_dtBR(x.data_consulta,true):'—')+'</td>'+
-        '<td style="white-space:nowrap">'+(x&&x.storage_path?'<button class="btn btn-sm" onclick="ctlBaixar(\''+x.storage_path.replace(/'/g,"\\'")+'\')">📄 PDF</button> ':'')+
+        '<td style="white-space:nowrap">'+(x&&x.storage_path?'<button class="btn btn-sm" title="Baixar o relatório" onclick="ctlBaixar(\''+x.storage_path.replace(/'/g,"\\'")+'\',\''+_esc('SITUACAO FISCAL - '+r.c.nome+' - '+comp.slice(5)+'-'+comp.slice(0,4)+'.pdf').replace(/'/g,'')+'\')">📄 PDF</button> ':'')+
         '<button class="btn btn-sm" onclick="ctlSitfisUm(\''+r.c.id+'\',this)">⚡ Consultar agora</button></td></tr>';}).join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro</td></tr>')+
     '</tbody></table></div></div>';
   return h;
@@ -10111,30 +10111,77 @@ async function ctlSitfisUm(cliId,btn){
 }
 function ctlSitfisTodos(){_integraLote('sitfis',{competencia:_sitComp()},'Situação fiscal');}
 // Lê os PDFs recebidos (status a_ler) e classifica; pendência nova vira tarefa urgente para o Ezequiel
-function _sitClassificar(txt){
-  const n=_cdtNorm(txt);
-  const linhas=String(txt||'').split('\n').map(s=>s.trim()).filter(s=>/pend[eê]ncia\s*[-–]/i.test(s));
-  const uniq=[...new Set(linhas.map(s=>s.replace(/\s+/g,' ').slice(0,120)))];
-  if(!uniq.length&&/nao foram detectadas pendencias/.test(n))return{status:'regular',resumo:'Sem pendências na Receita Federal e na PGFN.'};
-  if(!uniq.length)return{status:/pendencia/.test(n)?'pendencia_leve':'regular',resumo:/pendencia/.test(n)?'Confira o PDF (o portal não conseguiu ler os detalhes).':'Nenhuma pendência encontrada no relatório.'};
-  const grave=uniq.some(s=>/d[eé]bito|omiss|d[ií]vida ativa|inscri|aus[eê]ncia de declara|parcelamento.*(atraso|rescindido)/i.test(s));
-  return{status:grave?'com_pendencias':'pendencia_leve',resumo:uniq.slice(0,6).join(' · ')};
+// Nome de arquivo seguro (sem acentos/barras)
+function _nomeArquivo(n){return String(n||'arquivo.pdf').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim().toUpperCase().replace(/\.PDF$/,'.pdf');}
+// Texto do PDF na ordem em que foi escrito (o Relatório de Situação Fiscal sai embaralhado se agrupar por altura)
+async function _pdfTextoOrdem(file){
+  const lib=await _ctlPdfJs();const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;let out='';
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();out+=tc.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n';}
+  return out;
 }
+// Lê o Relatório de Situação Fiscal (Receita + PGFN): seções, débitos, parcelamentos, certidão
+function _sitAnalisar(txt){
+  const linhas=String(txt||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean)
+    .filter(l=>!/^(MINIST[ÉE]RIO|SECRETARIA ESPECIAL|PROCURADORIA-GERAL DA FAZENDA NACIONAL\s+\d|INFORMA[ÇC][ÕO]ES DE APOIO|P[áa]gina:|CNPJ: \d{2}\.\d{3}\.\d{3}(\/\d{4}-\d{2})?( -.*)?$|Final do Relat)/i.test(l));
+  const secs=[];let cur=null,orgao='RFB';
+  for(const l of linhas){
+    if(/Diagn[óo]stico Fiscal na Procuradoria/i.test(l)){orgao='PGFN';cur=null;continue;}
+    if(/Diagn[óo]stico Fiscal na Receita/i.test(l)){orgao='RFB';cur=null;continue;}
+    const m=l.match(/^(.+?)\s*_{5,}\s*$/);
+    if(m){cur={titulo:m[1].trim(),orgao,linhas:[]};secs.push(cur);continue;}
+    if(cur)cur.linhas.push(l);
+  }
+  const brl=v=>'R$ '+v;
+  const linhaDebito=l=>{const m=l.match(/^(.*?)\s+(\d{2}\/\d{4}|\d{4})\s+(\d{2}\/\d{2}\/\d{4})\s+(.*)$/);if(!m)return null;
+    const nums=(m[4].match(/[\d.]+,\d{2}/g)||[]);const sit=m[4].replace(/[\d.]+,\d{2}/g,'').trim();
+    return m[1].trim()+' '+m[2]+' (venc. '+m[3]+')'+(nums.length?' '+brl(nums[nums.length-1]):'')+(sit?' — '+sit:'');};
+  const itens=[];let grave=false,leve=false;
+  for(const sc of secs){
+    const t=sc.titulo;if(/Dados Cadastrais|S[óo]cios|Certid[ãa]o Emitida/i.test(t))continue;
+    const rows=sc.linhas.filter(l=>!/^(Receita|CPF\/CNPJ|Nome)\b/i.test(l));
+    const deb=rows.map(linhaDebito).filter(Boolean);
+    const conteudo=deb.length?deb:rows.filter(l=>!/^Receita /i.test(l)).slice(0,4);
+    if(!conteudo.length)continue;
+    const isPend=/^Pend[êe]ncia/i.test(t),isSusp=/Exigibilidade Suspensa|Parcelamento/i.test(t);
+    if(isPend)grave=true;else if(isSusp)leve=true;else leve=true;
+    const rot=(sc.orgao==='PGFN'?'PGFN · ':'')+t.replace(/^Pend[êe]ncia\s*-\s*/i,'');
+    itens.push((isPend?'❌ ':isSusp?'⏸ ':'⚠️ ')+rot+': '+conteudo.join('; '));
+  }
+  const pgfnOk=/N[ãa]o foram detectadas pend[êe]ncias\/exigibilidades suspensas para esse contribuinte nos controles da Procuradoria/i.test(String(txt).replace(/\s+/g,' '));
+  const rfbOk=/N[ãa]o foram detectadas pend[êe]ncias\/exigibilidades suspensas para esse contribuinte nos controles da Receita/i.test(String(txt).replace(/\s+/g,' '));
+  const cm=String(txt).replace(/\s+/g,' ').match(/Certid[ãa]o (Negativa|Positiva com Efeitos de Negativa|Positiva)[^:]*:\s*([A-Z0-9.]+)\s+Emiss[ãa]o:\s*(\d{2}\/\d{2}\/\d{4})\s+Data de Validade:\s*(\d{2}\/\d{2}\/\d{4})/i);
+  const cert=cm?{situacao:/efeitos/i.test(cm[1])?'positiva_efeito_negativa':/positiva/i.test(cm[1])?'positiva':'negativa',codigo:cm[2],emissao:_cdtIso(cm[3]),validade:_cdtIso(cm[4])}:null;
+  const status=grave?'com_pendencias':leve?'pendencia_leve':'regular';
+  const partes=itens.slice();
+  if(rfbOk&&!itens.some(i=>!/PGFN/.test(i)))partes.push('✅ Receita: sem pendências');
+  partes.push(pgfnOk?'✅ PGFN: sem pendências':'');
+  if(cert)partes.push('🧾 CND federal: '+CDT_SIT[cert.situacao].toLowerCase()+' até '+fmtDt(cert.validade));
+  return{status,resumo:partes.filter(Boolean).join(' · ')||'Relatório sem pendências.',cert};
+}
+// compatibilidade (testes antigos)
+function _sitClassificar(txt){const a=_sitAnalisar(txt);return{status:a.status,resumo:a.resumo};}
 async function _sitLerPendentes(){
-  const S=_ctl.sitMap||{};const lst=Object.values(S).filter(x=>x.status==='a_ler'&&x.storage_path);
+  const S=_ctl.sitMap||{};const lst=Object.values(S).filter(x=>x.storage_path&&(x.status==='a_ler'||/^Confira o PDF/.test(x.resumo_pendencias||'')));
   if(!lst.length||window._sitLendo)return;window._sitLendo=true;let mudou=false;
   try{
     for(const x of lst){
       try{
         const {data:u}=await db.storage.from('controle-docs').createSignedUrl(x.storage_path,120);if(!u)continue;
         const blob=await (await fetch(u.signedUrl)).blob();
-        const cl=_sitClassificar(await _procTextoPdf(blob));
+        const cl=_sitAnalisar(await _pdfTextoOrdem(blob));
         const upd={status:cl.status,resumo_pendencias:cl.resumo};
+        // a certidão federal que aparece no relatório já alimenta a aba Certidões
+        if(cl.cert&&cl.cert.validade){
+          const row=_ctl.rows.find(r=>r.c.id===x.cliente_id);const atual=row&&row.cdt&&row.cdt.federal;
+          if(!atual||!atual.validade||atual.validade<cl.cert.validade){
+            await db.from('controle_certidoes').upsert([{cliente_id:x.cliente_id,cnpj:x.cnpj||null,tipo:'federal',situacao:cl.cert.situacao,emissao:cl.cert.emissao,validade:cl.cert.validade,fonte:'integra',storage_path:atual&&atual.storage_path||null,arquivo_nome:atual&&atual.arquivo_nome||null,observacao:'Código '+cl.cert.codigo+' · lida na Situação Fiscal de '+_dtBR(x.data_consulta),atualizado_por:'Integra Contador'}],{onConflict:'cliente_id,tipo'}).then(()=>{},()=>{});
+          }
+        }
         if(cl.status==='com_pendencias'&&!x.tarefa_criada){
           const ant=(_ctl.sitAnt||{})[x.cliente_id];
           if(!ant||ant.status!=='com_pendencias'){
             const c=_ctl.todosCli.find(k=>k.id===x.cliente_id)||{};const pz=new Date();pz.setDate(pz.getDate()+3);const prazo=pz.toISOString().slice(0,10);
-            await db.from('tarefas').insert([{titulo:'⚠ Situação fiscal com pendências — '+(c.nome||''),descricao:'Relatório de Situação Fiscal ('+nomeMes(x.competencia)+') via Integra Contador:\n'+cl.resumo+'\n\nAbra Controle › Situação Fiscal para baixar o PDF.',data_prazo:prazo,cliente_id:x.cliente_id,prioridade:'urgente',responsavel:'Ezequiel',tipo:'avulsa',status:'pendente',competencia:prazo.slice(0,7)}]);
+            await db.from('tarefas').insert([{titulo:'⚠ Situação fiscal com pendências — '+(c.nome||''),descricao:'Relatório de Situação Fiscal ('+nomeMes(x.competencia)+') via Integra Contador:\n'+cl.resumo.split(' · ').join('\n')+'\n\nAbra Controle › Situação Fiscal para baixar o PDF.',data_prazo:prazo,cliente_id:x.cliente_id,prioridade:'urgente',responsavel:'Ezequiel',tipo:'avulsa',status:'pendente',competencia:prazo.slice(0,7)}]);
           }
           upd.tarefa_criada=true;
         }
