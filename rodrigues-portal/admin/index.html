@@ -484,6 +484,22 @@ tr:hover td{background:#f8fafc}
 .ctl-soon{background:#fef9c3;color:#854d0e;font-size:9.5px;font-weight:700;border-radius:999px;padding:1px 7px;text-transform:uppercase;letter-spacing:.03em}
 .ctl-obra{display:flex;gap:1rem;align-items:flex-start;background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px dashed #f59e0b;border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1.2rem}
 .ctl-obra-ic{font-size:34px;line-height:1}
+.int-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin:.2rem 0 1rem}
+.int-cards>div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.15rem}
+.int-cards span{font-size:12px;color:#64748b}.int-cards b{font-size:22px;color:#0f172a}.int-cards small{font-size:11.5px;color:#64748b}
+.int-bars{display:flex;align-items:flex-end;gap:6px;height:96px;padding:.3rem 0 1rem;border-bottom:1px solid #f1f5f9;margin-bottom:.9rem}
+.int-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+.int-bars i{display:block;width:100%;max-width:34px;background:#c7d2fe;border-radius:5px 5px 0 0}.int-bars span{font-size:10.5px;color:#94a3b8}
+.int-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}.int-t{font-size:12.5px;font-weight:700;color:#334155;margin-bottom:.4rem}
+.cdt-tbl td a{text-decoration:none}
+@media(max-width:700px){
+  .cdt-tbl thead{display:none}.cdt-tbl,.cdt-tbl tbody,.cdt-tbl tr,.cdt-tbl td{display:block;width:100%}
+  .cdt-tbl tr{border:1px solid #e2e8f0;border-radius:12px;margin-bottom:.7rem;padding:.4rem .2rem;background:#fff}
+  .cdt-tbl td{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border:none!important;padding:.45rem .8rem!important;min-height:44px}
+  .cdt-tbl td[data-l]::before{content:attr(data-l);font-size:12px;color:#64748b;font-weight:600}
+  .cdt-tbl td.cdt-emp{display:block}
+  .int-cards b{font-size:19px}
+}
 .ctl-obra h2{font-size:16px;color:#92400e;margin-bottom:.3rem}
 .ctl-obra p{font-size:13px;color:#78350f;line-height:1.55;max-width:760px}
 .dsp-cat{display:grid;grid-template-columns:minmax(140px,220px) 1fr 150px;gap:.8rem;align-items:center;padding:.32rem 0}
@@ -733,6 +749,12 @@ tr:hover td{background:#f8fafc}
         <div class="card-hdr">
           <h2>Lista de clientes <span id="cli-count" style="font-size:12px;color:#94a3b8;font-weight:400"></span></h2>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <select id="f-cat-cli" class="si" style="width:190px" onchange="renderClis(todosClis)" aria-label="Categoria">
+              <option value="">Categoria: todas</option>
+              <option value="convencional">Convencional</option>
+              <option value="digital">💻 Portal do Empresário</option>
+              <option value="piloto">🧪 Pilotos do fechamento</option>
+            </select>
             <select id="ord-cli" class="si" style="width:210px" onchange="renderClis(todosClis)">
               <option value="nome">Ordenar: Nome A-Z</option>
               <option value="honorario_desc">Honorário: maior primeiro</option>
@@ -1434,7 +1456,7 @@ tr:hover td{background:#f8fafc}
         <button data-t="proc" onclick="ctlTab('proc')">📜 Procurações <span class="ctl-cnt" id="ctl-cnt-proc"></span></button>
         <button data-t="dom" onclick="ctlTab('dom')">🗂️ Domínio Sistemas <span class="ctl-cnt" id="ctl-cnt-dom"></span></button>
         <button data-t="lic" onclick="ctlTab('lic')">📋 Licenças / Alvarás <span class="ctl-cnt" id="ctl-cnt-lic"></span></button>
-        <button data-t="certidoes" onclick="ctlTab('certidoes')">🧾 Certidões <span class="ctl-soon">em construção</span></button>
+        <button data-t="certidoes" onclick="ctlTab('certidoes')">🧾 Certidões <span class="ctl-cnt" id="ctl-cnt-cdt"></span></button>
       </div>
       <div id="alerta-ctl"></div>
       <div id="ctl-corpo"><div class="card" style="padding:2rem;text-align:center;color:#94a3b8">Carregando...</div></div>
@@ -1873,6 +1895,24 @@ tr:hover td{background:#f8fafc}
         <div class="fg"><label>Honorário (R$) *</label><input type="number" id="c-hon" step="0.01"></div>
         <div class="fg"><label>Dia de vencimento *</label><input type="number" id="c-venc" min="1" max="31"></div>
         <div class="fg"><label>Início da cobrança</label><input type="month" id="c-inicio-cob"></div>
+      </div>
+    </div>
+
+    <div class="cli-sec" id="cli-e1-sec">
+      <div class="cli-sec-t">Produto, fechamento e Controle</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 .75rem">
+        <div class="fg"><label for="c-categoria">Categoria</label><select id="c-categoria" class="si" style="width:100%" onchange="cliCatInfo()"><option value="convencional">Convencional (equipe Rodrigues)</option><option value="digital">💻 Portal do Empresário</option></select></div>
+        <div class="fg" id="c-plano-box"><label for="c-plano">Plano</label><select id="c-plano" class="si" style="width:100%"><option value="">—</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></div>
+        <div class="fg"><label for="c-das-origem">DAS sai pelo</label><select id="c-das-origem" class="si" style="width:100%" title="Só o Ezequiel muda. Portal só depois da 1ª transmissão conferida."><option value="dominio">Domínio</option><option value="portal">Portal</option></select></div>
+        <div class="fg"><label for="c-tipo-ativ">Atividade</label><select id="c-tipo-ativ" class="si" style="width:100%"><option value="">—</option><option value="servico">Serviço</option><option value="comercio">Comércio</option><option value="industria">Indústria</option></select></div>
+        <div class="fg"><label for="c-anexo">Anexo do Simples</label><select id="c-anexo" class="si" style="width:100%"><option value="">—</option><option value="I">I</option><option value="II">II</option><option value="III">III</option><option value="IV">IV</option><option value="V">V</option><option value="V/III">V ou III (fator R)</option></select></div>
+      </div>
+      <label style="display:inline-flex;gap:.5rem;align-items:center;cursor:pointer;min-height:44px;font-size:13px;color:#334155"><input type="checkbox" id="c-piloto" style="width:18px;height:18px;margin:0"> 🧪 Piloto do fechamento do mês pelo portal</label>
+      <div style="font-size:12px;color:#64748b;margin:.4rem 0 .35rem">O que a Saúde do Controle cobra desta empresa. <b>Automático:</b> MEI/doméstica não exigem certificado; igreja (imune) não vai para o Domínio.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 .75rem">
+        <div class="fg"><label for="c-ex-cert">Certificado</label><select id="c-ex-cert" class="si" style="width:100%"><option value="">Automático</option><option value="true">Exige</option><option value="false">Não exige</option></select></div>
+        <div class="fg"><label for="c-ex-proc">Procuração</label><select id="c-ex-proc" class="si" style="width:100%"><option value="">Automático</option><option value="true">Exige</option><option value="false">Não exige</option></select></div>
+        <div class="fg"><label for="c-ex-dom">Domínio</label><select id="c-ex-dom" class="si" style="width:100%"><option value="">Automático</option><option value="true">Exige</option><option value="false">Não exige</option></select></div>
       </div>
     </div>
 
@@ -2496,7 +2536,7 @@ const PERM_PAGES=[
   {k:'clientes',t:'👥 Clientes'},
   {k:'caminho',t:'🎯 Caminho do Sucesso'},
   {k:'controle',t:'🛡️ Controle',subs:[
-    {k:'cert',t:'Certificados'},{k:'proc',t:'Procurações'},{k:'dom',t:'Domínio Sistemas'},{k:'lic',t:'Licenças / Alvarás'},{k:'certidoes',t:'Certidões (em construção)'}
+    {k:'cert',t:'Certificados'},{k:'proc',t:'Procurações'},{k:'dom',t:'Domínio Sistemas'},{k:'lic',t:'Licenças / Alvarás'},{k:'certidoes',t:'Certidões'}
   ]},
   {k:'fiscal',t:'🧾 Fiscal',subs:[{k:'notas',t:'Clientes, competências e notas'},{k:'fechamento',t:'Fechamento do mês (e-mail)'},{k:'importar',t:'Importar notas / XML'},{k:'config',t:'Configuração fiscal / Receita'}]},
   {k:'cobrancas',t:'💳 Cobranças'},
@@ -2773,7 +2813,7 @@ function trocarAbaCli(aba){
 
 function renderClis(lista){
   // Filtrar por aba
-  const filtrada=lista.filter(c=> cliAbaAtiva==='ativos' ? c.status==='ativo' : c.status==='paralisado');
+  const filtrada=_cliFiltroCat(lista.filter(c=> cliAbaAtiva==='ativos' ? c.status==='ativo' : c.status==='paralisado'));
   const ord=document.getElementById('ord-cli')?.value||'nome';
   const sorted=[...filtrada].sort((a,b)=>{
     if(ord==='nome')return a.nome.localeCompare(b.nome);
@@ -2809,7 +2849,7 @@ function renderClis(lista){
     const iniBadge=_iniC&&_iniC>mesAtual()?' <span class="badge" style="background:#eff6ff;color:#1d4ed8;font-size:10.5px" title="Não entra no Gerar cobranças antes disso">💳 cobra a partir de '+nomeMesS(_iniC)+'</span>':'';
     const _iniO=c.inicio_obrigacoes?String(c.inicio_obrigacoes).slice(0,7):'';
     const iniObBadge=_iniO&&_iniO>mesAtual()?' <span class="badge" style="background:#f5f3ff;color:#6d28d9;font-size:10.5px" title="Tarefas recorrentes só a partir deste mês">📋 obrigações a partir de '+nomeMesS(_iniO)+'</span>':'';
-    _rowsCli.push('<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+iniObBadge+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>');
+    _rowsCli.push('<tr style="'+rowStyle+'"><td style="font-weight:500">'+c.nome+iniBadge+iniObBadge+_cliE1Badges(c)+'</td><td style="font-family:monospace;font-size:12px;color:#64748b">'+docHtml(c.documento)+'</td><td style="font-weight:500">'+fmt(c.honorario)+'</td><td>Dia '+c.dia_vencimento+'</td><td><span class="badge '+b+'">'+c.status+'</span></td><td>'+dupBadge+'</td><td style="display:flex;gap:.4rem;flex-wrap:wrap">'+acoes+'</td></tr>');
   });
   tb.innerHTML=_rowsCli.join('');
 }
@@ -2847,6 +2887,7 @@ async function abrirModalCliente(){
   document.getElementById('c-err').classList.add('hidden');
   document.getElementById('cnpj-status').textContent='';
   document.getElementById('cli-caminho-box').innerHTML='<p style="font-size:11.5px;color:#94a3b8">Salve o cliente para começar a acompanhar o Caminho do Sucesso.</p>';
+  _cliE1Preencher({});
   await carregarObrigacoesGrid(null);
   document.getElementById('m-cli').classList.remove('hidden');
 }
@@ -2873,6 +2914,7 @@ async function editarCli(id){
   document.getElementById('c-inicio-obrig').value=c.inicio_obrigacoes||'';cliIniObrigInfo();
   document.getElementById('c-err').classList.add('hidden');
   document.getElementById('cnpj-status').textContent='';
+  _cliE1Preencher(c);
   await carregarObrigacoesGrid(id);
   await carregarCaminho(id);
   document.getElementById('m-cli').classList.remove('hidden');
@@ -3101,6 +3143,7 @@ async function salvarCliente(){
   const id=document.getElementById('c-id').value;
   const regime=document.getElementById('c-regime').value;
   const p={nome:document.getElementById('c-nome').value.trim(),documento:document.getElementById('c-doc').value.trim(),email:document.getElementById('c-email').value.trim(),telefone:document.getElementById('c-tel').value.trim(),honorario:parseFloat(document.getElementById('c-hon').value)||0,dia_vencimento:parseInt(document.getElementById('c-venc').value)||10,cidade:document.getElementById('c-cidade').value.trim(),estado:document.getElementById('c-uf').value.trim(),cep:document.getElementById('c-cep').value.trim()||null,rua:document.getElementById('c-rua').value.trim()||null,numero:document.getElementById('c-numero').value.trim()||null,bairro:document.getElementById('c-bairro').value.trim()||null,complemento:document.getElementById('c-complemento').value.trim()||null,status:document.getElementById('c-status').value,regime:regime||null,inicio_cobranca:document.getElementById('c-inicio-cob').value||null,inicio_obrigacoes:document.getElementById('c-inicio-obrig').value||null};
+  if(_cliE1())Object.assign(p,_cliE1Valores());
   const err=document.getElementById('c-err');
   if(!p.nome||!p.documento){err.textContent='Nome e documento obrigatórios';err.classList.remove('hidden');return;}
   if(!id&&!p.inicio_obrigacoes){err.style.color='';err.textContent='Escolha o início das obrigações (este mês ou próximo mês).';err.classList.remove('hidden');document.getElementById('c-inicio-obrig').focus();return;}
@@ -5532,9 +5575,16 @@ async function carregarControle(){
     db.from('controle_procuracoes').select('*'),
     db.from('dominio_cadastros').select('*'),
     db.from('controle_dominio').select('*'),
-    db.from('controle_licencas').select('*').order('validade',{ascending:true})
+    db.from('controle_licencas').select('*').order('validade',{ascending:true}),
+    db.from('controle_certidoes').select('*'),
+    db.from('integra_chamadas').select('created_at,tipo,quantidade,custo_unitario,origem,servico,sistema,competencia,sucesso').gte('created_at',new Date(Date.now()-400*864e5).toISOString()).limit(20000),
+    db.from('integra_precos').select('*')
   ]);
-  _ctl.faltaSql=res.slice(1).some(r=>r.error&&/relation|does not exist|schema cache/i.test(r.error.message||''));
+  const _faltou=r=>r&&r.error&&/relation|does not exist|schema cache/i.test(r.error.message||'');
+  _ctl.faltaE1=_faltou(res[6]);
+  _ctl.integra={falta:_faltou(res[7])||_faltou(res[8]),chamadas:(res[7]&&res[7].data)||[],precos:(res[8]&&res[8].data)||[]};
+  const cdts={};((res[6]&&res[6].data)||[]).forEach(x=>{(cdts[x.cliente_id]=cdts[x.cliente_id]||{})[x.tipo]=x;});
+  _ctl.faltaSql=res.slice(1,6).some(r=>r.error&&/relation|does not exist|schema cache/i.test(r.error.message||''));
   const [cliR,certR,procR,domR,domCR,licR]=res;
   const clis=cliR.data||[];_ctl.todosCli=clis;
   const certs={},procs={},domC={},lics={};
@@ -5557,14 +5607,20 @@ async function carregarControle(){
     const lsSt=ls.map(l=>_ctlSt(l.validade));
     r.licVenc=lsSt.filter(x=>x.k==='vencido').length;r.licVencendo=lsSt.filter(x=>x.k==='vencendo'||x.k==='atencao').length;
     r.stLic=!ls.length?{k:'sem',lbl:'Nenhuma cadastrada'}:r.licVenc?{k:'vencido',lbl:r.licVenc+' vencida'+(r.licVenc>1?'s':'')}:r.licVencendo?{k:'vencendo',lbl:r.licVencendo+' a vencer'}:{k:'ok',lbl:ls.length+' em dia'};
-    const certOk=['ok','atencao'].includes(r.stCert.k), procOk=r.stPR.k==='ok'||r.stPG.k==='ok', domOk=r.stDom.k==='ok', licOk=!r.licVenc;
+    r.reg=_ctlRegras(c);
+    if(!r.reg.cert&&r.stCert.k==='falta')r.stCert={k:'sem',lbl:'Não exigido',cor:'#94a3b8'};
+    if(!r.reg.proc){if(r.stPR.k==='falta')r.stPR={k:'sem',lbl:'Não exigida'};if(r.stPG.k==='falta')r.stPG={k:'sem',lbl:'Não exigida'};}
+    if(!r.reg.dom&&r.stDom.k==='falta')r.stDom={k:'sem',lbl:'Não se aplica'};
+    r.cdt=cdts[c.id]||{};r.stCdt={};CDT_TIPOS.forEach(t=>r.stCdt[t.k]=_cdtSt(r.cdt[t.k],t.k));
+    const certOk=!r.reg.cert||['ok','atencao'].includes(r.stCert.k), procOk=!r.reg.proc||r.stPR.k==='ok'||r.stPG.k==='ok', domOk=!r.reg.dom||r.stDom.k==='ok', licOk=!r.licVenc;
     r.pend=[!certOk&&'certificado',!procOk&&'procuração',!domOk&&'Domínio',!licOk&&'licença'].filter(Boolean);
     return r;
   });
   const cnt=(id,n)=>{const el=document.getElementById(id);if(el){el.textContent=n||'';el.style.display=n?'':'none';}};
   cnt('ctl-cnt-cert',_ctl.rows.filter(r=>['falta','vencido','vencendo'].includes(r.stCert.k)).length);
-  cnt('ctl-cnt-proc',_ctl.rows.filter(r=>r.stPR.k!=='ok'&&r.stPG.k!=='ok').length);
-  cnt('ctl-cnt-dom',_ctl.rows.filter(r=>r.stDom.k!=='ok').length);
+  cnt('ctl-cnt-proc',_ctl.rows.filter(r=>r.reg.proc&&r.stPR.k!=='ok'&&r.stPG.k!=='ok').length);
+  cnt('ctl-cnt-dom',_ctl.rows.filter(r=>r.reg.dom&&r.stDom.k!=='ok').length);
+  cnt('ctl-cnt-cdt',_ctl.faltaE1?0:_ctl.rows.filter(r=>CDT_TIPOS.some(t=>['falta','vencido','vencendo'].includes(r.stCdt[t.k].k))).length);
   cnt('ctl-cnt-lic',_ctl.rows.filter(r=>r.licVenc||r.licVencendo).length);
   renderControle();
 }
@@ -5586,7 +5642,7 @@ function renderControle(){
   else if(t==='proc')corpo.innerHTML=aviso+_ctlProc(L);
   else if(t==='dom')corpo.innerHTML=aviso+_ctlDom(L);
   else if(t==='lic')corpo.innerHTML=aviso+_ctlLic(L);
-  else if(t==='certidoes')corpo.innerHTML=_ctlCertidoes();
+  else if(t==='certidoes')corpo.innerHTML=_ctlCertidoes(L);
 }
 // ---------- VISÃO GERAL ----------
 function _ctlVisao(L){
@@ -5595,24 +5651,26 @@ function _ctlVisao(L){
   const pct=Math.round(emDia/N*100);
   const c=k=>_ctl.rows.filter(r=>r.stCert.k===k).length;
   const area=(ic,tit,tab,itens)=>'<div class="ctl-area" onclick="ctlTab(\''+tab+'\')"><div class="ctl-area-hdr"><span>'+ic+'</span><b>'+tit+'</b><span class="ctl-ver">ver →</span></div>'+itens.map(i=>'<div class="ctl-area-ln"><span><i style="background:'+i[2]+'"></i>'+i[0]+'</span><b style="color:'+i[2]+'">'+i[1]+'</b></div>').join('')+'</div>';
-  const prOk=_ctl.rows.filter(r=>r.stPR.k==='ok').length,pgOk=_ctl.rows.filter(r=>r.stPG.k==='ok').length,semProc=_ctl.rows.filter(r=>r.stPR.k!=='ok'&&r.stPG.k!=='ok').length;
+  const prOk=_ctl.rows.filter(r=>r.stPR.k==='ok').length,pgOk=_ctl.rows.filter(r=>r.stPG.k==='ok').length,semProc=_ctl.rows.filter(r=>r.reg.proc&&r.stPR.k!=='ok'&&r.stPG.k!=='ok').length;
   const procVenc=_ctl.rows.filter(r=>['vencendo','atencao','vencido'].includes(r.stPR.k)||['vencendo','atencao','vencido'].includes(r.stPG.k)).length;
   const domFalta=_ctl.rows.filter(r=>r.stDom.k==='falta').length,domAlt=_ctl.rows.filter(r=>r.stDom.k==='atencao').length;
   const allLics=[];_ctl.rows.forEach(r=>r.ls.forEach(l=>allLics.push({r,l,st:_ctlSt(l.validade)})));
-  let html='<div class="hero">'+_donut(pct)+'<div style="flex:1;min-width:240px"><div class="h-ttl">Saúde do controle</div><div class="h-sub">'+emDia+' de '+_ctl.rows.length+' empresas ativas 100% em dia (certificado, procuração, Domínio e licenças)</div>'+
+  let html='<div class="hero">'+_donut(pct)+'<div style="flex:1;min-width:240px"><div class="h-ttl">Saúde do controle</div><div class="h-sub">'+emDia+' de '+_ctl.rows.length+' empresas ativas 100% em dia (certificado, procuração, Domínio e licenças — só o que se aplica a cada uma)</div>'+
     '<div class="h-stats"><span>🔐 Certificados ok<b>'+(c('ok')+c('atencao'))+'</b></span><span>📜 Com procuração<b>'+(_ctl.rows.length-semProc)+'</b></span><span>🗂️ Na Domínio<b>'+(_ctl.rows.length-domFalta)+'</b></span><span>⚠️ Com pendência<b>'+(_ctl.rows.length-emDia)+'</b></span></div></div></div>';
   html+='<div class="ctl-areas">'+
     area('🔐','Certificados digitais','cert',[['Em dia',c('ok'),'#16a34a'],['Vence em até 60 dias',c('atencao')+c('vencendo'),'#d97706'],['Vencidos',c('vencido'),'#dc2626'],['Sem certificado',c('falta'),'#64748b']])+
     area('📜','Procurações','proc',[['Rodrigues ativa',prOk,'#16a34a'],['Gabriel ativa',pgOk,'#16a34a'],['Vencendo / vencidas',procVenc,'#d97706'],['Sem nenhuma',semProc,'#dc2626']])+
     area('🗂️','Domínio Sistemas','dom',[['Cadastradas',_ctl.rows.length-domFalta-domAlt,'#16a34a'],['Alteração contratual pendente',domAlt,'#d97706'],['Precisam de cadastro',domFalta,'#dc2626']])+
     area('📋','Licenças / alvarás','lic',[['Em dia',allLics.filter(x=>x.st.k==='ok').length,'#16a34a'],['A vencer (60 dias)',allLics.filter(x=>x.st.k==='vencendo'||x.st.k==='atencao').length,'#d97706'],['Vencidas',allLics.filter(x=>x.st.k==='vencido').length,'#dc2626'],['Empresas sem licença cadastrada',_ctl.rows.filter(r=>!r.ls.length).length,'#64748b']])+
-  '</div>';
+    (_ctl.faltaE1?'':area('🧾','Certidões','certidoes',[['Federal em dia',_ctl.rows.filter(r=>r.stCdt.federal.k==='ok').length,'#16a34a'],['Vencem em 30 dias',_ctl.rows.filter(r=>CDT_TIPOS.some(t=>r.stCdt[t.k].k==='vencendo')).length,'#d97706'],['Vencidas / positivas',_ctl.rows.filter(r=>CDT_TIPOS.some(t=>r.stCdt[t.k].k==='vencido')).length,'#dc2626'],['Sem federal',_ctl.rows.filter(r=>r.stCdt.federal.k==='falta').length,'#64748b']]))+
+  '</div>'+_ctlCustoHtml();
   // Próximos vencimentos
   const ev=[];
   _ctl.rows.forEach(r=>{
     if(r.cert&&r.cert.validade)ev.push({dt:r.cert.validade,tipo:'🔐 Certificado '+(r.cert.tipo||''),r,tab:'cert'});
     ['pr','pg'].forEach(k=>{const p=r[k];if(p&&p.status==='ativa'&&p.validade)ev.push({dt:p.validade,tipo:'📜 Procuração '+(k==='pr'?'Rodrigues':'Gabriel'),r,tab:'proc'});});
     r.ls.forEach(l=>{if(l.validade)ev.push({dt:l.validade,tipo:'📋 '+(l.tipo||'Licença'),r,tab:'lic'});});
+    CDT_TIPOS.forEach(t=>{const x=r.cdt&&r.cdt[t.k];if(x&&x.validade&&x.situacao!=='nao_se_aplica')ev.push({dt:x.validade,tipo:'🧾 Certidão '+t.t,r,tab:'certidoes'});});
   });
   const lim=new Date();lim.setDate(lim.getDate()+90);const limI=lim.toISOString().slice(0,10);
   const prox=ev.filter(e=>e.dt<=limI).sort((a,b)=>a.dt.localeCompare(b.dt));
@@ -5631,19 +5689,6 @@ function _ctlVisao(L){
       '<td>'+(r.pend.length?'<span style="font-size:12px;color:#b91c1c">'+r.pend.join(', ')+'</span>':'<span style="color:#16a34a;font-weight:700">✓ em dia</span>')+'</td></tr>').join('')+
   '</tbody></table></div></div>';
   return html;
-}
-// ---------- CERTIDÕES (em construção) ----------
-function _ctlCertidoes(){
-  const itens=[
-    ['🏛️','CND Federal (Receita + PGFN)','Débitos relativos a tributos federais e dívida ativa da União'],
-    ['🏢','Certidão Estadual','Débitos de ICMS e dívida ativa do estado'],
-    ['🏙️','Certidão Municipal','Débitos de ISS, taxas e dívida ativa do município'],
-    ['🏦','CRF — FGTS (Caixa)','Regularidade do empregador com o FGTS'],
-    ['⚖️','CNDT — Trabalhista (TST)','Débitos trabalhistas na Justiça do Trabalho']
-  ];
-  return '<div class="ctl-obra"><div class="ctl-obra-ic">🚧</div><div><h2>Certidões — em construção</h2>'+
-    '<p>Aqui vamos controlar as certidões negativas de todas as empresas ativas: validade, situação (negativa, positiva com efeito de negativa, positiva), arquivo PDF e alerta antes de vencer. Estamos desenhando juntos antes de colocar no ar.</p></div></div>'+
-    '<div class="ctl-areas">'+itens.map(i=>'<div class="ctl-area" style="cursor:default;opacity:.85"><div class="ctl-area-hdr"><span>'+i[0]+'</span><b>'+i[1]+'</b></div><div style="font-size:12.5px;color:#64748b;line-height:1.45">'+i[2]+'</div><div style="margin-top:.6rem"><span class="ctl-pill sem">em breve</span></div></div>').join('')+'</div>';
 }
 // ---------- CERTIFICADOS ----------
 function _ctlCert(L){
@@ -5988,6 +6033,7 @@ async function ctlSalvar(){
     if(e.tipo==='fisconfig'){await _fisSalvarConfig(e.id,quem,agora);fecharModal('m-ctl');toastRC('✓ Configuração salva');carregarFiscal();return;}
     if(e.tipo==='fisimp'){const n=await _fisImportarAplicar();document.getElementById('fi-res').insertAdjacentHTML('beforeend','<div class="alert alert-s" style="margin-top:.5rem">✓ '+n+' nota(s) importadas. Totais das competências recalculados.</div>');btn.style.display='none';carregarFiscal();return;}
     if(e.tipo==='fisemail'){await _fisEnviarEmail();return;}
+    if(await _ctlSalvarE1(e,v,quem)){btn.disabled=false;return;}
     if(e.tipo==='cert'){
       const tipo=v('cc-tipo'),val=v('cc-val');if(!val)throw new Error('Informe a validade do certificado.');
       const p={cliente_id:e.id,tipo,validade:val,titular:v('cc-tit')||null,emissora:v('cc-emi')||null,senha_onde:v('cc-senhaonde')||null,observacao:v('cc-obs')||null,atualizado_por:quem,updated_at:agora};
@@ -9234,6 +9280,318 @@ async function despSemSalvar(id){
   if(document.getElementById('sw-atualiza').checked&&tot!==parseFloat(d.valor)){const {error}=await db.from('despesas').update({valor:tot}).eq('id',id);if(error){alert('Erro: '+error.message);return;}d.valor=tot;}
   if(await _despSalvarSemanas(d,W)){document.getElementById('m-semanas').classList.add('hidden');toastRC('Semanas salvas');carregarDesps();}
 }
+// ============================================================
+// E1 — Regras do Controle, Certidões, Custo Integra, Categoria do cliente
+// ============================================================
+// Regras por cliente (null = automático): MEI/doméstica não exigem certificado; igreja (imune) não vai ao Domínio
+function _ctlRegras(c){
+  c=c||{};
+  return{
+    cert:c.exige_certificado!=null?!!c.exige_certificado:!['mei','domestica'].includes(c.regime||''),
+    proc:c.exige_procuracao!=null?!!c.exige_procuracao:true,
+    dom:c.exige_dominio!=null?!!c.exige_dominio:(c.regime||'')!=='imune'
+  };
+}
+// ---------- CERTIDÕES ----------
+const CDT_TIPOS=[
+  {k:'federal',t:'Federal',ic:'🏛️',nome:'CND Federal (Receita + PGFN)',dias:180,url:'https://www.gov.br/receitafederal/pt-br/servicos/certidoes/emitir-certidao'},
+  {k:'estadual',t:'Estadual',ic:'🏢',nome:'Certidão Estadual (Sefaz + PGE RJ)',dias:0,url:'https://portal.fazenda.rj.gov.br/certidoes-de-regularidade-fiscal/emissao-e-autenticidade/'},
+  {k:'municipal',t:'Municipal',ic:'🏙️',nome:'Certidão Municipal',dias:0,url:''},
+  {k:'fgts',t:'FGTS',ic:'🏦',nome:'CRF — FGTS (Caixa)',dias:30,url:'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf'},
+  {k:'trabalhista',t:'Trabalhista',ic:'⚖️',nome:'CNDT — Trabalhista (TST)',dias:180,url:'https://cndt-certidao.tst.jus.br/inicio.faces'}
+];
+const CDT_SIT={negativa:'Negativa',positiva_efeito_negativa:'Positiva com efeito de negativa',positiva:'Positiva (com débito)',nao_se_aplica:'Não se aplica'};
+function _cdtTipo(k){return CDT_TIPOS.find(t=>t.k===k)||{k,t:k,ic:'🧾',nome:k,dias:0,url:''};}
+function _cdtSt(x,tipo){
+  if(!x)return tipo==='federal'?{k:'falta',lbl:'Sem certidão'}:{k:'sem',lbl:'—'};
+  if(x.situacao==='nao_se_aplica')return{k:'sem',lbl:'Não se aplica'};
+  if(x.situacao==='positiva')return{k:'vencido',lbl:'Positiva'};
+  if(!x.validade)return{k:'atencao',lbl:'Sem validade'};
+  const s=_ctlSt(x.validade);
+  if(s.k==='vencido')return{k:'vencido',lbl:'Vencida '+fmtDt(x.validade).slice(0,5)};
+  if(s.d<=30)return{k:'vencendo',lbl:'Vence em '+s.d+'d'};
+  return{k:'ok',lbl:(x.situacao==='positiva_efeito_negativa'?'PEN · ':'')+'até '+fmtDt(x.validade).slice(0,5)};
+}
+function _cdtUrl(tipo,r){
+  const t=_cdtTipo(tipo);if(t.url)return t.url;
+  const cid=(r&&r.c&&r.c.cidade)||'';
+  return 'https://www.google.com/search?q='+encodeURIComponent('certidão negativa de débitos municipais '+(cid||'prefeitura'));
+}
+function ctlCdtEmitir(cliId,tipo){
+  const r=_ctlRow(cliId);const doc=soDigitos(r.c.documento);
+  try{navigator.clipboard.writeText(doc);}catch(e){}
+  toastRC('CNPJ '+doc+' copiado — cole no site oficial');
+  window.open(_cdtUrl(tipo,r),'_blank','noopener');
+}
+function _ctlCertidoes(L){
+  if(_ctl.faltaE1)return '<div class="alert alert-e">⚠️ Falta rodar o <b>e1-base.sql</b> no Supabase (SQL Editor). Depois clique em Atualizar.</div>';
+  const nk=(r,k)=>{
+    if(k==='todos')return true;
+    if(k==='piloto')return !!r.c.piloto_fechamento;
+    if(k==='fed')return ['falta','vencido'].includes(r.stCdt.federal.k);
+    if(k==='venc')return CDT_TIPOS.some(t=>r.stCdt[t.k].k==='vencendo');
+    if(k==='pos')return CDT_TIPOS.some(t=>r.cdt[t.k]&&r.cdt[t.k].situacao==='positiva');
+    return true;
+  };
+  const n=k=>_ctl.rows.filter(r=>nk(r,k)).length;
+  let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap">'+
+    _ctlChips([['todos','Todas',n('todos')],['piloto','Pilotos',n('piloto')],['fed','Federal vencida / sem',n('fed')],['venc','Vencem em 30 dias',n('venc')],['pos','Com positiva',n('pos')]])+
+    '<button class="btn btn-sm btn-primary" style="margin-bottom:1rem" onclick="ctlImportarCertidoes()">📥 Importar PDFs de certidões</button></div>';
+  const peso=r=>CDT_TIPOS.reduce((s,t)=>s+({falta:3,vencido:4,vencendo:2,atencao:1}[r.stCdt[t.k].k]||0),0);
+  const lst=L.filter(r=>nk(r,_ctl.filtro)).sort((a,b)=>(b.c.piloto_fechamento?1:0)-(a.c.piloto_fechamento?1:0)||peso(b)-peso(a)||a.c.nome.localeCompare(b.c.nome));
+  html+='<div class="card"><div class="card-hdr"><h2>🧾 Certidões <span style="font-size:12px;color:#94a3b8;font-weight:400">('+lst.length+')</span></h2><span style="font-size:11.5px;color:#64748b">Verde &gt; 30 dias · amarelo ≤ 30 · vermelho vencida/positiva/sem federal · clique para lançar ou trocar</span></div>'+
+    '<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th>'+CDT_TIPOS.map(t=>'<th>'+t.ic+' '+t.t+'</th>').join('')+'</tr></thead><tbody>'+
+    (lst.map(r=>'<tr>'+_empCell(r).replace('<td>','<td class="cdt-emp">').replace('</div><div','</div>'+(r.c.piloto_fechamento?'<span class="ctl-pill atencao" style="margin:2px 0">🧪 piloto</span>':'')+'<div')+
+      CDT_TIPOS.map(t=>{const x=r.cdt[t.k],st=r.stCdt[t.k];return '<td data-l="'+t.t+'"><a href="#" onclick="event.preventDefault();ctlEditarCertidao(\''+r.c.id+'\',\''+t.k+'\')">'+_pill(st.k,st.lbl,x&&x.situacao?CDT_SIT[x.situacao]:'')+'</a>'+(x&&x.storage_path?' <a href="#" title="Baixar PDF" style="text-decoration:none" onclick="event.preventDefault();ctlBaixar(\''+x.storage_path.replace(/'/g,"\\'")+'\')">📄</a>':'')+'</td>';}).join('')+'</tr>').join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro</td></tr>')+
+    '</tbody></table></div></div>'+
+    '<div style="font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:.8rem 1rem">💡 <b>Como lançar:</b> emita no site oficial (botão 🌐 dentro de cada certidão copia o CNPJ e abre o site), baixe o PDF e arraste em <b>📥 Importar PDFs</b>. O portal lê o CNPJ, o tipo, a situação e a validade sozinho. A <b>federal automática pelo Integra</b> entra na E3, se o serviço estiver no contrato.</div>';
+  return html;
+}
+function ctlEditarCertidao(cliId,tipo){
+  const r=_ctlRow(cliId),x=(r.cdt||{})[tipo]||{},t=_cdtTipo(tipo);
+  _ctlEdit={tipo:'certidao',id:cliId,cdtTipo:tipo,row:x};
+  _abrirCtl(t.ic+' '+t.nome,_esc(r.c.nome)+' · '+docHtml(r.c.documento),
+    '<div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.8rem"><button type="button" class="btn btn-sm" onclick="ctlCdtEmitir(\''+cliId+'\',\''+tipo+'\')">🌐 Emitir no site oficial</button>'+
+      (x.storage_path?'<button type="button" class="btn btn-sm" onclick="ctlBaixar(\''+x.storage_path.replace(/'/g,"\\'")+'\')">⬇ PDF atual</button>':'')+
+      (x.id&&userRole==='admin'?'<button type="button" class="btn btn-sm btn-danger" onclick="ctlExcluirCertidao()">Excluir</button>':'')+'</div>'+
+    '<div class="ctl-drop"><div class="fg" style="margin:0"><label>PDF da certidão'+(x.arquivo_nome?' — atual: <b>'+_esc(x.arquivo_nome)+'</b>':'')+'</label><input type="file" id="cd-arq" accept="application/pdf,.pdf" onchange="ctlCdtLerArquivo()"></div><div id="cd-leitura" style="font-size:12px;margin-top:.4rem;color:#64748b">O portal lê a situação, a emissão e a validade do PDF.</div></div>'+
+    '<div class="fr"><div class="fg"><label>Situação</label><select id="cd-sit" class="si" style="width:100%">'+Object.keys(CDT_SIT).map(k=>'<option value="'+k+'"'+((x.situacao||'negativa')===k?' selected':'')+'>'+CDT_SIT[k]+'</option>').join('')+'</select></div>'+
+    '<div class="fg"><label>Emissão</label><input type="date" id="cd-emi" value="'+(x.emissao||'')+'"></div>'+
+    '<div class="fg"><label>Validade</label><input type="date" id="cd-val" value="'+(x.validade||'')+'"></div></div>'+
+    '<div class="fg"><label>Observação</label><input id="cd-obs" value="'+_esc(x.observacao||'')+'" placeholder="Ex.: débito de ISS 2025 em parcelamento"></div>'+
+    (x.updated_at?'<div style="font-size:11.5px;color:#94a3b8">Última atualização: '+_dtBR(x.updated_at,true)+(x.atualizado_por?' · '+_esc(x.atualizado_por):'')+' · fonte: '+_esc(x.fonte||'manual')+'</div>':''));
+}
+function _cdtNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function _cdtIso(br){const m=String(br||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:null;}
+function _cdtParse(txt){
+  const raw=String(txt||''),n=_cdtNorm(raw).replace(/\s+/g,' ');
+  const out={tipo:null,situacao:'negativa',emissao:null,validade:null,cnpj:null,raiz:null,estimada:false};
+  const mc=raw.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/);
+  if(mc)out.cnpj=soDigitos(mc[0]);
+  else{const md=n.match(/cnpj[^0-9]{0,15}(\d{14})/);if(md)out.cnpj=md[1];else{const mr=raw.match(/\b(\d{2}\.\d{3}\.\d{3})\b(?!\/)/);if(mr)out.raiz=soDigitos(mr[1]);}}
+  if(out.cnpj)out.raiz=out.cnpj.slice(0,8);
+  if(/fgts|regularidade do empregador|crf/.test(n))out.tipo='fgts';
+  else if(/debitos trabalhistas|cndt|justica do trabalho/.test(n))out.tipo='trabalhista';
+  else if(/tributos federais|divida ativa da uniao|receita federal|pgfn/.test(n))out.tipo='federal';
+  else if(/estado do rio de janeiro|secretaria de estado de fazenda|procuradoria geral do estado|icms|sefaz/.test(n))out.tipo='estadual';
+  else if(/municipio|prefeitura|municipal|iss\b/.test(n))out.tipo='municipal';
+  if(/positiva com efeitos? de negativa/.test(n))out.situacao='positiva_efeito_negativa';
+  else if(/certidao positiva/.test(n))out.situacao='positiva';
+  let m;
+  if((m=n.match(/validade[^0-9]{0,15}(\d{2}\/\d{2}\/\d{4})\s*a\s*(\d{2}\/\d{2}\/\d{4})/))){out.emissao=_cdtIso(m[1]);out.validade=_cdtIso(m[2]);}
+  else if((m=n.match(/valida ate[^0-9]{0,10}(\d{2}\/\d{2}\/\d{4})/))||(m=n.match(/validade[^0-9]{0,15}(\d{2}\/\d{2}\/\d{4})/))||(m=n.match(/vencimento[^0-9]{0,10}(\d{2}\/\d{2}\/\d{4})/)))out.validade=_cdtIso(m[1]);
+  if(!out.emissao&&((m=n.match(/do dia (\d{2}\/\d{2}\/\d{4})/))||(m=n.match(/expedicao[^0-9]{0,10}(\d{2}\/\d{2}\/\d{4})/))||(m=n.match(/emiss[aã]o[^0-9]{0,10}(\d{2}\/\d{2}\/\d{4})/))||(m=n.match(/emitida[^0-9]{0,30}(\d{2}\/\d{2}\/\d{4})/))))out.emissao=_cdtIso(m[1]);
+  if(!out.validade&&out.emissao&&out.tipo){const d=_cdtTipo(out.tipo).dias;if(d){const dt=new Date(out.emissao+'T12:00:00');dt.setDate(dt.getDate()+d);out.validade=dt.toISOString().slice(0,10);out.estimada=true;}}
+  return out;
+}
+function _cdtCliente(p){
+  const rows=_ctl.todosCli||[];
+  if(p.cnpj){const c=rows.find(c=>soDigitos(c.documento)===p.cnpj);if(c)return c;}
+  if(p.raiz){const cs=rows.filter(c=>soDigitos(c.documento).slice(0,8)===p.raiz&&c.status==='ativo');if(cs.length===1)return cs[0];}
+  return null;
+}
+async function ctlCdtLerArquivo(){
+  const f=document.getElementById('cd-arq').files[0],out=document.getElementById('cd-leitura');if(!f)return;
+  out.innerHTML='⏳ Lendo o PDF...';
+  try{
+    const p=_cdtParse(await _procTextoPdf(f));const e=_ctlEdit;
+    if(p.situacao)document.getElementById('cd-sit').value=p.situacao;
+    if(p.emissao)document.getElementById('cd-emi').value=p.emissao;
+    if(p.validade)document.getElementById('cd-val').value=p.validade;
+    const docCli=soDigitos(_ctlRow(e.id).c.documento);
+    const avisos=[];
+    if(p.tipo&&p.tipo!==e.cdtTipo)avisos.push('o PDF parece ser da certidão <b>'+_cdtTipo(p.tipo).t+'</b>, não '+_cdtTipo(e.cdtTipo).t);
+    if(p.cnpj&&p.cnpj!==docCli)avisos.push('o CNPJ do PDF ('+p.cnpj+') é diferente do desta empresa');
+    out.innerHTML=(p.validade?'<span style="color:#16a34a;font-weight:600">✓ Lido: '+CDT_SIT[p.situacao]+' · válida até '+fmtDt(p.validade)+(p.estimada?' (estimada pela emissão — confira)':'')+'</span>':'<span style="color:#d97706">Não achei a validade no PDF — preencha à mão.</span>')+
+      avisos.map(a=>'<div style="color:#dc2626;font-weight:600;margin-top:3px">⚠ Atenção: '+a+'.</div>').join('');
+  }catch(err){out.innerHTML='<span style="color:#dc2626">Não consegui ler o PDF ('+_esc(err.message)+'). Preencha à mão.</span>';}
+}
+async function _cdtSalvarUm(cliId,tipo,dados,file,quem){
+  const c=_ctl.todosCli.find(x=>x.id===cliId)||{};
+  const p={cliente_id:cliId,cnpj:soDigitos(c.documento)||null,tipo,situacao:dados.situacao||'negativa',emissao:dados.emissao||null,validade:dados.validade||null,observacao:dados.observacao||null,fonte:'manual',atualizado_por:quem};
+  if(file){p.storage_path=await _ctlUpload(cliId,'certidoes',file);p.arquivo_nome=file.name;}
+  const {error}=await db.from('controle_certidoes').upsert([p],{onConflict:'cliente_id,tipo'});if(error)throw error;
+  db.from('controle_eventos').insert([{cliente_id:cliId,area:'certidao',descricao:'Certidão '+_cdtTipo(tipo).t+' — '+CDT_SIT[p.situacao]+(p.validade?' · válida até '+fmtDt(p.validade):'')+(file?' · arquivo '+file.name:''),feito_por:quem}]).then(()=>{},()=>{});
+}
+async function ctlExcluirCertidao(){
+  const e=_ctlEdit;if(!e||!e.row||!e.row.id)return;
+  if(!await confirmarExclusao('Excluir a certidão '+_cdtTipo(e.cdtTipo).t+' desta empresa?','O registro vai para a lixeira. O PDF continua guardado.'))return;
+  await _guardarLixeira('controle_certidoes','id',[e.row.id],e.row.storage_path||null);
+  const {error}=await db.from('controle_certidoes').delete().eq('id',e.row.id);
+  if(error){_ctlErr(error.message);return;}
+  fecharModal('m-ctl');toastRC('Certidão excluída');carregarControle();
+}
+// Importação em lote
+let _cdtImp=[];
+function ctlImportarCertidoes(){
+  _cdtImp=[];_ctlEdit={tipo:'cdtimp'};
+  _abrirCtl('📥 Importar PDFs de certidões','Selecione um ou vários PDFs. O portal descobre a empresa (CNPJ), o tipo, a situação e a validade.',
+    '<div class="ctl-drop"><input type="file" id="cdi-arqs" accept="application/pdf,.pdf" multiple onchange="ctlCdtLerLote()"></div><div id="cdi-res" style="margin-top:.7rem"></div>','Importar');
+  document.getElementById('m-ctl-salvar').style.display='none';
+  document.querySelector('#m-ctl .modal').style.maxWidth='980px';
+}
+async function ctlCdtLerLote(){
+  const fs=[...document.getElementById('cdi-arqs').files];const box=document.getElementById('cdi-res');
+  _cdtImp=[];box.innerHTML='⏳ Lendo '+fs.length+' PDF(s)...';
+  for(const f of fs){
+    let p;try{p=_cdtParse(await _procTextoPdf(f));}catch(e){p={erro:e.message};}
+    const c=p&&!p.erro?_cdtCliente(p):null;
+    _cdtImp.push({file:f,p,cliId:c?c.id:'',tipo:(p&&p.tipo)||'',situacao:(p&&p.situacao)||'negativa',emissao:(p&&p.emissao)||'',validade:(p&&p.validade)||'',estimada:!!(p&&p.estimada)});
+  }
+  _cdtLoteRender();
+}
+function _cdtLoteRender(){
+  const box=document.getElementById('cdi-res');if(!box)return;
+  const clis=(_ctl.todosCli||[]).filter(c=>c.status==='ativo').sort((a,b)=>a.nome.localeCompare(b.nome));
+  const ok=_cdtImp.filter(i=>i.cliId&&i.tipo).length;
+  box.innerHTML='<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Arquivo</th><th>Empresa</th><th>Tipo</th><th>Situação</th><th>Emissão</th><th>Validade</th></tr></thead><tbody>'+
+    _cdtImp.map((i,ix)=>'<tr style="'+(i.cliId&&i.tipo?'':'background:#fff7ed')+'"><td data-l="Arquivo" style="font-size:11.5px;max-width:180px;word-break:break-all">'+_esc(i.file.name)+(i.p&&i.p.erro?'<div style="color:#dc2626">não li: '+_esc(i.p.erro)+'</div>':'')+'</td>'+
+      '<td data-l="Empresa"><select class="si" style="width:100%;min-width:180px" onchange="_cdtImp['+ix+'].cliId=this.value;_cdtLoteRender()"><option value="">— escolha —</option>'+clis.map(c=>'<option value="'+c.id+'"'+(c.id===i.cliId?' selected':'')+'>'+_esc(c.nome)+'</option>').join('')+'</select></td>'+
+      '<td data-l="Tipo"><select class="si" onchange="_cdtImp['+ix+'].tipo=this.value;_cdtLoteRender()"><option value="">—</option>'+CDT_TIPOS.map(t=>'<option value="'+t.k+'"'+(t.k===i.tipo?' selected':'')+'>'+t.t+'</option>').join('')+'</select></td>'+
+      '<td data-l="Situação"><select class="si" onchange="_cdtImp['+ix+'].situacao=this.value">'+Object.keys(CDT_SIT).filter(k=>k!=='nao_se_aplica').map(k=>'<option value="'+k+'"'+(k===i.situacao?' selected':'')+'>'+CDT_SIT[k]+'</option>').join('')+'</select></td>'+
+      '<td data-l="Emissão"><input type="date" value="'+(i.emissao||'')+'" onchange="_cdtImp['+ix+'].emissao=this.value"></td>'+
+      '<td data-l="Validade"><input type="date" value="'+(i.validade||'')+'" onchange="_cdtImp['+ix+'].validade=this.value;_cdtImp['+ix+'].estimada=false">'+(i.estimada?'<div style="font-size:10.5px;color:#d97706">estimada — confira</div>':'')+'</td></tr>').join('')+
+    '</tbody></table></div><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-top:.6rem;flex-wrap:wrap"><span style="font-size:12px;color:#64748b">'+ok+' de '+_cdtImp.length+' prontos (linhas em laranja: escolha a empresa ou o tipo)</span>'+
+    '<button class="btn btn-primary btn-sm" '+(ok?'':'disabled')+' onclick="ctlCdtImportarLote(this)">Importar '+ok+' certidão(ões)</button></div>';
+}
+async function ctlCdtImportarLote(btn){
+  const quem=userNome||userEmail||'';const lst=_cdtImp.filter(i=>i.cliId&&i.tipo);
+  btn.disabled=true;let n=0;const erros=[];
+  for(const i of lst){
+    btn.textContent='Importando '+(n+1)+' de '+lst.length+'...';
+    try{await _cdtSalvarUm(i.cliId,i.tipo,i,i.file,quem);n++;}catch(e){erros.push(i.file.name+': '+e.message);}
+  }
+  document.getElementById('cdi-res').insertAdjacentHTML('beforeend','<div class="alert '+(erros.length?'alert-e':'alert-s')+'" style="margin-top:.6rem">✓ '+n+' certidão(ões) importadas.'+(erros.length?'<br>Erros: '+_esc(erros.join(' · ')):'')+'</div>');
+  btn.textContent='Concluído';carregarControle();
+}
+// ---------- CUSTO INTEGRA ----------
+function _integraValor(x,precos){const pu=Number(x.custo_unitario)||Number((precos[x.tipo]||{}).valor)||0;return pu*(Number(x.quantidade)||1);}
+function _integraMes(x){return x.origem==='dominio'&&x.competencia?x.competencia:String(x.created_at||'').slice(0,7);}
+function _integraPrevisao(){
+  const P={};(_ctl.integra.precos||[]).forEach(p=>P[p.tipo]=Number(p.valor)||0);
+  const pc=P.consulta||0,pe=P.emissao||0,pd=P.declaracao||0;
+  const rows=_ctl.rows,procN=rows.filter(r=>r.reg&&r.reg.proc).length;
+  const dom=rows.filter(r=>(r.c.das_origem||'dominio')==='dominio'),por=rows.filter(r=>r.c.das_origem==='portal');
+  const reg=(L,re)=>L.filter(r=>re.test(r.c.regime||'')).length;
+  const itens=[
+    ['Procurações toda sexta (Integra)',procN+' empresas × 4,3 consultas',procN*4.33*pc],
+    ['Situação fiscal no dia 1 (SITFIS)',procN+' empresas × 2 consultas',procN*2*pc],
+    ['Domínio: DAS do Simples (PGDAS-D)',reg(dom,/^simples/)+' × (1 declaração + 1 emissão)',reg(dom,/^simples/)*(pd+pe)],
+    ['Domínio: DAS-MEI',reg(dom,/^mei$/)+' × 1 emissão',reg(dom,/^mei$/)*pe],
+    ['Domínio: DCTFWeb (Presumido/Real)',reg(dom,/^lucro/)+' × (1 declaração + 1 emissão)',reg(dom,/^lucro/)*(pd+pe)],
+    ['Portal: fechamento do Simples',reg(por,/^simples/)+' × (2 declarações + 1 emissão + 3 consultas)',reg(por,/^simples/)*(2*pd+pe+3*pc)],
+    ['Portal: DAS-MEI',reg(por,/^mei$/)+' × (1 emissão + 1 consulta)',reg(por,/^mei$/)*(pe+pc)]
+  ].filter(i=>i[2]>0);
+  return{total:itens.reduce((s,i)=>s+i[2],0),itens};
+}
+function _ctlCustoHtml(){
+  const I=_ctl.integra||{};
+  if(I.falta)return '<div class="card"><div class="card-hdr"><h2>💰 Custo Integra Contador</h2></div><p style="font-size:12.5px;color:#64748b">Rode o <b>e1-base.sql</b> para ativar este cartão.</p></div>';
+  const precos={};(I.precos||[]).forEach(p=>precos[p.tipo]=p);
+  const mes=mesAtual(),ch=I.chamadas||[];
+  const noMes=ch.filter(x=>_integraMes(x)===mes);
+  const gPortal=noMes.filter(x=>x.origem!=='dominio').reduce((s,x)=>s+_integraValor(x,precos),0);
+  const gDom=noMes.filter(x=>x.origem==='dominio').reduce((s,x)=>s+_integraValor(x,precos),0);
+  const prev=_integraPrevisao();
+  const meses=[];for(let i=11;i>=0;i--)meses.push(_fisMesAnt(mes,i));
+  const porMes=meses.map(m=>ch.filter(x=>_integraMes(x)===m).reduce((s,x)=>s+_integraValor(x,precos),0));
+  const mx=Math.max(1,...porMes,prev.total);
+  const rk={};noMes.forEach(x=>{const k=x.origem==='dominio'?'Domínio (lançado)':(x.servico||x.sistema||x.tipo);rk[k]=(rk[k]||0)+_integraValor(x,precos);});
+  const rank=Object.entries(rk).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const domLanc=noMes.some(x=>x.origem==='dominio');
+  return '<div class="card"><div class="card-hdr"><h2>💰 Custo Integra Contador <span style="font-size:12px;color:#94a3b8;font-weight:400">('+nomeMes(mes)+' · por conta da Rodrigues)</span></h2>'+
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap"><button class="btn btn-sm" onclick="ctlIntegraDominio()">➕ Lançar consumo do Domínio</button>'+(userRole==='admin'?'<button class="btn btn-sm" onclick="ctlIntegraPrecos()">⚙ Preços</button>':'')+'</div></div>'+
+    '<div class="int-cards"><div><span>Gasto no mês até hoje</span><b>'+fmt(gPortal+gDom)+'</b><small>portal '+fmt(gPortal)+' · Domínio '+(domLanc?fmt(gDom):'<i>não lançado</i>')+'</small></div>'+
+    '<div><span>Previsão do mês</span><b>'+fmt(prev.total)+'</b><small>≈ '+fmt(prev.total*12)+' no ano</small></div>'+
+    '<div><span>Preço por chamada</span><b style="font-size:15px">'+['declaracao','emissao','consulta'].map(k=>(precos[k]?precos[k].nome+' '+fmt(precos[k].valor):'')).filter(Boolean).join(' · ')+'</b><small>faixa 1 do SERPRO (editável)</small></div></div>'+
+    '<div class="int-bars">'+meses.map((m,i)=>'<div title="'+nomeMes(m)+': '+fmt(porMes[i])+'"><i style="height:'+Math.max(2,Math.round(porMes[i]/mx*70))+'px'+(m===mes?';background:#4A6BD4':'')+'"></i><span>'+nomeMesS(m).slice(0,3)+'</span></div>').join('')+'</div>'+
+    '<div class="int-grid"><div><div class="int-t">Como a previsão é calculada</div>'+(prev.itens.map(i=>'<div class="ctl-area-ln"><span>'+i[0]+' <small style="color:#94a3b8">'+i[1]+'</small></span><b>'+fmt(i[2])+'</b></div>').join('')||'<div style="font-size:12px;color:#94a3b8">Sem empresas ativas.</div>')+'</div>'+
+    '<div><div class="int-t">O que mais consumiu no mês</div>'+(rank.map(x=>'<div class="ctl-area-ln"><span>'+_esc(x[0])+'</span><b>'+fmt(x[1])+'</b></div>').join('')||'<div style="font-size:12px;color:#94a3b8">Nenhuma chamada registrada ainda. As chamadas do portal entram sozinhas a partir da E3; as do Domínio você lança pelo relatório de consumo (Relatórios › Acompanhamentos › Outros › Consumo da API Integra Contador).</div>')+'</div></div></div>';
+}
+function ctlIntegraDominio(){
+  _ctlEdit={tipo:'intdom'};
+  _abrirCtl('➕ Consumo do Integra pelo Domínio','Copie os totais do relatório do Domínio: Relatórios › Acompanhamentos › Outros › Consumo da API Integra Contador.',
+    '<div class="fr"><div class="fg"><label>Competência</label><input type="month" id="id-comp" value="'+mesAtual()+'"></div></div>'+
+    '<div class="fr"><div class="fg"><label>Declarações</label><input type="number" min="0" id="id-decl" value="0"></div><div class="fg"><label>Emissões</label><input type="number" min="0" id="id-emis" value="0"></div><div class="fg"><label>Consultas</label><input type="number" min="0" id="id-cons" value="0"></div></div>'+
+    '<div style="font-size:11.5px;color:#64748b">Se a competência já tiver lançamento, ele é substituído (pede a senha).</div>');
+}
+function ctlIntegraPrecos(){
+  _ctlEdit={tipo:'intprecos'};
+  const P={};(_ctl.integra.precos||[]).forEach(p=>P[p.tipo]=p.valor);
+  _abrirCtl('⚙ Preços do Integra Contador','Valor por chamada (o SERPRO reajusta — atualize aqui).',
+    '<div class="fr"><div class="fg"><label>Declaração (R$)</label><input type="number" step="0.01" min="0" id="ip-decl" value="'+(P.declaracao??0.40)+'"></div><div class="fg"><label>Emissão (R$)</label><input type="number" step="0.01" min="0" id="ip-emis" value="'+(P.emissao??0.32)+'"></div><div class="fg"><label>Consulta (R$)</label><input type="number" step="0.01" min="0" id="ip-cons" value="'+(P.consulta??0.24)+'"></div></div>');
+}
+async function _ctlSalvarE1(e,v,quem){
+  if(e.tipo==='certidao'){
+    const f=document.getElementById('cd-arq')&&document.getElementById('cd-arq').files[0];
+    const d={situacao:v('cd-sit'),emissao:v('cd-emi'),validade:v('cd-val'),observacao:v('cd-obs')};
+    if(d.situacao!=='nao_se_aplica'&&!d.validade&&!f&&!e.row.storage_path)throw new Error('Informe a validade ou anexe o PDF.');
+    await _cdtSalvarUm(e.id,e.cdtTipo,d,f,quem);
+    fecharModal('m-ctl');toastRC('✓ Certidão salva');carregarControle();return true;
+  }
+  if(e.tipo==='intdom'){
+    const comp=v('id-comp');if(!/^\d{4}-\d{2}$/.test(comp))throw new Error('Escolha a competência.');
+    const q={declaracao:parseInt(v('id-decl'))||0,emissao:parseInt(v('id-emis'))||0,consulta:parseInt(v('id-cons'))||0};
+    const P={};(_ctl.integra.precos||[]).forEach(p=>P[p.tipo]=Number(p.valor)||0);
+    const {data:ja}=await db.from('integra_chamadas').select('id').eq('origem','dominio').eq('competencia',comp);
+    if(ja&&ja.length){
+      if(!await confirmarExclusao('Substituir o consumo do Domínio de '+nomeMes(comp)+'?','O lançamento anterior vai para a lixeira.'))return true;
+      await _guardarLixeira('integra_chamadas','id',ja.map(x=>x.id));
+      const {error:eD}=await db.from('integra_chamadas').delete().in('id',ja.map(x=>x.id));if(eD)throw eD;
+    }
+    const ins=Object.keys(q).filter(k=>q[k]>0).map(k=>({tipo:k,quantidade:q[k],custo_unitario:P[k]||0,origem:'dominio',competencia:comp,sistema:'DOMINIO',servico:'Consumo Domínio',criado_por:quem}));
+    if(ins.length){const {error}=await db.from('integra_chamadas').insert(ins);if(error)throw error;}
+    fecharModal('m-ctl');toastRC('✓ Consumo do Domínio lançado');carregarControle();return true;
+  }
+  if(e.tipo==='intprecos'){
+    const rows=[['declaracao','Declaração','ip-decl'],['emissao','Emissão','ip-emis'],['consulta','Consulta','ip-cons']].map(x=>({tipo:x[0],nome:x[1],valor:parseFloat(v(x[2]))||0,updated_at:new Date().toISOString()}));
+    const {error}=await db.from('integra_precos').upsert(rows,{onConflict:'tipo'});if(error)throw error;
+    fecharModal('m-ctl');toastRC('✓ Preços atualizados');carregarControle();return true;
+  }
+  return false;
+}
+// ---------- CLIENTES: categoria, origem do DAS, regras ----------
+function _cliE1(){return (todosClis||[]).some(c=>'categoria_cliente' in c);}
+function _triVal(id){const v=(document.getElementById(id)||{}).value;return v==='true'?true:v==='false'?false:null;}
+function _triSet(id,val){const el=document.getElementById(id);if(el)el.value=val===true?'true':val===false?'false':'';}
+function _cliE1Valores(){
+  const o={categoria_cliente:document.getElementById('c-categoria').value||'convencional',plano:document.getElementById('c-plano').value||null,
+    tipo_atividade:document.getElementById('c-tipo-ativ').value||null,anexo_simples:document.getElementById('c-anexo').value||null,
+    piloto_fechamento:document.getElementById('c-piloto').checked,
+    exige_certificado:_triVal('c-ex-cert'),exige_procuracao:_triVal('c-ex-proc'),exige_dominio:_triVal('c-ex-dom')};
+  if(userRole==='admin')o.das_origem=document.getElementById('c-das-origem').value||'dominio';
+  return o;
+}
+function _cliE1Preencher(c){
+  c=c||{};
+  document.getElementById('c-categoria').value=c.categoria_cliente||'convencional';
+  document.getElementById('c-plano').value=c.plano||'';
+  document.getElementById('c-das-origem').value=c.das_origem||'dominio';
+  document.getElementById('c-das-origem').disabled=userRole!=='admin';
+  document.getElementById('c-tipo-ativ').value=c.tipo_atividade||'';
+  document.getElementById('c-anexo').value=c.anexo_simples||'';
+  document.getElementById('c-piloto').checked=!!c.piloto_fechamento;
+  _triSet('c-ex-cert',c.exige_certificado);_triSet('c-ex-proc',c.exige_procuracao);_triSet('c-ex-dom',c.exige_dominio);
+  const box=document.getElementById('cli-e1-sec');if(box)box.style.display=_cliE1()?'':'none';
+  cliCatInfo();
+}
+function cliCatInfo(){
+  const el=document.getElementById('c-plano-box');if(el)el.style.display=document.getElementById('c-categoria').value==='digital'?'':'none';
+}
+function _cliE1Badges(c){
+  let b='';
+  if(c.categoria_cliente==='digital')b+=' <span class="badge" style="background:#ecfeff;color:#0e7490;font-size:10.5px">💻 Portal do Empresário'+(c.plano?' · '+c.plano:'')+'</span>';
+  if(c.piloto_fechamento)b+=' <span class="badge" style="background:#fef9c3;color:#854d0e;font-size:10.5px" title="Piloto do fechamento do mês pelo portal">🧪 piloto</span>';
+  if(c.das_origem==='portal')b+=' <span class="badge" style="background:#eef2ff;color:#4338ca;font-size:10.5px">DAS pelo portal</span>';
+  return b;
+}
+function _cliFiltroCat(lista){
+  const f=(document.getElementById('f-cat-cli')||{}).value||'';
+  if(!f)return lista;
+  if(f==='piloto')return lista.filter(c=>c.piloto_fechamento);
+  return lista.filter(c=>(c.categoria_cliente||'convencional')===f);
+}
+
 </script>
 </body>
 </html>
