@@ -5818,8 +5818,9 @@ function _ctlProc(L){
     '<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">'+_procIntegraInfo()+' · '+_procUltimaImport()+'</div>';
   const lst=L.filter(r=>nk(r,_ctl.filtro));
   const cel=(r,k)=>{const p=r[k==='rodrigues'?'pr':'pg'],st=r[k==='rodrigues'?'stPR':'stPG'];return '<td><a href="#" onclick="event.preventDefault();ctlEditarProc(\''+r.c.id+'\',\''+k+'\')">'+_pill(st.k,st.lbl)+'</a>'+(p&&p.validade?'<div style="font-size:11px;color:#64748b;margin-top:2px">até '+fmtDt(p.validade)+'</div>':'')+'</td>';};
-  html+='<div class="card"><div class="card-hdr"><h2>📜 Procurações eletrônicas (e-CAC)</h2><span style="font-size:11.5px;color:#64748b">Outorgados: certificado da <b>Rodrigues</b> e do contador <b>Gabriel</b></span></div><div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Rodrigues</th><th>Gabriel</th><th>Serviços / observação</th><th>Atualizado</th></tr></thead><tbody>'+
-    (lst.map(r=>{const p=r.pr||r.pg||{};return '<tr>'+_empCell(r)+cel(r,'rodrigues')+cel(r,'gabriel')+'<td style="font-size:12px;color:#475569;max-width:260px">'+_esc([(r.pr&&r.pr.servicos)||'',(r.pr&&r.pr.observacao)||'',(r.pg&&r.pg.servicos&&r.pg.servicos!==(r.pr&&r.pr.servicos)?r.pg.servicos:'')].filter(Boolean).join(' · ')||'—')+'</td><td style="font-size:11.5px;color:#94a3b8;white-space:nowrap">'+(p.updated_at?_dtBR(p.updated_at):'—')+'</td></tr>';}).join('')||'<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro.</td></tr>')+
+  const _btnInt=r=>(_integraPronto()&&userRole==='admin')?'<button class="btn btn-sm" style="min-height:32px" title="Consultar a procuração da Rodrigues no Integra (~R$ 0,24)" onclick="ctlProcIntegraLinha(\''+r.c.id+'\',this)">⚡ Integra</button>':'';
+  html+='<div class="card"><div class="card-hdr"><h2>📜 Procurações eletrônicas (e-CAC)</h2><span style="font-size:11.5px;color:#64748b">Outorgados: certificado da <b>Rodrigues</b> e do contador <b>Gabriel</b></span></div><div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Rodrigues</th><th>Gabriel</th><th>Serviços / observação</th><th>Atualizado</th><th></th></tr></thead><tbody>'+
+    (lst.map(r=>{const p=r.pr||r.pg||{};return '<tr>'+_empCell(r)+cel(r,'rodrigues')+cel(r,'gabriel')+'<td style="font-size:12px;color:#475569;max-width:260px">'+_esc([(r.pr&&r.pr.servicos)||'',(r.pr&&r.pr.observacao)||'',(r.pg&&r.pg.servicos&&r.pg.servicos!==(r.pr&&r.pr.servicos)?r.pg.servicos:'')].filter(Boolean).join(' · ')||'—')+'</td><td style="font-size:11.5px;color:#94a3b8;white-space:nowrap">'+(p.updated_at?_dtBR(p.updated_at):'—')+'</td><td>'+_btnInt(r)+'</td></tr>';}).join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro.</td></tr>')+
   '</tbody></table></div></div>'+
   '<div style="font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:.8rem 1rem">💡 <b>Tempo real:</b> a Receita não tem consulta pública de procurações. Hoje a atualização é pelo PDF do e-CAC (botão acima, 1 vez por mês para cada certificado). A consulta automática é possível pela API <b>Integra Contador (SERPRO)</b> — serviço pago, configurável depois em Integrações.</div>';
   return html;
@@ -5830,7 +5831,7 @@ function ctlEditarProc(id,outorgado){
   _abrirCtl('📜 Procuração — '+(outorgado==='rodrigues'?'Rodrigues Assessoria':'Contador Gabriel'),_esc(r.c.nome)+' · '+docHtml(r.c.documento),
     '<div class="fr"><div class="fg"><label>Situação</label><select id="cp-st" class="si" style="width:100%">'+Object.keys(CTL_PROC_ST).map(k=>'<option value="'+k+'"'+((p.status||'ativa')===k?' selected':'')+'>'+CTL_PROC_ST[k]+'</option>').join('')+'</select></div>'+
     '<div class="fg"><label>Validade</label><input type="date" id="cp-val" value="'+(p.validade||'')+'"></div></div>'+
-    (_integraPronto()?'<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><button type="button" class="btn btn-sm btn-primary" onclick="ctlProcIntegraUm(\''+id+'\',this)">⚡ Consultar esta empresa no Integra</button><span id="cp-int" style="font-size:12px;color:#64748b">Rodrigues e Gabriel · ~R$ 0,48</span></div>':'')+
+    (_integraPronto()?'<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><button type="button" class="btn btn-sm btn-primary" onclick="ctlProcIntegraUm(\''+id+'\',this)">⚡ Consultar esta empresa no Integra</button><span id="cp-int" style="font-size:12px;color:#64748b">procuração da Rodrigues · ~R$ 0,24</span></div>':'')+
     '<div class="fg"><label>Serviços autorizados</label><input id="cp-serv" value="'+_esc(p.servicos||'')+'" placeholder="Ex.: Todos os serviços / Simples Nacional, eSocial, DCTFWeb..."></div>'+
     '<div class="fg"><label>Observação</label><input id="cp-obs" value="'+_esc(p.observacao||'')+'"></div>'+
     (p.updated_at?'<div style="font-size:11.5px;color:#94a3b8">Última atualização: '+_dtBR(p.updated_at,true)+(p.atualizado_por?' · '+_esc(p.atualizado_por):'')+'</div>':''));
@@ -10057,7 +10058,7 @@ function ctlProcIntegra(){_integraLote('procuracoes',{},'Procurações via Integ
 function _procIntegraInfo(){
   const c=_integraCfg();
   const ult=c.ult_procuracoes_em?'Última atualização: '+_dtBR(c.ult_procuracoes_em,true)+' – via Integra':'Integra: ainda não rodou';
-  return ult+' · automático toda sexta às 7h';
+  return ult+' (procurações da Rodrigues) · Gabriel: pelo PDF do e-CAC';
 }
 // ---------- SITUAÇÃO FISCAL ----------
 const SIT_ST={regular:{k:'ok',l:'✅ Regular'},pendencia_leve:{k:'atencao',l:'⚠️ Pendência leve'},com_pendencias:{k:'vencido',l:'❌ Com pendências'},erro:{k:'falta',l:'❌ Não consultado'},processando:{k:'info',l:'⏳ Gerando no SERPRO'},a_ler:{k:'info',l:'⏳ Lendo o PDF'}};
@@ -10092,16 +10093,18 @@ async function ctlSitfisUm(cliId,btn){
   if(!_integraPronto()){toastRC('Configure o Integra Contador primeiro');return;}
   if(btn){btn.disabled=true;btn.textContent='⏳ Consultando...';}
   try{
-    for(let i=0;i<8;i++){
+    for(let i=0;i<6;i++){
       const j=await _integraCall({acao:'sitfis',cliente_id:cliId,competencia:_sitComp()});
       const f=(j.feitos||[])[0]||{};
       if(f.ok===false){notificarSerpro('Situação fiscal',f.erro||'');break;}
       if(!f.processando){notificar('sucesso','Situação fiscal recebida','O PDF já está disponível. A classificação aparece em instantes.');break;}
-      const esp=f.espera||4000;
-      if(esp>20000){notificar('info','O SERPRO está gerando o relatório','Aguarde cerca de '+Math.ceil(esp/1000)+' segundos e clique em "Consultar agora" de novo.');break;}
-      if(btn)btn.textContent='⏳ Gerando no SERPRO...';
-      await new Promise(z=>setTimeout(z,Math.max(esp,3000)));
-      if(i===7)notificar('info','Ainda gerando no SERPRO','Tente de novo em 1 minuto.');
+      // O SERPRO pede para voltar depois de "tempoEspera" (ex.: 30 s). O portal espera sozinho e pergunta de novo.
+      const esp=Math.min(Math.max(f.espera||4000,3000),90000)+1500;
+      if(i===5){notificar('info','Ainda gerando no SERPRO','Clique em "Consultar agora" de novo em 1 minuto.');break;}
+      if(i===0)notificar('info','O SERPRO está gerando o relatório','O portal vai esperar e perguntar de novo sozinho. Pode continuar usando o sistema.');
+      const fim=Date.now()+esp;
+      await new Promise(z=>{const t=setInterval(()=>{const s=Math.max(0,Math.ceil((fim-Date.now())/1000));if(btn)btn.textContent='⏳ SERPRO: '+s+' s';if(Date.now()>=fim){clearInterval(t);z();}},500);});
+      if(btn)btn.textContent='⏳ Consultando...';
     }
   }catch(e){notificar('erro','Situação fiscal — não deu certo',_esc(e.message));}
   carregarControle();
@@ -10149,7 +10152,7 @@ async function ctlProcIntegraUm(cliId,btn){
     const j=await _integraCall({acao:'procuracoes',cliente_id:cliId});const f=(j.feitos||[])[0]||{};
     const fm=(n,x)=>!x?'':!x.ok?_serproHtml(x.erro||'').replace('<b>','<b>'+n+': '):x.status==='ativa'?_msgHtml('sucesso',n+': procuração ativa',x.validade?'Válida até '+fmtDt(x.validade):''):_msgHtml('aviso',n+': não possui procuração','O cliente precisa cadastrar no e-CAC.');
     out.style.display='grid';out.style.gap='.4rem';out.style.width='100%';
-    out.innerHTML=f.cliente?fm('Rodrigues',f.rodrigues)+fm('Gabriel',f.gabriel):_msgHtml('aviso','Sem resultado','A empresa precisa de CNPJ e não pode estar como "Procuração: não exige".');
+    out.innerHTML=f.cliente?fm('Rodrigues',f.rodrigues)+_msgHtml('info','Gabriel: pelo PDF do e-CAC','O Integra só consulta procurações dadas à Rodrigues.'):_msgHtml('aviso','Sem resultado','A empresa precisa de CNPJ e não pode estar como "Procuração: não exige".');
     carregarControle();
   }catch(e){out.innerHTML=_msgHtml('erro','Não deu certo',_esc(e.message));}
   btn.disabled=false;
@@ -10174,8 +10177,9 @@ function notificar(tipo,titulo,texto,detalhe){
 const SERPRO_AMIGAVEL=[
   [/AV03|tempoEspera|pediu para aguardar|aguardando o serpro/i,'info','O SERPRO está gerando o relatório','Aguarde alguns instantes e clique em "Consultar agora" de novo.'],
   [/vers[aã]o inexistente/i,'erro','Versão do serviço recusada pelo SERPRO','Ajuste técnico do portal — avise o suporte.'],
+  [/AcessoNegado-PROCURACOES/i,'aviso','Consulta não permitida','O Integra só mostra procurações dadas à própria Rodrigues. A do Gabriel continua pelo PDF do e-CAC.'],
   [/procura[cç][aã]o|n[aã]o possui autoriza|sem autoriza|outorg/i,'aviso','Sem procuração para a Rodrigues','O cliente precisa cadastrar a procuração no e-CAC.'],
-  [/certificado|token|401|403/i,'erro','Falha de acesso ao SERPRO','Confira o certificado e as chaves em ⚙ Integra Contador.']
+  [/certificado|token|\b401\b|\b403\b|HTTP 40[13]/i,'erro','Falha de acesso ao SERPRO','Confira o certificado e as chaves em ⚙ Integra Contador.']
 ];
 function _serproLer(txt){
   const partes=String(txt||'').split(/\s*\|\s*/).filter(Boolean).map(p=>{
@@ -10193,6 +10197,17 @@ function _serproLer(txt){
 }
 function _serproHtml(txt){const r=_serproLer(txt);return _msgHtml(r.tipo,r.titulo,_esc(r.texto),r.codigos?'Código SERPRO: '+r.codigos:'');}
 function notificarSerpro(contexto,txt){const r=_serproLer(txt);notificar(r.tipo,contexto+' — '+r.titulo,_esc(r.texto),r.codigos?'Código SERPRO: '+r.codigos:'');}
+
+async function ctlProcIntegraLinha(cliId,btn){
+  btn.disabled=true;const t0=btn.textContent;btn.textContent='⏳ ...';
+  try{
+    const j=await _integraCall({acao:'procuracoes',cliente_id:cliId});const f=(j.feitos||[])[0];const x=f&&f.rodrigues;
+    if(!f)notificar('aviso','Sem resultado','A empresa precisa de CNPJ e não pode estar como "Procuração: não exige".');
+    else if(!x.ok)notificarSerpro('Procuração — '+_esc(f.cliente),x.erro||'');
+    else notificar(x.status==='ativa'?'sucesso':'aviso','Procuração — '+_esc(f.cliente),x.status==='ativa'?'Rodrigues: ativa'+(x.validade?' até '+fmtDt(x.validade):''):'Rodrigues: não possui procuração. O cliente precisa cadastrar no e-CAC.');
+    carregarControle();
+  }catch(e){notificar('erro','Procuração — não deu certo',_esc(e.message));btn.disabled=false;btn.textContent=t0;}
+}
 </script>
 </body>
 </html>

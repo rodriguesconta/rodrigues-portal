@@ -214,11 +214,11 @@ async function rodarProcuracoes(b, ctx, t0) {
   }
   const feitos = [];
   for (const c of clis) {
-    if (Date.now() - t0 > ORCAMENTO_MS - 2500) break;
+    if (Date.now() - t0 > ORCAMENTO_MS - 1500) break;
+    // O SERPRO só deixa o autor do pedido (Rodrigues) consultar procurações dadas a ele mesmo:
+    // consultar o CPF do Gabriel volta AcessoNegado-PROCURACOES-40300. Gabriel segue pelo PDF do e-CAC.
     const r1 = await procuracaoDe(c, 'rodrigues', RODRIGUES, ctx.quem);
-    let r2 = null;
-    if (cpfGab.length === 11 && Date.now() - t0 < ORCAMENTO_MS - 1200) r2 = await procuracaoDe(c, 'gabriel', cpfGab, ctx.quem);
-    feitos.push({ cliente: c.nome, rodrigues: r1, gabriel: r2 });
+    feitos.push({ cliente: c.nome, rodrigues: r1 });
   }
   const faltam = Math.max(0, clis.length - feitos.length);
   if (!faltam && !b.cliente_id) await sb('/rest/v1/integra_config?id=eq.1', { method: 'PATCH', body: JSON.stringify({ ult_procuracoes_em: new Date().toISOString() }) });
