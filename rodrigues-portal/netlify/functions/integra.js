@@ -161,8 +161,11 @@ async function autorizado(event, b) {
   const u = await au.json();
   const email = String(u.email || '').toLowerCase();
   const us = await sb('/rest/v1/usuarios?select=email,role,nome&email=ilike.' + encodeURIComponent(email));
-  if (!us || !us.length) throw new Error('usuário sem acesso ao portal');
-  return { quem: us[0].nome || email, admin: us[0].role === 'admin', cron: false };
+  if (us && us.length) return { quem: us[0].nome || email, admin: us[0].role === 'admin', cron: false };
+  // Portal do Empresário: só pode verificar a procuração da PRÓPRIA empresa (onboarding)
+  const pe = await sb('/rest/v1/empresario_usuarios?select=cliente_id,nome&ativo=eq.true&user_id=eq.' + encodeURIComponent(u.id || ''));
+  if (pe && pe.length) return { quem: 'Empresário ' + (pe[0].nome || email), admin: false, cron: false, empresario: pe[0].cliente_id };
+  throw new Error('usuário sem acesso ao portal');
 }
 
 // ---------- PROCURAÇÕES (PROCURACOES / OBTERPROCURACAO41) ----------
@@ -403,6 +406,19 @@ exports.handler = async (event) => {
   let ctx;
   try { ctx = await autorizado(event, b); } catch (e) { return out(401, { erro: e.message }); }
   try {
+    if (ctx.empresario) {
+      // empresário: apenas "Já fiz, verificar" da procuração, da própria empresa, com limite diário
+      if (b.acao !== 'procuracoes') return out(403, { erro: 'Ação não permitida no Portal do Empresário.' });
+      const lim = await sb('/rest/v1/integra_chamadas?select=id&servico=eq.OBTERPROCURACAO41&cliente_id=eq.' + ctx.empresario + '&created_at=gte.' + hojeBR() + 'T03:00:00Z');
+      if (lim && lim.length >= 6) return out(429, { erro: 'Limite de verificações de hoje atingido. Tente amanhã ou fale com a equipe.' });
+      b = { acao: 'procuracoes', cliente_id: ctx.empresario };
+      const r = await rodarProcuracoes(b, ctx, t0);
+      const f = r.feitos[0];
+      if (f && f.rodrigues && f.rodrigues.ok && f.rodrigues.status === 'ativa') {
+        await sb('/rest/v1/rpc/pe_procuracao_ok', { method: 'POST', body: JSON.stringify({ p_cliente: ctx.empresario, p_validade: f.rodrigues.validade || null }) }).catch(() => {});
+      }
+      return out(200, { ok: true, ...r });
+    }
     if (b.acao === 'teste') {
       if (!ctx.admin) return out(403, { erro: 'Só o administrador.' });
       // diagnóstico passo a passo (sem expor segredo)

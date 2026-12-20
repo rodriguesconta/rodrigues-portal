@@ -44,6 +44,16 @@ exports.handler = async (event) => {
     if (!userToken) return { statusCode: 401, headers: cors, body: JSON.stringify({ erro: 'não autenticado' }) };
     const au = await fetch(SUPABASE_URL + '/auth/v1/user', { headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + userToken } });
     if (!au.ok) return { statusCode: 401, headers: cors, body: JSON.stringify({ erro: 'sessão inválida' }) };
+    // Portal do Empresário: login de empresário não usa as ferramentas da equipe
+    {
+      const _u = await au.json().catch(() => ({}));
+      const _h = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY };
+      const _pe = await fetch(SUPABASE_URL + '/rest/v1/empresario_usuarios?select=id&user_id=eq.' + encodeURIComponent(_u.id || ''), { headers: _h }).then(r => r.ok ? r.json() : []).catch(() => []);
+      if (Array.isArray(_pe) && _pe.length) {
+        const _eq = await fetch(SUPABASE_URL + '/rest/v1/usuarios?select=email&email=ilike.' + encodeURIComponent(String(_u.email || '')), { headers: _h }).then(r => r.ok ? r.json() : []).catch(() => []);
+        if (!Array.isArray(_eq) || !_eq.length) return { statusCode: 403, headers: cors, body: JSON.stringify({ erro: 'sem permissão' }) };
+      }
+    }
 
     // 2) Entrada
     const b = JSON.parse(event.body || '{}');

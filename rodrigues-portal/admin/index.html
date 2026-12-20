@@ -755,6 +755,7 @@ tr:hover td{background:#f8fafc}
         <h1>Clientes</h1>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-success btn-sm" onclick="abrirModalCliente()">+ Novo cliente</button>
+          <button class="btn btn-sm" id="btn-pe-admin" onclick="abrirPortalEmpresario()" style="background:#0f766e;color:#fff;border-color:#0f766e">🧑‍💼 Portal do Empresário</button>
           <button class="btn btn-sm" id="btn-imp" onclick="importarClientes()">Importar 65 clientes</button>
           <button class="btn btn-sm" id="btn-dup" onclick="filtrarDuplicados()" style="background:#f59e0b;color:#fff;border-color:#f59e0b">⚠️ Ver duplicados</button>
           <button class="btn btn-sm" onclick="carregarClis()" style="background:#475569;color:#fff;border-color:#475569">Mostrar todos</button>
@@ -2393,7 +2394,13 @@ tr:hover td{background:#f8fafc}
 const SURL='https://xuzcczbdbgihkurcbepw.supabase.co';
 const SKEY='sb_publishable_7xC7UlKxPMdivffyuXPN2Q_rOjh6O8o';
 // MAKE_PIX removido — gerarPix agora usa API MP direta
-const MP_TOKEN='APP_USR-7113660792455299-041014-e8a1ffa4f17b993c28802a3cfb808b26-2326004458';
+// Mercado Pago: o token NÃO fica mais no navegador. As chamadas passam pela função /.netlify/functions/mp (MP_ACCESS_TOKEN na Netlify).
+const MP_TOKEN='';
+async function _mpFetch(url,opt){opt=opt||{};const h=opt.headers||{};
+  const {data:{session}}=await db.auth.getSession();
+  return fetch('/.netlify/functions/mp',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?session.access_token:'')},
+    body:JSON.stringify({path:String(url).replace('https://api.mercadopago.com',''),method:opt.method||'GET',body:opt.body?JSON.parse(opt.body):undefined,idem:h['X-Idempotency-Key']})});
+}
 const EVOL_URL='https://whatsapp.rodriguesconta.com.br';
 const EVOL_KEY='rodrigues2026';
 const EVOL_INSTANCE='CobrancaRodrigues';
@@ -2483,6 +2490,8 @@ async function iniciar(u){
 
   // Buscar role do usuário
   const {data:usr}=await db.from('usuarios').select('role,nome,departamentos_permitidos,ativo,empresa_id,paginas_liberadas').eq('email',u.email).single();
+  // Login do Portal do Empresário não entra no /admin: vai para o portal dele
+  if(!usr){try{const {data:pe}=await db.from('empresario_usuarios').select('id').eq('user_id',u.id).limit(1);if(pe&&pe.length){location.replace('/portal/');return;}}catch(e){}}
   if(usr&&usr.ativo===false){
     await db.auth.signOut();
     document.getElementById('app').classList.add('hidden');
@@ -4442,7 +4451,7 @@ async function sincronizarMP(){
     const inicioISO=inicio.toISOString().split('.')[0]+'.000Z';
     const fimISO=new Date(hoje.getTime()+86400000).toISOString().split('.')[0]+'.000Z';
     const url=`https://api.mercadopago.com/v1/payments/search?status=approved&sort=date_created&criteria=desc&range=date_created&begin_date=${encodeURIComponent(inicioISO)}&end_date=${encodeURIComponent(fimISO)}&limit=100`;
-    const r=await fetch(url,{headers:{'Authorization':'Bearer '+MP_TOKEN,'Content-Type':'application/json'}});
+    const r=await _mpFetch(url,{headers:{'Authorization':'Bearer '+MP_TOKEN,'Content-Type':'application/json'}});
     const mpData=await r.json();
     if(!mpData.results){alerta('alerta-cob','Erro ao buscar no MP: '+(mpData.message||JSON.stringify(mpData)),'e');btn.textContent='🔄 Sincronizar MP';btn.disabled=false;return;}
 
@@ -5094,7 +5103,7 @@ async function gerarPixIrpf(id,valor,nome,telefone){
   if(!confirm('Gerar Pix IRPF '+anoSel+' para '+nome+' no valor de '+fmt(valor)+'?'))return;
   alerta('alerta-irpf','Gerando Pix, aguarde...','s');
   try{
-    const r=await fetch('https://api.mercadopago.com/v1/payments',{
+    const r=await _mpFetch('https://api.mercadopago.com/v1/payments',{
       method:'POST',
       headers:{'Authorization':'Bearer '+MP_TOKEN,'Content-Type':'application/json','X-Idempotency-Key':id+'-irpf-'+Date.now()},
       body:JSON.stringify({
@@ -5170,7 +5179,7 @@ async function sincronizarMpIrpf(){
   let pagos=0;
   for(const c of pend){
     try{
-      const r=await fetch('https://api.mercadopago.com/v1/payments/'+c.mp_payment_id,{headers:{'Authorization':'Bearer '+MP_TOKEN}});
+      const r=await _mpFetch('https://api.mercadopago.com/v1/payments/'+c.mp_payment_id,{headers:{'Authorization':'Bearer '+MP_TOKEN}});
       const d=await r.json();
       if(d.status==='approved'){
         const dataPag=d.date_approved?.split('T')[0]||new Date().toISOString().split('T')[0];
@@ -5320,7 +5329,7 @@ async function resgatarHistoricoMP(){
     const inicioISO=inicio.toISOString().split('.')[0]+'.000Z';
     const fimISO=new Date(hoje.getTime()+86400000).toISOString().split('.')[0]+'.000Z';
     const url=`https://api.mercadopago.com/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date=${encodeURIComponent(inicioISO)}&end_date=${encodeURIComponent(fimISO)}&limit=100`;
-    const r=await fetch(url,{headers:{'Authorization':'Bearer '+MP_TOKEN}});
+    const r=await _mpFetch(url,{headers:{'Authorization':'Bearer '+MP_TOKEN}});
     const mpData=await r.json();
     if(!mpData.results){alerta('alerta-hist','Erro ao buscar: '+(mpData.message||JSON.stringify(mpData)),'e');return;}
     
@@ -9583,6 +9592,7 @@ async function _ctlSalvarE1(e,v,quem){
   if(typeof _ctlSalvarE3==='function'&&await _ctlSalvarE3(e,v,quem))return true;
   if(typeof _ctlSalvarP1==='function'&&await _ctlSalvarP1(e,v,quem))return true;
   if(typeof _ctlSalvarDom==='function'&&await _ctlSalvarDom(e,v,quem))return true;
+  if(typeof _ctlSalvarCaixaUma==='function'&&await _ctlSalvarCaixaUma(e,v,quem))return true;
   if(e.tipo==='certidao'){
     const f=document.getElementById('cd-arq')&&document.getElementById('cd-arq').files[0];
     const d={situacao:v('cd-sit'),emissao:v('cd-emi'),validade:v('cd-val'),observacao:v('cd-obs')};
@@ -9762,6 +9772,9 @@ function _fechNk(r,k){
 }
 function renderFechamento(){
   const box=document.getElementById('tar-fech-container');if(!box)return;
+  // guarda o campo em uso (busca) para devolver o foco depois de redesenhar
+  const _ae=document.activeElement,_aeId=_ae&&_ae.id&&box.contains(_ae)?_ae.id:null,_aePos=_ae&&_ae.selectionStart!=null?_ae.selectionStart:null;
+  requestAnimationFrame(()=>{if(!_aeId)return;const el=document.getElementById(_aeId);if(el){el.focus({preventScroll:true});if(_aePos!=null&&el.setSelectionRange)try{el.setSelectionRange(_aePos,_aePos);}catch(e){}}});
   const comp=_fech.comp,R=_fech.rows;
   const cnt={apurar:R.filter(r=>['receita','previa'].includes(r._etapa)).length,aprov:R.filter(r=>r._etapa==='aprovacao').length,
     trans:R.filter(r=>r.transmitido_em).length,env:R.filter(r=>_fechEtapas(r).find(e=>e.k==='envio').ok).length,
@@ -9781,7 +9794,7 @@ function renderFechamento(){
   const opts=[['todos','Todos'],['receita','Conferir receita'],['previa','Prévia'],['aprovacao','Aprovação'],['transmissao','Transmitir'],['das','Anexar DAS'],['envio','Enviar'],['pagamento','Pagamento'],['atraso','Vencidos'],['concluido','Concluídos']];
   const base=_fechFiltrar();
   h+='<div class="ctl-chips">'+opts.map(o=>'<button class="'+(_fech.filtro===o[0]?'active':'')+'" onclick="_fech.filtro=\''+o[0]+'\';renderFechamento()">'+o[1]+' <b>'+base.filter(r=>_fechNk(r,o[0])).length+'</b></button>').join('')+'</div>';
-  h+='<div class="fech-fil"><input id="fech-busca" class="si" placeholder="🔎 Empresa ou CNPJ..." value="'+_esc(vals.b)+'" oninput="renderFechamento();this.focus();this.setSelectionRange(this.value.length,this.value.length)" aria-label="Buscar empresa">'+
+  h+='<div class="fech-fil"><input id="fech-busca" class="si" placeholder="🔎 Empresa ou CNPJ..." value="'+_esc(vals.b)+'" oninput="renderFechamento()" aria-label="Buscar empresa">'+
     '<select id="fech-regime" class="si" onchange="renderFechamento()" aria-label="Regime"><option value="">Regime: todos</option><option value="simples"'+(vals.rg==='simples'?' selected':'')+'>Simples Nacional</option><option value="mei"'+(vals.rg==='mei'?' selected':'')+'>MEI</option></select>'+
     '<select id="fech-origem" class="si" onchange="renderFechamento()" aria-label="DAS sai pelo"><option value="">DAS: Domínio e portal</option><option value="dominio"'+(vals.og==='dominio'?' selected':'')+'>DAS pelo Domínio</option><option value="portal"'+(vals.og==='portal'?' selected':'')+'>DAS pelo portal</option></select>'+
     '<select id="fech-cat" class="si" onchange="renderFechamento()" aria-label="Categoria"><option value="">Categoria: todas</option><option value="convencional"'+(vals.ct==='convencional'?' selected':'')+'>Convencional</option><option value="digital"'+(vals.ct==='digital'?' selected':'')+'>Portal do Empresário</option></select></div>';
@@ -9882,6 +9895,22 @@ function fechAbrir(id){
   _abrirCtl('🧮 '+(r.regime==='mei'?'DAS-MEI':'Simples Nacional')+' · '+nomeMes(comp),_esc(c.nome)+' · '+docHtml(c.documento)+(r._tar?' · tarefa: '+_esc(r._tar.status||''):''),h,'Salvar alterações');
   document.querySelector('#m-ctl .modal').style.maxWidth='760px';
   fechRecalc();
+  _fechPeInfo(r.cliente_id,comp);
+}
+// Portal do Empresário: o que o empresário mandou para o fechamento deste mês
+async function _fechPeInfo(cliId,comp){
+  try{
+    const {data:u}=await db.from('empresario_usuarios').select('id').eq('cliente_id',cliId).limit(1);if(!u||!u.length)return;
+    const d1=comp+'-01';
+    const [k,ex,de]=await Promise.all([db.from('pe_fechamentos').select('*').eq('cliente_id',cliId).eq('competencia',d1).maybeSingle(),
+      db.from('extratos_anexos').select('id').eq('cliente_id',cliId).eq('competencia',d1),db.from('despesas_anexos').select('id,valor').eq('cliente_id',cliId).eq('competencia',d1)]);
+    const f=k.data||{};const nE=(ex.data||[]).length,nD=(de.data||[]).length;
+    const it=[(f.notas_ok_em?'✅':'⏳')+' notas conferidas',(f.prolabore_ok_em?'✅ pró-labore '+(f.sem_prolabore?'(sem)':fmt(f.prolabore_valor)):'⏳ pró-labore'),(nE?'✅ '+nE+' extrato(s)':'⏳ extrato'),(nD?'✅ '+nD+' despesa(s)':f.sem_despesas?'✅ sem despesas':'⏳ despesas')];
+    const box=document.getElementById('m-ctl-corpo');if(!box||!_ctlEdit||_ctlEdit.tipo!=='fech')return;
+    const div=document.createElement('div');div.style.marginBottom='.7rem';
+    div.innerHTML=_msgHtml('info','🧑‍💼 Enviado pelo empresário (Portal do Empresário)',it.join(' · ')+' <button type="button" class="btn btn-sm" style="margin-left:.4rem" onclick="fecharModal(\'m-ctl\');abrirPortalEmpresario(\'fechamento\')">Ver arquivos</button>');
+    box.prepend(div);
+  }catch(e){}
 }
 function fechRecalc(){
   const e=_ctlEdit;if(!e||e.tipo!=='fech')return;const r=_fechRow(e.id);if(!r)return;
@@ -10060,6 +10089,8 @@ async function _ctlSalvarE3(e,v,quem){
 // ---------- Lote rodado pelo navegador (enquanto a tela estiver aberta) ----------
 async function _integraLote(acao,extra,rotulo){
   if(!_integraPronto()){toastRC('Configure o Integra Contador primeiro (⚙ Integra Contador)');return;}
+  const est=_estimativaLote(acao);
+  if(!await confirmarCusto(rotulo,est.itens,est.obs))return;
   if(window._integraRodando){toastRC('Já tem uma consulta em andamento');return;}
   window._integraRodando=true;let tot=0,erros=0,volta=0;
   try{
@@ -10110,6 +10141,7 @@ function _ctlSitfis(L){
 }
 async function ctlSitfisUm(cliId,btn){
   if(!_integraPronto()){toastRC('Configure o Integra Contador primeiro');return;}
+  if(!await confirmarCusto('Situação fiscal — '+(_ctlRow(cliId).c.nome||''),[['Pedido do relatório (consulta)',1,_preco('consulta')],['Relatório em PDF (emissão)',1,_preco('emissao')]],'Se o SERPRO pedir para aguardar, as novas tentativas não são cobradas.'))return;
   if(btn){btn.disabled=true;btn.textContent='⏳ Consultando...';}
   try{
     for(let i=0;i<6;i++){
@@ -10213,6 +10245,7 @@ async function _sitLerPendentes(){
 
 
 async function ctlProcIntegraUm(cliId,btn){
+  if(!await confirmarCusto('Procuração — '+(_ctlRow(cliId).c.nome||''),[['Consulta da procuração da Rodrigues',1,_preco('consulta')]]))return;
   const out=document.getElementById('cp-int');btn.disabled=true;out.textContent='⏳ Consultando no SERPRO...';
   try{
     const j=await _integraCall({acao:'procuracoes',cliente_id:cliId});const f=(j.feitos||[])[0]||{};
@@ -10265,6 +10298,7 @@ function _serproHtml(txt){const r=_serproLer(txt);return _msgHtml(r.tipo,r.titul
 function notificarSerpro(contexto,txt){const r=_serproLer(txt);notificar(r.tipo,contexto+' — '+r.titulo,_esc(r.texto),r.codigos?'Código SERPRO: '+r.codigos:'');}
 
 async function ctlProcIntegraLinha(cliId,btn){
+  if(!await confirmarCusto('Procuração — '+(_ctlRow(cliId).c.nome||''),[['Consulta da procuração da Rodrigues',1,_preco('consulta')]]))return;
   btn.disabled=true;const t0=btn.textContent;btn.textContent='⏳ ...';
   try{
     const j=await _integraCall({acao:'procuracoes',cliente_id:cliId});const f=(j.feitos||[])[0];const x=f&&f.rodrigues;
@@ -10320,16 +10354,21 @@ const _PA=comp=>comp.replace('-','');
 // ---------- FECHAMENTO: ações do Integra por empresa ----------
 async function _fechIntDeclaracao(r,quem){
   const nome='RECIBO PGDAS-D - '+r._c.nome+' - '+_fech.comp.slice(5)+'-'+_fech.comp.slice(0,4);
-  const j=await _servico('PGDASD.CONSULTIMADECREC14',r.cliente_id,{periodoApuracao:_PA(_fech.comp)},{pasta:'fechamento',nome_pdf:nome});
+  // receita zero (sem movimento): o recibo já vai anexado na tarefa DAS para o envio
+  const zero=(r.receita_conferida_em&&Number(r.receita_mes)===0)||Number(r.valor_previa)===0&&r.valor_previa!=null||Number(r.valor_das)===0&&r.valor_das!=null;
+  const anexar=zero&&r._tar&&r._tar.id?r._tar.id:null;
+  const j=await _servico('PGDASD.CONSULTIMADECREC14',r.cliente_id,{periodoApuracao:_PA(_fech.comp)},{pasta:'fechamento',nome_pdf:nome,anexar_tarefa_id:anexar});
   const achou=j.ok&&(j.pdfs.length||_acharV(j.dados,/numeroDeclaracao|numeroRecibo|declaracao/i)!=null);
   if(!achou)return{tipo:'aviso',titulo:'Declaração ainda não encontrada',texto:j.mensagens?_serproLer(j.mensagens).texto:'O PGDAS-D de '+nomeMes(_fech.comp)+' ainda não aparece no SERPRO.'};
   const p={integra_consultado_em:new Date().toISOString()};
   if(!r.transmitido_em){p.transmitido_em=new Date().toISOString();p.transmitido_por='Integra ('+(r.das_origem==='portal'?'portal':'Domínio')+')';}
   if(j.pdfs[0])p.recibo_path=j.pdfs[0].path;
-  p.historico=_fechHist(r,'Declaração encontrada no SERPRO'+(j.pdfs.length?' (recibo salvo)':''),quem);
+  const anexou=!!(anexar&&j.pdfs[0]&&j.pdfs[0].tarefa_path);
+  if(anexou){p.tarefa_id=anexar;if(r.valor_das==null)p.valor_das=0;}
+  p.historico=_fechHist(r,'Declaração encontrada no SERPRO'+(j.pdfs.length?' (recibo salvo)':'')+(anexou?' · sem movimento: recibo anexado na tarefa DAS':''),quem);
   if(r.das_origem==='portal'&&!r.aprovado_em){/* transmitida fora do portal: só registra */delete p.transmitido_em;delete p.transmitido_por;}
   await _fechUpdate(r,p);
-  return{tipo:'sucesso',titulo:'Declaração transmitida',texto:'PGDAS-D de '+nomeMes(_fech.comp)+' encontrado no SERPRO'+(j.pdfs.length?' — recibo guardado.':'.')};
+  return{tipo:'sucesso',titulo:'Declaração transmitida',texto:'PGDAS-D de '+nomeMes(_fech.comp)+' encontrado no SERPRO'+(anexou?' — sem movimento: recibo anexado na tarefa DAS, pronto para envio (escolha SEM MOVIMENTO).':j.pdfs.length?' — recibo guardado.':'.')};
 }
 async function _fechIntDas(r,quem){
   const mei=r.regime==='mei';
@@ -10361,6 +10400,8 @@ async function _fechIntPagamento(r,quem){
 }
 async function fechIntegra(acao,id,btn){
   const r=_fechRow(id);if(!r)return;if(!_integraPronto()){notificar('aviso','Integra Contador não configurado','Configure em Controle › ⚙ Integra Contador.');return;}
+  const desc={declaracao:['Consulta da declaração (PGDAS-D)','consulta'],das:[(r.regime==='mei'?'Emissão do DAS-MEI':'Emissão do DAS'),'emissao'],pagamento:['Consulta de pagamentos','consulta']}[acao];
+  if(!await confirmarCusto(desc[0]+' — '+r._c.nome,[[desc[0],1,_preco(desc[1])]]))return;
   const quem=userNome||userEmail||'';const t0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='⏳ Consultando...';}
   try{
     const res=acao==='declaracao'?await _fechIntDeclaracao(r,quem):acao==='das'?await _fechIntDas(r,quem):await _fechIntPagamento(r,quem);
@@ -10379,7 +10420,8 @@ async function fechIntegraTodos(){
     return{r,passos};}).filter(x=>x.passos.length);
   const n=plano.reduce((s,x)=>s+x.passos.length,0);
   if(!n){notificar('sucesso','Nada para buscar','Todas as empresas deste fechamento já estão em dia.');return;}
-  if(!confirm('Buscar no Integra: '+plano.length+' empresa(s), '+n+' consulta(s)/emissão(ões).\nCusto estimado: até '+fmt(n*0.32)+'.\n\nContinuar?'))return;
+  const cnt=t=>plano.reduce((s,x)=>s+x.passos.filter(p=>p===t).length,0);
+  if(!await confirmarCusto('Buscar no Integra — '+plano.length+' empresa(s)',[['Consulta da declaração',cnt('declaracao'),_preco('consulta')],['Emissão do DAS / DAS-MEI',cnt('das'),_preco('emissao')],['Consulta de pagamento',cnt('pagamento'),_preco('consulta')]],'Valor máximo: empresa sem declaração transmitida não gera DAS.'))return;
   if(window._integraRodando){notificar('info','Já tem uma busca em andamento','Aguarde terminar.');return;}
   window._integraRodando=true;const quem=userNome||userEmail||'';let ok=0,av=0,er=0,i=0;
   try{
@@ -10407,8 +10449,8 @@ function _ctlCaixa(L){
   const base=M.filter(m=>ids.has(m.cliente_id));const n=k=>base.filter(m=>nk(m,k)).length;
   let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem">'+
     _ctlChips([['todos','Todas',n('todos')],['urg','Urgentes',n('urg')],['nvista','Não vistas pela equipe',n('nvista')],['naolida','Não lidas no e-CAC',n('naolida')]])+
-    (userRole==='admin'?'<button class="btn btn-sm btn-primary" style="margin-bottom:1rem" onclick="ctlCaixaLer()">⚡ Ler caixa postal (com procuração)</button>':'')+'</div>'+
-    '<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">Automático toda segunda às 7h30, para quem tem procuração Rodrigues ativa · intimação, termo de exclusão, malha e cobrança viram tarefa urgente para o Ezequiel.</div>';
+    (userRole==='admin'?'<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem"><button class="btn btn-sm btn-primary" onclick="ctlCaixaUma()">⚡ Ler uma empresa</button><button class="btn btn-sm" onclick="ctlCaixaLer()">Ler todas (com procuração)</button></div>':'')+'</div>'+
+    '<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">'+(_ctl.caixaCron===false?'Rotina automática pausada':'Automático toda segunda às 7h30')+', para quem tem procuração Rodrigues ativa · intimação, termo de exclusão, malha e cobrança viram tarefa urgente para o Ezequiel.</div>';
   const lst=base.filter(m=>nk(m,_ctl.filtro)).sort((a,b)=>(b.urgente-a.urgente)||String(b.data_envio||b.created_at).localeCompare(String(a.data_envio||a.created_at)));
   h+='<div class="card"><div class="card-hdr"><h2>📬 Caixa postal do e-CAC <span style="font-size:12px;color:#94a3b8;font-weight:400">('+lst.length+')</span></h2></div><div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Assunto</th><th>Data</th><th>Situação</th><th></th></tr></thead><tbody>'+
     (lst.map(m=>{const c=cli[m.cliente_id]||{nome:'—',documento:''};return '<tr><td class="cdt-emp"><div style="font-weight:600;color:#1e293b">'+_esc(c.nome)+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(c.documento)+'</div></td>'+
@@ -10431,7 +10473,8 @@ function ctlCaixaVer(id){
   _ctlEdit.id=id;if(m.vista_em)document.getElementById('m-ctl-salvar').style.display='none';
 }
 async function ctlCaixaConteudo(id,btn){
-  const m=(_ctl.caixa||[]).find(x=>x.id===id);if(!m)return;btn.disabled=true;btn.textContent='⏳ Abrindo...';
+  const m=(_ctl.caixa||[]).find(x=>x.id===id);if(!m)return;
+  if(!await confirmarCusto('Conteúdo da mensagem do e-CAC',[['Detalhe da mensagem',1,_preco('consulta')]]))return;btn.disabled=true;btn.textContent='⏳ Abrindo...';
   try{
     const def=(((_ctl.integraParams||{}).servicos||{})['CAIXAPOSTAL.MSGDETALHAMENTO62'])||{};
     const dados={};dados[def.campo_id||'isn']=m.id_mensagem;
@@ -10480,6 +10523,270 @@ async function fisDanfse(xmlPath,nome){
   if(error||!data){notificar('erro','Não abriu o XML',_esc((error&&error.message)||''));return;}
   window.open('/danfse/?xml='+encodeURIComponent(data.signedUrl)+'&nome='+encodeURIComponent(nome||'NFS-e'),'_blank','noopener');
 }
+
+
+// ============================================================
+// CONFIRMAÇÃO COM PREVISÃO DE CUSTO (todo botão que chama o SERPRO)
+// ============================================================
+function _preco(tipo){const p=((_ctl.integra&&_ctl.integra.precos)||[]).find(x=>x.tipo===tipo);return p?Number(p.valor)||0:({consulta:0.24,emissao:0.32,declaracao:0.40}[tipo]||0);}
+// itens: [[descrição, quantidade, preço unitário], ...]
+function confirmarCusto(titulo,itens,obs){
+  return new Promise(ok=>{
+    let ov=document.getElementById('m-custo');
+    if(!ov){ov=document.createElement('div');ov.id='m-custo';ov.className='overlay';document.body.appendChild(ov);}
+    const L=(itens||[]).filter(i=>i[1]>0);const tot=L.reduce((s,i)=>s+i[1]*i[2],0);
+    ov.innerHTML='<div class="modal" style="max-width:480px" role="dialog" aria-modal="true" aria-labelledby="mc-tit"><h2 id="mc-tit" style="margin-bottom:.2rem">⚡ Confirmar consulta no SERPRO</h2>'+
+      '<div style="font-size:12.5px;color:#64748b;margin-bottom:.8rem">'+_esc(titulo)+'</div>'+
+      '<table style="width:100%;font-size:13px;border-collapse:collapse">'+L.map(i=>'<tr><td style="padding:.35rem 0;border-bottom:1px solid #f1f5f9">'+_esc(i[0])+'</td><td style="text-align:right;color:#64748b;white-space:nowrap;padding:.35rem .4rem;border-bottom:1px solid #f1f5f9">'+i[1]+' × '+fmt(i[2])+'</td><td style="text-align:right;font-weight:600;white-space:nowrap;border-bottom:1px solid #f1f5f9">'+fmt(i[1]*i[2])+'</td></tr>').join('')+
+      '<tr><td style="padding:.5rem 0;font-weight:700">Previsão de custo</td><td></td><td style="text-align:right;font-weight:800;font-size:16px;color:#0f172a">'+fmt(tot)+'</td></tr></table>'+
+      '<div style="font-size:11.5px;color:#64748b;margin-top:.3rem">Cobrado pelo SERPRO no contrato da Rodrigues. Consulta que dá erro não é cobrada.'+(obs?' '+_esc(obs):'')+'</div>'+
+      '<div class="ma"><button class="btn btn-sm" id="mc-nao">Cancelar</button><button class="btn btn-primary btn-sm" id="mc-sim">Confirmar e consultar</button></div></div>';
+    ov.classList.remove('hidden');
+    const fim=v=>{ov.classList.add('hidden');ok(v);};
+    document.getElementById('mc-nao').onclick=()=>fim(false);document.getElementById('mc-sim').onclick=()=>fim(true);
+    document.getElementById('mc-sim').focus();
+  });
+}
+// quantas empresas um lote vai consultar (aproximado, igual à regra da função)
+function _estimativaLote(acao){
+  const R=_ctl.rows||[];const hoje=new Date().toISOString().slice(0,10);
+  const procOk=r=>r.pr&&r.pr.status==='ativa'&&(!r.pr.validade||r.pr.validade>=hoje);
+  const cnpj=r=>soDigitos(r.c.documento).length===14;
+  if(acao==='procuracoes'){const n=R.filter(r=>cnpj(r)&&r.c.exige_procuracao!==false&&!(r.pr&&r.pr.verificado_em&&(Date.now()-new Date(r.pr.verificado_em))<20*36e5)).length;return{itens:[['Procuração da Rodrigues (1 por empresa)',n,_preco('consulta')]],obs:'Empresas já verificadas nas últimas 20 h ficam de fora.'};}
+  if(acao==='sitfis'){const S=_ctl.sitMap||{};const n=R.filter(r=>cnpj(r)&&procOk(r)&&(!S[r.c.id]||S[r.c.id].status==='processando')).length;return{itens:[['Pedido do relatório',n,_preco('consulta')],['Relatório em PDF',n,_preco('emissao')]],obs:'Só empresas com procuração Rodrigues ativa e ainda sem relatório no mês.'};}
+  if(acao==='caixapostal'){const n=R.filter(r=>cnpj(r)&&procOk(r)).length;return{itens:[['Leitura da caixa postal (1 por empresa)',n,_preco('consulta')]],obs:'Só empresas com procuração Rodrigues ativa.'};}
+  return{itens:[],obs:''};
+}
+// Caixa postal de uma empresa só
+function ctlCaixaUma(){
+  const hoje=new Date().toISOString().slice(0,10);
+  const L=(_ctl.rows||[]).filter(r=>soDigitos(r.c.documento).length===14&&r.pr&&r.pr.status==='ativa'&&(!r.pr.validade||r.pr.validade>=hoje)).sort((a,b)=>a.c.nome.localeCompare(b.c.nome));
+  _ctlEdit={tipo:'caixauma'};
+  _abrirCtl('📬 Ler a caixa postal de uma empresa','Só aparecem empresas com procuração Rodrigues ativa.',
+    '<div class="fg"><label for="cxu-cli">Empresa</label><select id="cxu-cli" class="si" style="width:100%">'+L.map(r=>'<option value="'+r.c.id+'">'+_esc(r.c.nome)+'</option>').join('')+'</select></div>'+
+    '<div style="font-size:12px;color:#64748b">Previsão: '+fmt(_preco('consulta'))+' por leitura.</div>','⚡ Ler esta empresa');
+}
+async function _ctlSalvarCaixaUma(e,v){
+  if(e.tipo!=='caixauma')return false;
+  const id=v('cxu-cli');if(!id)throw new Error('Escolha a empresa.');
+  if(!await confirmarCusto('Caixa postal — '+(_ctlRow(id).c.nome||''),[['Leitura da caixa postal',1,_preco('consulta')]]))return true;
+  document.getElementById('m-ctl-salvar').textContent='⏳ Lendo...';
+  const j=await _integraCall({acao:'caixapostal',cliente_id:id});const f=(j.feitos||[])[0]||{};
+  fecharModal('m-ctl');
+  if(f.ok===false)notificarSerpro('Caixa postal',f.erro||'');
+  else notificar(f.urgentes?'aviso':'sucesso','Caixa postal lida',(f.total||0)+' mensagem(ns) · '+(f.novas||0)+' nova(s)'+(f.urgentes?' · '+f.urgentes+' urgente(s) viraram tarefa':''));
+  carregarControle();return true;
+}
+// ============================================================
+// PACOTE 2 — Portal do Empresário: painel da equipe (só admin)
+// Clientes › 🧑‍💼 Portal do Empresário
+// ============================================================
+const _pe={aba:'empresas',d:null};
+function _peOv(){
+  let ov=document.getElementById('m-pe');
+  if(!ov){ov=document.createElement('div');ov.id='m-pe';ov.className='overlay hidden';
+    ov.innerHTML='<div class="modal" style="max-width:1100px;width:100%" role="dialog" aria-modal="true" aria-labelledby="pe-tit">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap"><div><h2 id="pe-tit" style="margin-bottom:.15rem">🧑‍💼 Portal do Empresário</h2>'+
+      '<div style="font-size:12.5px;color:#64748b">rodriguesconta.com.br/portal · acessos, onboarding, chamados, pedidos e fechamento do dia 10</div></div>'+
+      '<button type="button" class="btn btn-sm" onclick="fecharModal(\'m-pe\')">Fechar</button></div>'+
+      '<div id="pe-abas" style="display:flex;gap:.4rem;flex-wrap:wrap;margin:1rem 0 .8rem"></div><div id="pe-corpo"></div></div>';
+    document.body.appendChild(ov);}
+  return ov;
+}
+function _peDlg(tit,html,botoes){
+  let ov=document.getElementById('m-pe2');
+  if(!ov){ov=document.createElement('div');ov.id='m-pe2';ov.className='overlay hidden';ov.style.zIndex='260';document.body.appendChild(ov);}
+  ov.innerHTML='<div class="modal" style="max-width:620px" role="dialog" aria-modal="true" aria-labelledby="pe2-tit"><h2 id="pe2-tit" style="margin-bottom:.6rem">'+tit+'</h2><div id="pe2-corpo">'+html+'</div>'+
+    '<p class="err hidden" id="pe2-err"></p><div class="ma" id="pe2-acoes"><button type="button" class="btn btn-sm" onclick="fecharModal(\'m-pe2\')">Fechar</button>'+(botoes||'')+'</div></div>';
+  ov.classList.remove('hidden');
+}
+function _pe2Err(t){const e=document.getElementById('pe2-err');if(e){e.textContent=t;e.classList.remove('hidden');}}
+async function abrirPortalEmpresario(aba){
+  if(userRole!=='admin'){notificar('aviso','Só o administrador','O painel do Portal do Empresário é do administrador.');return;}
+  _pe.aba=aba||_pe.aba||'empresas';_peOv().classList.remove('hidden');
+  document.getElementById('pe-corpo').innerHTML=_msgHtml('info','Carregando…','');
+  await _peCarregar();_peRender();
+}
+async function _peCarregar(){
+  const comp=_fisMesAnt(mesAtual(),1);
+  const [u,a,o,ch,pd,ex,de,fc,av,cl]=await Promise.all([
+    db.from('empresario_usuarios').select('*').order('created_at',{ascending:false}),
+    db.from('assinaturas').select('*').order('created_at',{ascending:false}),
+    db.from('onboarding_etapas').select('cliente_id,etapa,status,concluido_em,dados,updated_at'),
+    db.from('pe_chamados').select('*').order('ultima_msg_em',{ascending:false}).limit(200),
+    db.from('pedidos_avulsos').select('*').order('created_at',{ascending:false}).limit(200),
+    db.from('extratos_anexos').select('*').eq('competencia',comp+'-01'),
+    db.from('despesas_anexos').select('*').eq('competencia',comp+'-01'),
+    db.from('pe_fechamentos').select('*').eq('competencia',comp+'-01'),
+    db.from('pe_avisos').select('*').eq('status','pendente').order('created_at'),
+    db.from('clientes').select('id,nome,documento,telefone,email,status,categoria_cliente,onboarding_status,responsavel_contato').order('nome')
+  ]);
+  const err=[u,a,o,ch,pd,ex,de,fc,av,cl].find(r=>r.error);
+  if(err){document.getElementById('pe-corpo').innerHTML=_msgHtml('erro','Não carregou',_esc(err.error.message)+' — o SQL do Pacote 2 já foi rodado?');throw err.error;}
+  const cmap={};(cl.data||[]).forEach(c=>cmap[c.id]=c);
+  _pe.d={comp,usr:u.data||[],ass:a.data||[],onb:o.data||[],ch:ch.data||[],ped:pd.data||[],ext:ex.data||[],desp:de.data||[],fech:fc.data||[],av:av.data||[],cli:cl.data||[],cmap};
+}
+const _PE_ETAPAS=[['cadastro','Cadastro'],['empresa','Empresa'],['atividades','Atividades'],['procuracao','Procuração'],['treinamentos','Treinamentos'],['ativacao','Ativação']];
+function _peEmpresas(){
+  const d=_pe.d,ids=new Set();d.usr.forEach(x=>ids.add(x.cliente_id));d.ass.forEach(x=>ids.add(x.cliente_id));
+  return [...ids].map(id=>{const c=d.cmap[id]||{id,nome:'(cliente removido)'};
+    const ass=d.ass.filter(x=>x.cliente_id===id);const a=ass.find(x=>x.status!=='cancelada')||ass[0]||null;
+    const on={};d.onb.filter(x=>x.cliente_id===id).forEach(x=>on[x.etapa]=x);
+    const feitas=_PE_ETAPAS.filter(e=>on[e[0]]&&['concluida','dispensada'].includes(on[e[0]].status)).length;
+    const ult=Object.values(on).reduce((m,x)=>x.updated_at>m?x.updated_at:m,'');
+    const travado=feitas<_PE_ETAPAS.length&&ult&&(Date.now()-new Date(ult))>3*864e5;
+    return{c,a,on,feitas,travado,usr:d.usr.filter(x=>x.cliente_id===id)};
+  }).sort((x,y)=>(y.travado-x.travado)||String(x.c.nome).localeCompare(String(y.c.nome)));
+}
+function _peStAss(a){
+  if(!a)return '<span class="ctl-pill sem">piloto (sem assinatura)</span>';
+  const m={ativa:['ok','ativa'],aguardando_pagamento:['atencao','aguardando pagamento'],inadimplente:['vencendo','inadimplente'],bloqueada:['vencido','bloqueada'],cancelada:['sem','cancelada']}[a.status]||['sem',a.status];
+  return '<span class="ctl-pill '+m[0]+'">'+m[1]+'</span><div style="font-size:11px;color:#64748b;margin-top:2px">'+(a.plano==='anual'?'Anual':'Semestral')+' · '+(a.forma_pagamento==='cartao'?'cartão':'Pix/boleto')+(a.fim?' · até '+fmtDt(a.fim):'')+'</div>';
+}
+function _peRender(){
+  const d=_pe.d;if(!d)return;
+  const chAb=d.ch.filter(x=>x.status==='aberto').length,pdAb=d.ped.filter(x=>['pago','em_andamento'].includes(x.status)).length;
+  const abas=[['empresas','🏢 Empresas'],['chamados','💬 Chamados'+(chAb?' ('+chAb+')':'')],['pedidos','🛒 Pedidos'+(pdAb?' ('+pdAb+')':'')],['fechamento','🗓 Fechamento '+nomeMesS(d.comp)],['regua','🔔 Régua'+(d.av.length?' ('+d.av.length+')':'')]];
+  document.getElementById('pe-abas').innerHTML=abas.map(a=>'<button type="button" class="tar-tab'+(_pe.aba===a[0]?' active':'')+'" onclick="_pe.aba=\''+a[0]+'\';_peRender()">'+a[1]+'</button>').join('');
+  const box=document.getElementById('pe-corpo');
+  if(_pe.aba==='empresas'){
+    const L=_peEmpresas();
+    box.innerHTML='<div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem"><div style="font-size:12.5px;color:#64748b">'+L.length+' empresa(s) no portal · '+L.filter(x=>x.travado).length+' travada(s) há mais de 3 dias</div>'+
+      '<button type="button" class="btn btn-primary btn-sm" onclick="peConvidar()">➕ Dar acesso a um cliente atual (piloto)</button></div>'+
+      (L.length?'<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Acesso</th><th>Assinatura</th><th>Onboarding</th><th></th></tr></thead><tbody>'+
+      L.map(r=>'<tr><td data-l="Empresa"><b>'+_esc(r.c.nome)+'</b><div style="font-size:11px;color:#64748b">'+docHtml(r.c.documento||'')+'</div></td>'+
+        '<td data-l="Acesso">'+(r.usr.length?r.usr.map(u=>'<div style="font-size:12px">'+_esc(u.email||'')+(u.ativo?'':' <span class="ctl-pill sem">desativado</span>')+'</div><div style="font-size:11px;color:#64748b">'+(u.ultimo_acesso?'entrou '+_dtBR(u.ultimo_acesso,true):'nunca entrou')+'</div>').join(''):'—')+'</td>'+
+        '<td data-l="Assinatura">'+_peStAss(r.a)+'</td>'+
+        '<td data-l="Onboarding"><div style="display:flex;gap:2px">'+_PE_ETAPAS.map(e=>{const x=r.on[e[0]];const ok=x&&['concluida','dispensada'].includes(x.status);return '<span title="'+e[1]+'" style="width:18px;height:8px;border-radius:4px;background:'+(ok?'#16a34a':x?'#f59e0b':'#e2e8f0')+'"></span>';}).join('')+'</div>'+
+          '<div style="font-size:11px;color:'+(r.travado?'#b91c1c':'#64748b')+';margin-top:3px">'+r.feitas+'/'+_PE_ETAPAS.length+(r.travado?' · ⚠️ parado há +3 dias':'')+'</div></td>'+
+        '<td><button type="button" class="btn btn-sm" onclick="peVer(\''+r.c.id+'\')">+ Ver</button></td></tr>').join('')+'</tbody></table></div>'
+      :_msgHtml('info','Nenhuma empresa no portal ainda','Use “Dar acesso a um cliente atual” para o piloto. As vendas novas aparecem aqui sozinhas.'));
+  }else if(_pe.aba==='chamados'){
+    box.innerHTML=d.ch.length?'<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Assunto</th><th>Status</th><th>Última mensagem</th><th></th></tr></thead><tbody>'+
+      d.ch.map(x=>'<tr><td data-l="Empresa">'+_esc((d.cmap[x.cliente_id]||{}).nome||'')+'</td><td data-l="Assunto"><b>'+_esc(x.assunto)+'</b><div style="font-size:11px;color:#64748b">'+_esc(x.categoria)+(x.prazo?' · prazo '+fmtDt(x.prazo):'')+'</div></td>'+
+        '<td data-l="Status">'+_pill(x.status==='aberto'?'vencendo':x.status==='respondido'?'ok':'sem',x.status==='aberto'?'aguardando equipe':x.status)+'</td><td data-l="Última">'+_dtBR(x.ultima_msg_em,true)+'</td>'+
+        '<td><button type="button" class="btn btn-sm" onclick="peChamado(\''+x.id+'\')">Abrir</button></td></tr>').join('')+'</tbody></table></div>':_msgHtml('sucesso','Nenhum chamado','');
+  }else if(_pe.aba==='pedidos'){
+    const st={aguardando_pagamento:['atencao','aguardando pagamento'],pago:['vencendo','pago — fazer'],em_andamento:['info','em andamento'],concluido:['ok','concluído'],cancelado:['sem','cancelado']};
+    box.innerHTML=d.ped.length?'<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Serviço</th><th>Valor</th><th>Status</th><th>Pedido em</th><th></th></tr></thead><tbody>'+
+      d.ped.map(x=>{const s=st[x.status]||['sem',x.status];return '<tr><td data-l="Empresa">'+_esc((d.cmap[x.cliente_id]||{}).nome||'')+'</td><td data-l="Serviço"><b>'+_esc(x.servico_nome||x.servico_codigo)+'</b></td><td data-l="Valor">'+fmt(x.valor)+'</td>'+
+        '<td data-l="Status"><span class="ctl-pill '+s[0]+'">'+s[1]+'</span></td><td data-l="Pedido em">'+_dtBR(x.created_at,true)+'</td><td><button type="button" class="btn btn-sm" onclick="pePedido(\''+x.id+'\')">Abrir</button></td></tr>';}).join('')+'</tbody></table></div>':_msgHtml('sucesso','Nenhum pedido','');
+  }else if(_pe.aba==='fechamento'){
+    const L=_peEmpresas().filter(r=>r.usr.length);
+    box.innerHTML='<div style="font-size:12.5px;color:#64748b;margin-bottom:.6rem">O que cada empresário mandou para o fechamento de <b>'+nomeMes(d.comp)+'</b> (prazo dia '+10+').</div>'+
+      (L.length?'<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Notas</th><th>Pró-labore</th><th>Extrato</th><th>Despesas</th></tr></thead><tbody>'+
+      L.map(r=>{const k=d.fech.find(x=>x.cliente_id===r.c.id)||{};const ex=d.ext.filter(x=>x.cliente_id===r.c.id),de=d.desp.filter(x=>x.cliente_id===r.c.id);
+        const sim=t=>'<span style="color:#166534;font-weight:600">✅ '+t+'</span>',nao='<span style="color:#92400e">⏳ pendente</span>';
+        return '<tr><td data-l="Empresa"><b>'+_esc(r.c.nome)+'</b></td><td data-l="Notas">'+(k.notas_ok_em?sim('conferidas'):nao)+'</td>'+
+          '<td data-l="Pró-labore">'+(k.prolabore_ok_em?sim(k.sem_prolabore?'sem pró-labore':fmt(k.prolabore_valor)):nao)+'</td>'+
+          '<td data-l="Extrato">'+(ex.length?'<button type="button" class="btn btn-sm" onclick="peArquivos(\'ext\',\''+r.c.id+'\')">📎 '+ex.length+' arquivo(s)</button>':nao)+'</td>'+
+          '<td data-l="Despesas">'+(de.length?'<button type="button" class="btn btn-sm" onclick="peArquivos(\'desp\',\''+r.c.id+'\')">📎 '+de.length+' · '+fmt(de.reduce((s,x)=>s+(Number(x.valor)||0),0))+'</button>':k.despesas_ok_em&&k.sem_despesas?sim('sem despesas'):nao)+'</td></tr>';}).join('')+'</tbody></table></div>'
+      :_msgHtml('info','Nenhum empresário com acesso ainda',''));
+  }else if(_pe.aba==='regua'){
+    box.innerHTML=_msgHtml('info','Avisos de inadimplência aguardando envio','Os textos ficam em config_portal_empresario (regua_aviso_15, regua_aviso_25, regua_bloqueio). Confira e envie pelo WhatsApp. O bloqueio aos 30 dias e o desbloqueio no pagamento são automáticos.')+
+      (d.av.length?'<div class="tbl-wrap" style="margin-top:.6rem"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Aviso</th><th>Texto</th><th></th></tr></thead><tbody>'+
+      d.av.map(x=>{const c=d.cmap[x.cliente_id]||{};const tel=soDigitos(c.telefone||'');const t55=tel?(tel.startsWith('55')?tel:'55'+tel):'';
+        return '<tr><td data-l="Empresa">'+_esc(c.nome||'')+'</td><td data-l="Aviso"><span class="ctl-pill '+(x.tipo==='bloqueio'?'vencido':'vencendo')+'">'+_esc(x.tipo)+'</span></td><td data-l="Texto" style="font-size:12px;max-width:420px">'+_esc(x.texto||'')+'</td>'+
+        '<td style="white-space:nowrap">'+(t55?'<a class="btn btn-sm" target="_blank" rel="noopener" href="https://wa.me/'+t55+'?text='+encodeURIComponent(x.texto||'')+'" onclick="peAviso(\''+x.id+'\',\'enviado\')">📲 Enviar</a> ':'')+
+        '<button type="button" class="btn btn-sm" onclick="peAviso(\''+x.id+'\',\'ignorado\')">Ignorar</button></td></tr>';}).join('')+'</tbody></table></div>':'<div style="margin-top:.6rem">'+_msgHtml('sucesso','Nenhum aviso pendente','')+'</div>');
+  }
+}
+async function peAviso(id,st){const {error}=await db.from('pe_avisos').update({status:st,enviado_em:st==='enviado'?new Date().toISOString():null}).eq('id',id);
+  if(error){notificar('erro','Não salvou',error.message);return;}_pe.d.av=_pe.d.av.filter(x=>x.id!==id);_peRender();}
+function peConvidar(){
+  const L=(_pe.d.cli||[]).filter(c=>c.status==='ativo');
+  _peDlg('➕ Dar acesso ao Portal do Empresário',
+    _msgHtml('info','Para o piloto com clientes atuais','O portal cria o login e devolve um link para o empresário definir a senha. Mande o link pelo WhatsApp. A cobrança continua a de hoje.')+
+    '<div class="fg" style="margin-top:.7rem"><label for="pe-cv-cli">Empresa</label><input id="pe-cv-cli" class="si" list="pe-cv-lista" placeholder="Digite para buscar" style="width:100%" autocomplete="off" oninput="peCvSel()">'+
+    '<datalist id="pe-cv-lista">'+L.map(c=>'<option value="'+_esc(c.nome)+'"></option>').join('')+'</datalist></div>'+
+    '<div class="fr"><div class="fg"><label for="pe-cv-nome">Nome do empresário</label><input id="pe-cv-nome" class="si" style="width:100%"></div>'+
+    '<div class="fg"><label for="pe-cv-email">E-mail de login</label><input id="pe-cv-email" type="email" class="si" style="width:100%"></div></div><div id="pe-cv-res"></div>',
+    '<button type="button" class="btn btn-primary btn-sm" id="pe-cv-btn" onclick="peConvidarSalvar()">Criar acesso</button>');
+}
+function peCvSel(){const v=document.getElementById('pe-cv-cli').value;const c=(_pe.d.cli||[]).find(x=>x.nome===v);if(!c)return;
+  const n=document.getElementById('pe-cv-nome'),e=document.getElementById('pe-cv-email');if(!n.value)n.value=c.responsavel_contato||'';if(!e.value)e.value=(c.email||'').split(/[;, ]/)[0]||'';}
+async function _peFn(body){
+  const {data:{session}}=await db.auth.getSession();
+  const r=await fetch('/.netlify/functions/pe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?session.access_token:'')},body:JSON.stringify(body)});
+  let j={};try{j=await r.json();}catch(e){j={erro:'HTTP '+r.status};}
+  if(!r.ok||j.erro)throw new Error(j.erro||('HTTP '+r.status));return j;
+}
+async function peConvidarSalvar(){
+  const v=document.getElementById('pe-cv-cli').value;const c=(_pe.d.cli||[]).find(x=>x.nome===v);
+  const email=document.getElementById('pe-cv-email').value.trim(),nome=document.getElementById('pe-cv-nome').value.trim();
+  if(!c){_pe2Err('Escolha a empresa na lista.');return;}if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){_pe2Err('E-mail inválido.');return;}
+  const b=document.getElementById('pe-cv-btn');b.disabled=true;b.textContent='⏳ Criando…';
+  try{
+    const j=await _peFn({acao:'convidar',cliente_id:c.id,email,nome});
+    const tel=soDigitos(c.telefone||'');const t55=tel?(tel.startsWith('55')?tel:'55'+tel):'';
+    const msg='Olá'+(nome?', '+nome.split(' ')[0]:'')+'! Seu acesso ao Portal do Empresário da Rodrigues está pronto. Defina sua senha neste link (vale por pouco tempo): '+j.link+' — depois é só entrar em rodriguesconta.com.br/portal com o e-mail '+email+'.';
+    document.getElementById('pe-cv-res').innerHTML=_msgHtml('sucesso','Acesso criado','Mande o link para o empresário. Ele vale por tempo limitado (padrão do Supabase: 1 hora); se vencer, crie de novo aqui que sai um link novo.')+
+      '<textarea class="si" style="width:100%;min-height:90px;margin-top:.5rem;font-size:12px" readonly id="pe-cv-msg">'+_esc(msg)+'</textarea>'+
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem"><button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText(document.getElementById(\'pe-cv-msg\').value).then(()=>toastRC(\'Copiado\'))">📋 Copiar</button>'+
+      (t55?'<a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="https://wa.me/'+t55+'?text='+encodeURIComponent(msg)+'">📲 WhatsApp</a>':'')+'</div>';
+    b.style.display='none';await _peCarregar();_peRender();
+  }catch(e){_pe2Err(e.message);b.disabled=false;b.textContent='Criar acesso';}
+}
+function peVer(cliId){
+  const r=_peEmpresas().find(x=>x.c.id===cliId);if(!r)return;
+  const lin=(k,v)=>v==null||v===''?'':'<div style="display:flex;gap:.5rem;font-size:12.5px;padding:.2rem 0;border-bottom:1px solid #f1f5f9"><span style="color:#64748b;min-width:150px">'+_esc(k)+'</span><span>'+v+'</span></div>';
+  const dd=o=>Object.entries(o||{}).filter(([k,v])=>v!==null&&v!==''&&typeof v!=='object').map(([k,v])=>lin(k.replace(/_/g,' '),_esc(String(v)))).join('');
+  let h='<div style="margin-bottom:.6rem">'+_peStAss(r.a)+'</div>';
+  h+=_PE_ETAPAS.map(e=>{const x=r.on[e[0]];const ok=x&&['concluida','dispensada'].includes(x.status);
+    return '<div style="margin-bottom:.5rem">'+_msgHtml(ok?'sucesso':x?'aviso':'info',e[1]+(ok?' — concluída'+(x.concluido_em?' em '+_dtBR(x.concluido_em,true):''):x?' — em andamento':' — pendente'),x?dd(x.dados):'')+'</div>';}).join('');
+  h+=r.usr.map(u=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:12.5px;margin-top:.4rem"><span>🔑 '+_esc(u.email||'')+' · '+(u.ativo?'ativo':'desativado')+'</span>'+
+    '<button type="button" class="btn btn-sm" onclick="peAtivo(\''+u.id+'\','+(!u.ativo)+')">'+(u.ativo?'Desativar acesso':'Reativar acesso')+'</button></div>').join('');
+  _peDlg('🏢 '+_esc(r.c.nome),h);
+}
+async function peAtivo(id,ativo){
+  if(!ativo&&!confirm('Desativar o acesso deste empresário ao portal? Ele não consegue mais entrar até você reativar.'))return;
+  const {error}=await db.from('empresario_usuarios').update({ativo}).eq('id',id);
+  if(error){notificar('erro','Não salvou',error.message);return;}
+  notificar('sucesso',ativo?'Acesso reativado':'Acesso desativado','');fecharModal('m-pe2');await _peCarregar();_peRender();
+}
+async function peChamado(id){
+  const x=_pe.d.ch.find(c=>c.id===id);if(!x)return;
+  const {data:ms}=await db.from('pe_chamado_msgs').select('*').eq('chamado_id',id).order('created_at');
+  const h='<div style="font-size:12.5px;color:#64748b;margin-bottom:.5rem">'+_esc((_pe.d.cmap[x.cliente_id]||{}).nome||'')+' · '+_esc(x.categoria)+'</div>'+
+    '<div style="display:flex;flex-direction:column;gap:.45rem;max-height:46vh;overflow:auto;padding:.2rem">'+(ms||[]).map(m=>'<div style="align-self:'+(m.autor==='equipe'?'flex-end':'flex-start')+';max-width:85%;background:'+(m.autor==='equipe'?'#dbeafe':'#f1f5f9')+';border-radius:12px;padding:.5rem .7rem;font-size:13px;white-space:pre-wrap">'+
+      '<div style="font-size:11px;color:#64748b;margin-bottom:2px">'+_esc(m.autor_nome||m.autor)+' · '+_dtBR(m.created_at,true)+'</div>'+_esc(m.texto)+'</div>').join('')+'</div>'+
+    '<div class="fg" style="margin-top:.6rem"><label for="pe-ch-txt">Responder</label><textarea id="pe-ch-txt" class="si" style="width:100%;min-height:80px"></textarea></div>';
+  _peDlg('💬 '+_esc(x.assunto),h,(x.status!=='fechado'?'<button type="button" class="btn btn-sm" onclick="peChamadoFechar(\''+id+'\')">Encerrar</button>':'')+'<button type="button" class="btn btn-primary btn-sm" onclick="peChamadoResp(\''+id+'\')">Enviar resposta</button>');
+}
+async function peChamadoResp(id){
+  const t=document.getElementById('pe-ch-txt').value.trim();if(!t){_pe2Err('Escreva a resposta.');return;}
+  const {error}=await db.from('pe_chamado_msgs').insert([{chamado_id:id,autor:'equipe',autor_nome:userNome||'Equipe Rodrigues',texto:t}]);
+  if(error){_pe2Err(error.message);return;}
+  await db.from('pe_chamados').update({status:'respondido',ultima_msg_em:new Date().toISOString()}).eq('id',id);
+  fecharModal('m-pe2');notificar('sucesso','Resposta enviada','O empresário vê na área Atendimento do portal.');await _peCarregar();_peRender();
+}
+async function peChamadoFechar(id){await db.from('pe_chamados').update({status:'fechado'}).eq('id',id);fecharModal('m-pe2');await _peCarregar();_peRender();}
+function pePedido(id){
+  const x=_pe.d.ped.find(p=>p.id===id);if(!x)return;
+  const dd=Object.entries(x.dados||{}).map(([k,v])=>'<div style="font-size:12.5px"><b>'+_esc(k.replace(/_/g,' '))+':</b> '+_esc(String(v))+'</div>').join('');
+  _peDlg('🛒 '+_esc(x.servico_nome||x.servico_codigo),
+    '<div style="font-size:12.5px;color:#64748b;margin-bottom:.5rem">'+_esc((_pe.d.cmap[x.cliente_id]||{}).nome||'')+' · '+fmt(x.valor)+' · pedido em '+_dtBR(x.created_at,true)+'</div>'+(dd||'')+
+    '<div class="fr" style="margin-top:.6rem"><div class="fg"><label for="pe-pd-st">Status</label><select id="pe-pd-st" class="si" style="width:100%">'+
+    [['aguardando_pagamento','Aguardando pagamento'],['pago','Pago — a fazer'],['em_andamento','Em andamento'],['concluido','Concluído'],['cancelado','Cancelado']].map(o=>'<option value="'+o[0]+'"'+(o[0]===x.status?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div></div>'+
+    '<div class="fg"><label for="pe-pd-resp">Resposta ao empresário (aparece no portal)</label><textarea id="pe-pd-resp" class="si" style="width:100%;min-height:70px">'+_esc(x.resposta||'')+'</textarea></div>',
+    '<button type="button" class="btn btn-primary btn-sm" onclick="pePedidoSalvar(\''+id+'\')">Salvar</button>');
+}
+async function pePedidoSalvar(id){
+  const {error}=await db.from('pedidos_avulsos').update({status:document.getElementById('pe-pd-st').value,resposta:document.getElementById('pe-pd-resp').value.trim()||null,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error){_pe2Err(error.message);return;}fecharModal('m-pe2');notificar('sucesso','Pedido atualizado','');await _peCarregar();_peRender();
+}
+async function peArquivos(tipo,cliId){
+  const L=(tipo==='ext'?_pe.d.ext:_pe.d.desp).filter(x=>x.cliente_id===cliId);
+  const tab=tipo==='ext'?'extratos_anexos':'despesas_anexos';
+  _peDlg((tipo==='ext'?'🏦 Extratos':'🧾 Despesas')+' — '+_esc((_pe.d.cmap[cliId]||{}).nome||''),
+    L.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.45rem 0;border-bottom:1px solid #f1f5f9;font-size:12.5px"><div><b>'+_esc(x.nome_arquivo||'arquivo')+'</b>'+
+      '<div style="color:#64748b">'+(tipo==='ext'?_esc(x.banco||''):_esc([x.categoria,x.descricao].filter(Boolean).join(' · '))+(x.valor!=null?' · '+fmt(x.valor):'')+(x.data?' · '+fmtDt(x.data):''))+' · '+_esc(x.status)+'</div></div>'+
+      '<div style="display:flex;gap:.3rem"><button type="button" class="btn btn-sm" onclick="peBaixar(\''+String(x.arquivo_path).replace(/'/g,"\\'")+'\',\''+_esc(x.nome_arquivo||'arquivo').replace(/'/g,'')+'\')">📄 Abrir</button>'+
+      (x.status!=='conferido'?'<button type="button" class="btn btn-sm" onclick="peConferir(\''+tab+'\',\''+x.id+'\',\''+tipo+'\',\''+cliId+'\')">✓ Conferido</button>':'')+'</div></div>').join(''));
+}
+async function peBaixar(path,nome){const {data,error}=await db.storage.from('pe-docs').createSignedUrl(path,120,{download:nome});if(error){notificar('erro','Não abriu',error.message);return;}window.open(data.signedUrl,'_blank');}
+async function peConferir(tab,id,tipo,cliId){const {error}=await db.from(tab).update({status:'conferido'}).eq('id',id);if(error){notificar('erro','Não salvou',error.message);return;}
+  await _peCarregar();peArquivos(tipo,cliId);_peRender();}
 
 </script>
 </body>
