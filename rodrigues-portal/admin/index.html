@@ -10609,7 +10609,7 @@ async function abrirPortalEmpresario(aba){
 }
 async function _peCarregar(){
   const comp=_fisMesAnt(mesAtual(),1);
-  const [u,a,o,ch,pd,ex,de,fc,av,cl]=await Promise.all([
+  const [u,a,o,ch,pd,ex,de,fc,av,cl,nf]=await Promise.all([
     db.from('empresario_usuarios').select('*').order('created_at',{ascending:false}),
     db.from('assinaturas').select('*').order('created_at',{ascending:false}),
     db.from('onboarding_etapas').select('cliente_id,etapa,status,concluido_em,dados,updated_at'),
@@ -10619,12 +10619,13 @@ async function _peCarregar(){
     db.from('despesas_anexos').select('*').eq('competencia',comp+'-01'),
     db.from('pe_fechamentos').select('*').eq('competencia',comp+'-01'),
     db.from('pe_avisos').select('*').eq('status','pendente').order('created_at'),
-    db.from('clientes').select('id,nome,documento,telefone,email,status,categoria_cliente,onboarding_status,responsavel_contato').order('nome')
+    db.from('clientes').select('id,nome,documento,telefone,email,status,categoria_cliente,onboarding_status,responsavel_contato').order('nome'),
+    db.from('pe_notas').select('*').order('created_at',{ascending:false}).limit(200)
   ]);
   const err=[u,a,o,ch,pd,ex,de,fc,av,cl].find(r=>r.error);
   if(err){document.getElementById('pe-corpo').innerHTML=_msgHtml('erro','Não carregou',_esc(err.error.message)+' — o SQL do Pacote 2 já foi rodado?');throw err.error;}
   const cmap={};(cl.data||[]).forEach(c=>cmap[c.id]=c);
-  _pe.d={comp,usr:u.data||[],ass:a.data||[],onb:o.data||[],ch:ch.data||[],ped:pd.data||[],ext:ex.data||[],desp:de.data||[],fech:fc.data||[],av:av.data||[],cli:cl.data||[],cmap};
+  _pe.d={comp,notas:(nf&&!nf.error&&nf.data)||[],usr:u.data||[],ass:a.data||[],onb:o.data||[],ch:ch.data||[],ped:pd.data||[],ext:ex.data||[],desp:de.data||[],fech:fc.data||[],av:av.data||[],cli:cl.data||[],cmap};
 }
 const _PE_ETAPAS=[['cadastro','Cadastro'],['empresa','Empresa'],['atividades','Atividades'],['procuracao','Procuração'],['treinamentos','Treinamentos'],['ativacao','Ativação']];
 function _peEmpresas(){
@@ -10641,12 +10642,12 @@ function _peEmpresas(){
 function _peStAss(a){
   if(!a)return '<span class="ctl-pill sem">piloto (sem assinatura)</span>';
   const m={ativa:['ok','ativa'],aguardando_pagamento:['atencao','aguardando pagamento'],inadimplente:['vencendo','inadimplente'],bloqueada:['vencido','bloqueada'],cancelada:['sem','cancelada']}[a.status]||['sem',a.status];
-  return '<span class="ctl-pill '+m[0]+'">'+m[1]+'</span><div style="font-size:11px;color:#64748b;margin-top:2px">'+({mensal:'Mensal',semestral:'Semestral',anual:'Anual'}[a.plano]||a.plano)+' · '+(a.forma_pagamento==='cartao'?'cartão':'Pix/boleto')+(a.fim?' · até '+fmtDt(a.fim):'')+'</div>';
+  return '<span class="ctl-pill '+m[0]+'">'+m[1]+'</span><div style="font-size:11px;color:#64748b;margin-top:2px">'+({mensal:'Mensal',semestral:'Semestral',anual:'Anual'}[a.plano]||a.plano)+' · '+({cartao:'cartão',pix_parcelado:'Pix mês a mês',pix_boleto:a.plano==='mensal'?'mês a mês':'Pix/boleto único'}[a.forma_pagamento]||a.forma_pagamento)+(a.fim?' · até '+fmtDt(a.fim):'')+'</div>';
 }
 function _peRender(){
   const d=_pe.d;if(!d)return;
   const chAb=d.ch.filter(x=>x.status==='aberto').length,pdAb=d.ped.filter(x=>['solicitado','pago','em_andamento'].includes(x.status)).length;
-  const abas=[['empresas','🏢 Empresas'],['chamados','💬 Chamados'+(chAb?' ('+chAb+')':'')],['pedidos','🛒 Pedidos'+(pdAb?' ('+pdAb+')':'')],['fechamento','🗓 Fechamento '+nomeMesS(d.comp)],['regua','🔔 Régua'+(d.av.length?' ('+d.av.length+')':'')]];
+  const abas=[['empresas','🏢 Empresas'],['chamados','💬 Chamados'+(chAb?' ('+chAb+')':'')],['pedidos','🛒 Pedidos'+(pdAb?' ('+pdAb+')':'')],['fechamento','🗓 Fechamento '+nomeMesS(d.comp)],['notas','🧾 Notas'+(d.notas.filter(x=>x.status==='solicitada').length?' ('+d.notas.filter(x=>x.status==='solicitada').length+')':'')],['regua','🔔 Régua'+(d.av.length?' ('+d.av.length+')':'')]];
   document.getElementById('pe-abas').innerHTML=abas.map(a=>'<button type="button" class="tar-tab'+(_pe.aba===a[0]?' active':'')+'" onclick="_pe.aba=\''+a[0]+'\';_peRender()">'+a[1]+'</button>').join('');
   const box=document.getElementById('pe-corpo');
   if(_pe.aba==='empresas'){
@@ -10682,6 +10683,13 @@ function _peRender(){
           '<td data-l="Extrato">'+(ex.length?'<button type="button" class="btn btn-sm" onclick="peArquivos(\'ext\',\''+r.c.id+'\')">📎 '+ex.length+' arquivo(s)</button>':nao)+'</td>'+
           '<td data-l="Despesas">'+(de.length?'<button type="button" class="btn btn-sm" onclick="peArquivos(\'desp\',\''+r.c.id+'\')">📎 '+de.length+' · '+fmt(de.reduce((s,x)=>s+(Number(x.valor)||0),0))+'</button>':k.despesas_ok_em&&k.sem_despesas?sim('sem despesas'):nao)+'</td></tr>';}).join('')+'</tbody></table></div>'
       :_msgHtml('info','Nenhum empresário com acesso ainda',''));
+  }else if(_pe.aba==='notas'){
+    const st={solicitada:['vencendo','emitir'],emitida:['ok','emitida'],recusada:['vencido','com pendência'],cancelada:['sem','cancelada']};
+    box.innerHTML=_msgHtml('info','Emissão assistida','O empresário pede a nota no portal. Emita no emissor da prefeitura/Emissor Nacional e anexe aqui o PDF e o XML: a nota aparece para ele na hora.')+
+      (d.notas.length?'<div class="tbl-wrap" style="margin-top:.6rem"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Tomador</th><th>Valor</th><th>Status</th><th>Pedido em</th><th></th></tr></thead><tbody>'+
+      d.notas.map(x=>{const s=st[x.status]||['sem',x.status];return '<tr><td data-l="Empresa">'+_esc((d.cmap[x.cliente_id]||{}).nome||'')+'</td><td data-l="Tomador"><b>'+_esc(x.tomador_nome||'')+'</b><div style="font-size:11px;color:#64748b">'+_esc(x.tomador_doc||'')+'</div></td>'+
+        '<td data-l="Valor">'+fmt(x.valor)+'</td><td data-l="Status"><span class="ctl-pill '+s[0]+'">'+s[1]+'</span></td><td data-l="Pedido em">'+_dtBR(x.created_at,true)+'</td><td><button type="button" class="btn btn-sm" onclick="peNota(\''+x.id+'\')">Abrir</button></td></tr>';}).join('')+'</tbody></table></div>'
+      :'<div style="margin-top:.6rem">'+_msgHtml('sucesso','Nenhum pedido de nota','')+'</div>');
   }else if(_pe.aba==='regua'){
     box.innerHTML=_msgHtml('info','Avisos de inadimplência aguardando envio','Os textos ficam em config_portal_empresario (regua_aviso_15, regua_aviso_25, regua_bloqueio). Confira e envie pelo WhatsApp. O bloqueio aos 30 dias e o desbloqueio no pagamento são automáticos.')+
       (d.av.length?'<div class="tbl-wrap" style="margin-top:.6rem"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Aviso</th><th>Texto</th><th></th></tr></thead><tbody>'+
@@ -10690,6 +10698,32 @@ function _peRender(){
         '<td style="white-space:nowrap">'+(t55?'<a class="btn btn-sm" target="_blank" rel="noopener" href="https://wa.me/'+t55+'?text='+encodeURIComponent(x.texto||'')+'" onclick="peAviso(\''+x.id+'\',\'enviado\')">📲 Enviar</a> ':'')+
         '<button type="button" class="btn btn-sm" onclick="peAviso(\''+x.id+'\',\'ignorado\')">Ignorar</button></td></tr>';}).join('')+'</tbody></table></div>':'<div style="margin-top:.6rem">'+_msgHtml('sucesso','Nenhum aviso pendente','')+'</div>');
   }
+}
+function peNota(id){
+  const x=_pe.d.notas.find(n=>n.id===id);if(!x)return;
+  _peDlg('🧾 NFS-e para '+_esc(x.tomador_nome||''),
+    '<div style="font-size:13px;line-height:1.7"><b>Empresa:</b> '+_esc((_pe.d.cmap[x.cliente_id]||{}).nome||'')+'<br><b>Tomador:</b> '+_esc(x.tomador_nome||'')+' · '+_esc(x.tomador_doc||'')+'<br><b>Valor:</b> '+fmt(x.valor)+' · <b>Competência:</b> '+nomeMes(String(x.competencia).slice(0,7))+
+    '<br><b>Serviço:</b> '+_esc(x.descricao||'')+(x.observacao?'<br><b>Observação:</b> '+_esc(x.observacao):'')+'</div>'+
+    '<div class="fr" style="margin-top:.7rem"><div class="fg"><label for="pn-st">Status</label><select id="pn-st" class="si" style="width:100%">'+[['solicitada','A emitir'],['emitida','Emitida'],['recusada','Com pendência (explicar)'],['cancelada','Cancelada']].map(o=>'<option value="'+o[0]+'"'+(o[0]===x.status?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
+    '<div class="fg"><label for="pn-num">Número da nota</label><input id="pn-num" class="si" style="width:100%" value="'+_esc(x.numero||'')+'"></div></div>'+
+    '<div class="fr"><div class="fg"><label for="pn-pdf">PDF da nota '+(x.pdf_path?'(já anexado)':'')+'</label><input id="pn-pdf" type="file" accept=".pdf" class="si" style="width:100%"></div>'+
+    '<div class="fg"><label for="pn-xml">XML '+(x.xml_path?'(já anexado)':'')+'</label><input id="pn-xml" type="file" accept=".xml" class="si" style="width:100%"></div></div>'+
+    '<div class="fg"><label for="pn-resp">Mensagem ao empresário (aparece no portal)</label><input id="pn-resp" class="si" style="width:100%" value="'+_esc(x.resposta||'')+'"></div>',
+    '<button type="button" class="btn btn-primary btn-sm" id="pn-ok" onclick="peNotaSalvar(\''+id+'\')">Salvar</button>');
+}
+async function peNotaSalvar(id){
+  const x=_pe.d.notas.find(n=>n.id===id);if(!x)return;const b=document.getElementById('pn-ok');b.disabled=true;b.textContent='⏳ Salvando…';
+  try{
+    const p={status:document.getElementById('pn-st').value,numero:document.getElementById('pn-num').value.trim()||null,resposta:document.getElementById('pn-resp').value.trim()||null,updated_at:new Date().toISOString()};
+    const up=async(inp,ext)=>{const f=document.getElementById(inp).files[0];if(!f)return null;const path=x.cliente_id+'/notas/'+x.id+'_'+(p.numero||'nota').replace(/[^\w-]/g,'')+'.'+ext;
+      const {error}=await db.storage.from('pe-docs').upload(path,f,{upsert:true,contentType:ext==='pdf'?'application/pdf':'text/xml'});if(error)throw new Error('Upload: '+error.message);return path;};
+    const pdf=await up('pn-pdf','pdf'),xml=await up('pn-xml','xml');if(pdf)p.pdf_path=pdf;if(xml)p.xml_path=xml;
+    if(p.status==='emitida'){if(!p.numero)throw new Error('Digite o número da nota.');if(!p.pdf_path&&!x.pdf_path)throw new Error('Anexe o PDF da nota.');p.emitida_em=x.emitida_em||new Date().toISOString();}
+    if(p.status==='recusada'&&!p.resposta)throw new Error('Explique a pendência para o empresário.');
+    const {error}=await db.from('pe_notas').update(p).eq('id',id);if(error)throw error;
+    if(p.status==='emitida'&&x.tarefa_id)await db.from('tarefas').update({status:'concluido'}).eq('id',x.tarefa_id).eq('status','pendente');
+    fecharModal('m-pe2');notificar('sucesso','Nota atualizada',p.status==='emitida'?'O empresário já vê a nota no portal.':'');await _peCarregar();_peRender();
+  }catch(e){_pe2Err(e.message);b.disabled=false;b.textContent='Salvar';}
 }
 async function peAviso(id,st){const {error}=await db.from('pe_avisos').update({status:st,enviado_em:st==='enviado'?new Date().toISOString():null}).eq('id',id);
   if(error){notificar('erro','Não salvou',error.message);return;}_pe.d.av=_pe.d.av.filter(x=>x.id!==id);_peRender();}

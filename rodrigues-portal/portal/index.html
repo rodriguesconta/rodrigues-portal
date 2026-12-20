@@ -59,6 +59,8 @@ p{margin:0 0 1em}
 .btn-ink{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn-ghost{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.2);backdrop-filter:blur(8px)}
 .btn-ghost:hover{border-color:rgba(255,255,255,.45)}
+.btn-entrar{color:#fff;border:1.5px solid transparent;background:linear-gradient(#0B1233,#0B1233) padding-box,var(--grad) border-box;box-shadow:0 0 0 0 rgba(56,215,240,0);margin-right:.35rem}
+.btn-entrar:hover{border-color:transparent;box-shadow:0 0 22px -4px rgba(56,215,240,.7);background:linear-gradient(#121B45,#121B45) padding-box,var(--grad) border-box}
 .btn-wa{background:var(--wa);border-color:var(--wa);color:#073b1d}
 .btn-sm{min-height:40px;padding:.45rem .9rem;font-size:14px}
 .btn-link{background:none;border:none;color:var(--blue);padding:.4rem .2rem;min-height:44px;cursor:pointer;font-weight:600;text-decoration:underline}
@@ -339,6 +341,63 @@ footer.rod a{color:#CBD2EE}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}
 .login-box{max-width:420px;margin:40px auto 120px;padding:0 16px}
+/* ===== app v2: barra lateral escura, sino, menu da conta ===== */
+body.modo-app{background:#F3F5F2}
+@media(min-width:900px){.app{grid-template-columns:264px 1fr}}
+@media(min-width:900px){.menu{display:flex;flex-direction:column;gap:4px;position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto;background:linear-gradient(180deg,#050A1F,#0B1233);border-right:0;padding:18px 14px;color:#CBD2EE}}
+.menu .emp{display:flex;gap:.7rem;align-items:center;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.menu .emp .ini{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--grad);color:#04121F;font-weight:800;flex:none}
+.menu .emp b{display:block;color:#fff;font-size:13.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.menu .emp small{font-size:11.5px;color:#8F98BE}
+.menu .grp{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#6E77A0;padding:14px 12px 6px}
+.menu a{color:#CBD2EE;font-weight:500;position:relative;transition:background .2s,color .2s}
+.menu a:hover{background:rgba(255,255,255,.06);color:#fff}
+.menu a.on{background:linear-gradient(90deg,rgba(94,242,181,.16),rgba(56,215,240,.06));color:#fff;font-weight:600}
+.menu a.on::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--grad)}
+.menu .ajuda{margin-top:auto;padding:14px;border-radius:16px;background:radial-gradient(300px 120px at 100% 0,rgba(56,215,240,.25),transparent 70%),rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:13px;color:#AAB3D6}
+.menu .ajuda b{display:block;color:#fff;font-size:14px;margin-bottom:4px}
+.menu .ajuda a{display:inline-flex;min-height:38px;margin-top:8px;padding:.4rem .8rem;border-radius:999px;background:var(--wa);color:#073b1d;font-weight:700;font-size:13px}
+.tabbar{background:rgba(255,255,255,.94);backdrop-filter:blur(12px)}
+.tabbar a.on{color:var(--ink)}.tabbar a.on .i{filter:none}
+.tabbar a.on::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--grad)}
+.conteudo{max-width:1080px}
+.conteudo h1{font-size:28px;letter-spacing:-.03em}
+.pg-sub{color:var(--muted);margin:-.4rem 0 1.2rem}
+.card,.item,.etapa{border-color:#E6E9E4;box-shadow:0 1px 0 rgba(5,10,31,.03),0 10px 30px -18px rgba(5,10,31,.25)}
+.card{border-radius:20px;padding:22px}
+.kp{display:flex;gap:12px;align-items:center}
+.kp .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#E6FFF5,#E3F7FD);font-size:19px;flex:none}
+/* cabeçalho do app */
+.ib{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;cursor:pointer;transition:background .2s}
+.ib:hover{background:rgba(255,255,255,.12)}
+.ib-b{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--orange);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #050A1F}
+.av{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;cursor:pointer;max-width:46vw}
+.av .ini{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#04121F;font-weight:800;font-size:13px;flex:none}
+.av .av-n{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.av .av-n,.av svg{display:none}.av{padding:4px}}
+.pop{position:fixed;top:72px;right:12px;width:min(390px,calc(100vw - 24px));max-height:74vh;overflow:auto;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 70px -20px rgba(5,10,31,.45);z-index:120;animation:surge .18s ease}
+@keyframes surge{from{opacity:0;transform:translateY(-6px)}}
+.pop-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:16px 18px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.pop-h b{font-size:16px}
+.nt{display:flex;gap:.75rem;align-items:flex-start;padding:12px 18px;text-decoration:none;color:inherit;border-bottom:1px solid #F1F3EF;position:relative}
+.nt:hover{background:#F8FAF7}
+.nt .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:17px;background:#EEF2EE}
+.nt .ic.erro{background:#FEE2E2}.nt .ic.aviso{background:#FEF3C7}.nt .ic.sucesso{background:#DCFCE7}.nt .ic.info{background:#DBEAFE}
+.nt b{display:block;font-size:14px}.nt span{font-size:13px;color:var(--muted)}
+.nt.nova::after{content:"";position:absolute;right:16px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
+.mc-top{display:flex;gap:.75rem;align-items:center;padding:18px;border-bottom:1px solid var(--line)}
+.mc-top .ini{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--grad);color:#04121F;font-weight:800}
+.mc-top b{display:block}.mc-top span{font-size:13px;color:var(--muted);word-break:break-all}
+.mc a,.mc button{display:flex;align-items:center;gap:.7rem;width:100%;padding:12px 18px;min-height:48px;background:none;border:0;text-align:left;font-size:15px;color:var(--ink);text-decoration:none;cursor:pointer}
+.mc a:hover,.mc button:hover{background:#F6F8F5}
+.mc .sep{height:1px;background:var(--line);margin:4px 0}
+.mc .sair{color:var(--red)}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#E9ECE7;margin-bottom:16px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:.55rem 1rem;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;min-height:40px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px -2px rgba(5,10,31,.2)}
+.wa-fab{position:fixed;right:16px;bottom:18px;z-index:45;display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;border-radius:999px;background:var(--wa);color:#073b1d;font-weight:700;text-decoration:none;box-shadow:0 14px 30px -10px rgba(37,211,102,.7)}
+@media(max-width:899px){.wa-fab{bottom:84px}}
+body.modo-app #topo{background:#050A1F}
 
 </style>
 </head>
@@ -356,12 +415,16 @@ footer.rod a{color:#CBD2EE}
       <a class="l dk" href="#simulador">Simulador</a>
       <a class="l dk" href="#planos">Planos</a>
       <a class="l dk" href="#duvidas">Dúvidas</a>
-      <a class="l" href="#entrar">Entrar</a>
+      <a class="btn btn-sm btn-entrar" href="#entrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Entrar</a>
       <a class="btn btn-p btn-sm" href="#contratar">Contratar</a>
     </nav>
-    <nav class="nav hidden" id="nav-app" aria-label="Conta">
-      <span id="nav-nome" style="font-size:13px;color:#CBD2EE;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-      <button class="btn btn-sm btn-ghost" onclick="sair()">Sair</button>
+    <nav class="nav hidden" id="nav-app" aria-label="Conta" style="gap:.5rem">
+      <button type="button" class="ib" id="bt-notif" aria-label="Notificações" aria-haspopup="true" aria-expanded="false" onclick="abrirNotif(event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="ib-b hidden" id="notif-n">0</span></button>
+      <button type="button" class="av" id="bt-av" aria-label="Menu da conta" aria-haspopup="true" aria-expanded="false" onclick="abrirMenuConta(event)">
+        <span class="ini" id="av-ini">··</span><span class="av-n" id="nav-nome"></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </nav>
   </div>
 </header>
@@ -568,14 +631,14 @@ footer.rod a{color:#CBD2EE}
           <div class="nome">Mensal</div>
           <div class="preco" id="pl-men-v">R$ 147<small>/mês</small></div>
           <div class="det">Sem fidelidade. Cartão, Pix ou boleto, mês a mês.</div>
-          <ul><li>Tudo incluso</li><li>Fechamento todo dia 10</li><li>Cancele quando quiser</li></ul>
+          <ul><li>Tudo incluso</li><li>Fechamento todo dia 10</li><li>Sem fidelidade</li></ul>
           <a class="btn btn-ink btn-bl" href="#contratar" onclick="planoEscolhido='mensal'">Quero o mensal</a>
         </div>
         <div class="pl top rv d1">
           <span class="tag">Mais escolhido</span>
           <div class="nome">Semestral</div>
           <div class="preco" id="pl-sem-v">R$ 119<small>/mês</small></div>
-          <div class="det" id="pl-sem">R$ 714 no semestre · cartão em até 6x ou Pix/boleto único</div>
+          <div class="det" id="pl-sem">R$ 714 no semestre · cartão em até 6x, Pix/boleto único ou Pix mês a mês</div>
           <span class="eco" id="pl-eco">Economize R$ 168 no semestre</span>
           <ul><li>Tudo incluso</li><li>Fechamento todo dia 10</li><li>Menor valor por mês</li></ul>
           <a class="btn btn-p btn-bl" href="#contratar" onclick="planoEscolhido='semestral'">Quero o semestral</a>
@@ -593,7 +656,7 @@ footer.rod a{color:#CBD2EE}
         <details class="faq"><summary>Como recebo e pago o DAS?</summary><p>O DAS aparece na área Impostos com valor, vencimento e código de barras para copiar no app do banco. O histórico mostra o que já foi pago.</p></details>
         <details class="faq"><summary>Em quanto tempo começo a usar?</summary><p>No mesmo dia. Depois do pagamento, você entra no portal e faz o onboarding guiado: dados da empresa, atividades, procuração e treinamentos curtos. Leva uns 15 minutos.</p></details>
         <details class="faq"><summary>Como funciona a procuração no e-CAC?</summary><p>O portal mostra o passo a passo. Você cadastra a procuração para a Rodrigues no e-CAC e toca em “Já fiz, verificar”: o portal confere direto na Receita. Você pode revogar quando quiser.</p></details>
-        <details class="faq"><summary>Qual a diferença entre o plano mensal e o semestral?</summary><p>O serviço é o mesmo. No mensal você paga mês a mês, sem fidelidade. No semestral você paga os 6 meses de uma vez (cartão em até 6x ou Pix/boleto único) e o valor por mês fica menor.</p></details>
+        <details class="faq"><summary>Qual a diferença entre o plano mensal e o semestral?</summary><p>O serviço é o mesmo. No mensal você paga mês a mês, sem fidelidade. No semestral o valor por mês fica menor e você escolhe: cartão em até 6x, Pix ou boleto único, ou Pix mês a mês (6 parcelas, com compromisso de 6 meses).</p></details>
         <details class="faq"><summary>Quem é o contador responsável?</summary><p id="faq-crc">A Rodrigues Assessoria Empresarial, com contador responsável registrado no CRC. O registro aparece no rodapé e no contrato.</p></details>
         <details class="faq"><summary>Para quem é o Portal do Empresário?</summary><p>Para empresas do Simples Nacional que prestam serviço (saúde, tecnologia, consultoria, engenharia e outras), sem funcionários ou com até 2. Para outros perfis, a Rodrigues tem a contabilidade completa: fale com a gente.</p></details>
         <details class="faq"><summary>Ainda não tenho CNPJ. E agora?</summary><p>A gente abre para você. Chame no WhatsApp que encaminhamos a abertura e, com o CNPJ pronto, você entra no portal.</p></details>
@@ -633,6 +696,8 @@ footer.rod a{color:#CBD2EE}
   <nav class="tabbar" id="tabbar" aria-label="Menu do portal"></nav>
 </div>
 </main>
+<div id="pop" class="pop hidden"></div>
+<a class="wa-fab hidden" id="wa-ck" href="#" target="_blank" rel="noopener" aria-label="Tirar dúvida no WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20zm4.4-6c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.7.9-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.5 2.5 0 0 0 1.7-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg><span>Dúvidas? WhatsApp</span></a>
 <div id="notif" aria-live="polite"></div>
 <div id="dlg" class="ov hidden"></div>
 
@@ -709,7 +774,7 @@ async function carregarConfig(){
   const vm=valorPlano('mensal'),vs=valorPlano('semestral');
   $('pl-men-v').innerHTML=esc(brl0(vm.m))+'<small>/mês</small>';
   $('pl-sem-v').innerHTML=esc(brl0(vs.m))+'<small>/mês</small>';
-  $('pl-sem').textContent=brl0(vs.tot)+' no semestre · cartão em até '+vs.parc+'x ou Pix/boleto único';
+  $('pl-sem').textContent=brl0(vs.tot)+' no semestre · cartão em até '+vs.parc+'x, Pix/boleto único ou Pix mês a mês';
   const eco=Math.round((vm.m-vs.m)*6);$('pl-eco').textContent='Economize '+brl0(eco)+' no semestre';$('pl-eco').classList.toggle('hidden',eco<=0);
   try{const {data}=await db.from('servicos_avulsos').select('nome,valor,mais_taxas').eq('ativo',true).order('ordem');
     if(data&&data.length)$('tab-servicos').innerHTML='<tbody>'+data.map(s=>'<tr><td>'+esc(s.nome)+'</td>'+(Number(s.valor)===0?'<td class="gratis">'+(s.mais_taxas?'somente as taxas':'sem custo')+'</td>':'<td>'+brl0(s.valor)+(s.mais_taxas?' + taxas':'')+'</td>')+'</tr>').join('')+'</tbody>';}catch(e){}
@@ -771,7 +836,7 @@ function evento(nome,dados){try{if(window.fbq)fbq('track',nome,dados||{});if(win
 // ---------- rotas ----------
 function ir(h){if(('#'+h)===location.hash||(h===''&&!location.hash))rota();else location.hash=h;}
 window.addEventListener('hashchange',rota);
-function mostrar(v){['v-landing','v-checkout','v-login','v-app'].forEach(x=>$(x).classList.toggle('hidden',x!==v));document.body.classList.toggle('modo-app',v==='v-app');
+function mostrar(v){['v-landing','v-checkout','v-login','v-app'].forEach(x=>$(x).classList.toggle('hidden',x!==v));if(v!=='v-checkout'&&$('wa-ck'))$('wa-ck').classList.add('hidden');if(v!=='v-app')fecharPop&&$('pop')&&fecharPop();document.body.classList.toggle('modo-app',v==='v-app');
   $('nav-pub').classList.toggle('hidden',v==='v-app');$('nav-app').classList.toggle('hidden',v!=='v-app');}
 async function rota(){
   const h=location.hash.replace(/^#/,'');
@@ -789,8 +854,9 @@ async function rota(){
 const CK=Object.assign({passo:1,plano:'semestral',forma:'cartao'},ss('pe_ck')||{});
 function ckSalvar(){const c=Object.assign({},CK);delete c.senha;delete c.senha2;ss('pe_ck',c);}
 function ckValor(){return valorPlano(CK.plano);}
-function ckAgora(){const v=ckValor();return v.prep?v.tot:v.m;}
-function ckFormaTxt(){const v=ckValor();return !v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão em até '+v.parc+'x':'Pix ou boleto único';}
+function ckAgora(){const v=ckValor();return v.prep&&CK.forma!=='pix_parcelado'?v.tot:v.m;}
+function ckFormaTxt(){const v=ckValor();return !v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão em até '+v.parc+'x':CK.forma==='pix_parcelado'?'Pix mês a mês ('+v.meses+'×)':'Pix ou boleto único';}
+function ckWa(extra){const P=['Plano','Dados','Contrato','Pagamento'];return wa('Olá! Estou no checkout do Portal do Empresário (etapa '+CK.passo+' de 4: '+P[CK.passo-1]+', plano '+(PLANO_NOME[CK.plano]||'')+') e tenho uma dúvida'+(extra?': '+extra:'.'));}
 function ckResumo(){const v=ckValor();
   return '<div class="card resumo"><div class="num">Resumo</div><h3 style="margin:.3rem 0">Portal do Empresário · '+PLANO_NOME[CK.plano]+'</h3>'+
   '<table class="tab"><tbody><tr><td>Valor por mês</td><td>'+brl(v.m)+'</td></tr><tr><td>Prazo</td><td>'+(v.prep?v.meses+' meses':'mês a mês')+'</td></tr>'+(v.prep?'<tr><td>Total do período</td><td>'+brl(v.tot)+'</td></tr>':'')+
@@ -803,7 +869,7 @@ function ckRender(){
     box.innerHTML='<div style="max-width:620px;margin:40px auto 120px">'+msg('info','As vendas online abrem em breve','Estamos terminando o piloto com os primeiros clientes. Quer garantir sua vaga? Fale com a gente pelo WhatsApp.')+
       '<a class="btn btn-wa" href="'+wa('Quero contratar o Portal do Empresário')+'" rel="noopener">Falar no WhatsApp</a> <a class="btn" href="#entrar">Já sou cliente — entrar</a></div>';return;}
   if(!planosAtivos().includes(CK.plano))CK.plano=planosAtivos().includes('semestral')?'semestral':planosAtivos()[0];
-  if(!ckValor().prep)CK.forma='pix_boleto';else if(CK.forma!=='cartao'&&CK.forma!=='pix_boleto')CK.forma='cartao';
+  if(!ckValor().prep)CK.forma='pix_boleto';else if(!['cartao','pix_boleto','pix_parcelado'].includes(CK.forma))CK.forma='cartao';
   if(planoEscolhido&&CK.passo===1&&planosAtivos().includes(planoEscolhido)){CK.plano=planoEscolhido;if(!ckValor().prep)CK.forma='pix_boleto';else if(CK.forma==='pix_boleto'&&!CK._formaEscolhida)CK.forma='cartao';}
   const P=['Plano','Dados','Contrato','Pagamento'];
   let corpo='';
@@ -834,22 +900,25 @@ function ckRender(){
     const v=ckValor();
     corpo='<h1 style="font-size:26px">Pagamento</h1>'+(v.prep?
       '<label class="opc"><input type="radio" name="ck-forma" value="cartao"'+(CK.forma==='cartao'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Cartão de crédito</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' à vista ou em até '+v.parc+'x · acesso liberado na hora</span></span></label>'+
-      '<label class="opc"><input type="radio" name="ck-forma" value="pix_boleto"'+(CK.forma==='pix_boleto'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix ou boleto único</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' de uma vez · Pix libera na hora, boleto em até 2 dias úteis</span></span></label>':
+      '<label class="opc"><input type="radio" name="ck-forma" value="pix_boleto"'+(CK.forma==='pix_boleto'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix ou boleto único</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' de uma vez · Pix libera na hora, boleto em até 2 dias úteis</span></span></label>'+
+      '<label class="opc"><input type="radio" name="ck-forma" value="pix_parcelado"'+(CK.forma==='pix_parcelado'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix mês a mês · '+v.meses+'× '+brl(v.m)+'</b><br><span style="color:var(--muted);font-size:14px">A 1ª agora, pelo Pix. As outras '+(v.meses-1)+' já ficam no portal com vencimento mensal (compromisso de '+v.meses+' meses).</span></span></label>':
       '<div class="opc" style="cursor:default"><span><b>1ª mensalidade: '+brl(v.m)+'</b><br><span style="color:var(--muted);font-size:14px">Cartão, Pix ou boleto, à sua escolha na tela do Mercado Pago. As próximas mensalidades chegam pelo portal, com Pix.</span></span></div>')+
       msg('info','Pagamento seguro no Mercado Pago','Você vai para a página do Mercado Pago e volta para o portal. Não guardamos o número do seu cartão.')+'<div id="ck-pg-err"></div>';
   }
   const nav='<div style="display:flex;gap:.6rem;justify-content:space-between;margin-top:18px;flex-wrap:wrap">'+(CK.passo>1?'<button type="button" class="btn" onclick="ckVoltar()">← Voltar</button>':'<a class="btn" href="#">← Início</a>')+
-    '<button type="button" class="btn btn-p" id="ck-prox" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Ir para o pagamento')+'</button></div>';
+    '<button type="button" class="btn btn-p" id="ck-prox" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Ir para o pagamento')+'</button></div>'+
+    '<p style="font-size:14px;color:var(--muted);margin-top:14px">Ficou com alguma dúvida? <a href="'+ckWa()+'" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a>, respondemos rapidinho.</p>';
   box.innerHTML='<div class="ck-wrap"><div><ol class="passos" aria-label="Etapas">'+P.map((t,i)=>'<li class="'+(i+1<CK.passo?'ok':i+1===CK.passo?'on':'')+'"'+(i+1===CK.passo?' aria-current="step"':'')+'>'+(i+1)+'. '+t+'</li>').join('')+'</ol>'+corpo+nav+'</div><div>'+ckResumo()+'</div></div>'+
     '<div class="barra-pagar"><div class="v">Pagar agora<b>'+brl(ckAgora())+'</b></div><button type="button" class="btn btn-p" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Pagar')+'</button></div>';
+  {const f=$('wa-ck');if(f){f.href=ckWa();f.classList.remove('hidden');}}
   if(CK.passo===2){['nome','cpf','whatsapp','email','senha','senha2','cnpj'].forEach(k=>{const el=$('ck-'+k);if(el)el.addEventListener('input',()=>{CK[k]=el.value;ckSalvar();});});if(CK.cnpj&&so(CK.cnpj).length===14)ckCnpjInfo();}
 }
 function ckContratoTexto(){
   const v=ckValor();const t=String(CFG.contrato_texto||'(contrato indisponível — recarregue a página)');
   const cond=!v.prep?'Plano Mensal: '+brl(v.m)+' por mês, sem prazo mínimo, a partir da confirmação do primeiro pagamento.':
-    'Plano '+PLANO_NOME[CK.plano]+': '+v.meses+' meses a partir da confirmação do pagamento, equivalentes a '+brl(v.m)+' por mês, total de '+brl(v.tot)+' pago de uma vez.';
+    'Plano '+PLANO_NOME[CK.plano]+': '+v.meses+' meses a partir da confirmação do pagamento, equivalentes a '+brl(v.m)+' por mês, total de '+brl(v.tot)+(CK.forma==='pix_parcelado'?', em '+v.meses+' parcelas mensais de '+brl(v.m)+' pelo Pix.':' pago de uma vez.');
   const m={nome:CK.nome,cpf:CK.cpf,email:CK.email,razao:CK.razao||'',cnpj:CK.cnpj,plano:PLANO_NOME[CK.plano],meses:v.meses,valor_mensal:brl(v.m),valor_total:brl(v.tot),condicoes:cond,
-    forma:!v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão de crédito, em até '+v.parc+'x':'Pix ou boleto, pagamento único',
+    forma:!v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão de crédito, em até '+v.parc+'x':CK.forma==='pix_parcelado'?'Pix mês a mês, em '+v.meses+' parcelas de '+brl(v.m):'Pix ou boleto, pagamento único',
     multa:(CFG.multa_cancelamento_pct||'0')+'%',dia_fechamento:CFG.dia_fechamento||'10',contador:CFG.contador_responsavel||'',crc:CFG.crc_responsavel||'',versao:CFG.contrato_versao||'',data:new Date().toLocaleString('pt-BR').slice(0,16)};
   return t.replace(/\{\{(\w+)\}\}/g,(a,k)=>m[k]!=null?String(m[k]):a);
 }
@@ -904,7 +973,7 @@ async function ckAvancar(){
     ls('pe_compra',{valor:j.valor,em:Date.now()});
     ss('pe_ck',null);
     location.href=j.link;
-  }catch(e){$('ck-pg-err').innerHTML=msg('erro','Não foi possível seguir para o pagamento',esc(e.message));b.disabled=false;b.textContent='Ir para o pagamento';}
+  }catch(e){$('ck-pg-err').innerHTML=msg('erro','Não foi possível seguir para o pagamento',esc(e.message))+'<a class="btn btn-wa btn-sm" style="margin-bottom:12px" target="_blank" rel="noopener" href="'+ckWa('apareceu a mensagem “'+e.message+'”')+'">Resolver pelo WhatsApp</a>';b.disabled=false;b.textContent='Ir para o pagamento';}
 }
 function verPrivacidade(){
   dlg('Política de privacidade','<div style="font-size:14.5px;color:var(--muted)">'+
@@ -976,13 +1045,15 @@ async function iniciarSessao(){
 async function carregarPainel(){
   const {data,error}=await db.rpc('pe_meu_painel');
   if(error){S.p=null;throw new Error(error.message);}
-  S.p=data;$('nav-nome').textContent=(data.cliente&&data.cliente.nome)||'';return data;
+  S.p=data;try{const r=await db.from('pe_notas').select('id,status,numero,tomador_nome,valor,resposta').order('updated_at',{ascending:false}).limit(10);S.notasRec=r.data||[];}catch(e){S.notasRec=[];}
+  return data;
 }
 
 // =====================================================================
 // APP
 // =====================================================================
-const ABAS=[['inicio','🏠','Início'],['impostos','🧾','Impostos'],['fechamento','🗓','Dia 10'],['documentos','📁','Documentos'],['atendimento','💬','Atendimento'],['servicos','🛒','Serviços'],['conta','👤','Minha conta']];
+const ABAS=[['inicio','🏠','Início','Painel'],['notas','🧾','Notas fiscais','Painel'],['impostos','💸','Impostos','Painel'],['fechamento','🗓','Dia 10','Painel'],
+  ['documentos','📁','Documentos','Empresa'],['atendimento','💬','Atendimento','Empresa'],['servicos','🛒','Serviços à parte','Empresa'],['perfil','👤','Meu perfil','Conta'],['conta','⚙️','Minha conta','Conta']];
 const ETAPAS=[['cadastro','Cadastro e contrato'],['empresa','Empresa'],['atividades','Atividades e tributação'],['procuracao','Procuração no e-CAC'],['nota','Nota fiscal'],['prolabore','Pró-labore e sócios'],['treinamentos','Treinamentos'],['ativacao','Ativação']];
 const OBRIG=['empresa','atividades','procuracao','treinamentos'];
 function onb(e){return ((S.p&&S.p.onboarding)||[]).find(x=>x.etapa===e)||null;}
@@ -991,29 +1062,164 @@ function estado(){const p=S.p||{};const a=p.assinatura;
   if(a&&a.status==='aguardando_pagamento')return 'pagamento';
   if(!p.liberado&&a&&(a.status==='bloqueada'||a.status==='cancelada'))return 'bloqueado';
   if(!feita('ativacao'))return 'onboarding';return 'ok';}
+const iniciais=t=>String(t||'').replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A)\b/gi,'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'··';
+// ---------- notificações (calculadas do painel; "lida" fica neste aparelho) ----------
+function notifs(){
+  const p=S.p||{},L=[],hoje=hojeISO(),em5=new Date(Date.now()+5*864e5-3*3600e3).toISOString().slice(0,10);
+  if(estado()==='onboarding')L.push({id:'onb-'+ETAPAS.filter(e=>feita(e[0])).length,tipo:'info',ic:'🚀',t:'Conclua a configuração do portal',x:'Faltam alguns passos do onboarding.',h:'#app/inicio'});
+  (p.cobrancas||[]).forEach(b=>{if(b.vencimento<hoje)L.push({id:'cob-'+b.id+'-v',tipo:'erro',ic:'⚠️',t:'Pagamento vencido · '+brl(b.valor),x:(b.obs||'Mensalidade')+' venceu em '+dt(b.vencimento)+'.',h:'#app/inicio'});
+    else if(b.vencimento<=em5)L.push({id:'cob-'+b.id+'-p',tipo:'aviso',ic:'💳',t:'Pagamento vence em breve · '+brl(b.valor),x:'Vence '+dt(b.vencimento)+'. Pague com Pix pelo portal.',h:'#app/inicio'});});
+  (p.impostos||[]).filter(x=>x.valor!=null&&!['pago','pago_atraso'].includes(x.status_pagamento)).forEach(x=>L.push({id:'das-'+x.competencia,tipo:x.vencimento&&x.vencimento<hoje?'erro':'info',ic:'💸',t:'DAS de '+mesNome(x.competencia)+' · '+brl(x.valor),x:x.vencimento?(x.vencimento<hoje?'Venceu em ':'Vence ')+dt(x.vencimento):'Disponível em Impostos.',h:'#app/impostos'}));
+  const f=p.fechamento||{},k=f.checklist||{};const n=[!!k.notas_ok_em,!!k.prolabore_ok_em,f.extratos>0,f.despesas>0||!!k.despesas_ok_em].filter(Boolean).length;
+  if(estado()==='ok'&&n<4)L.push({id:'fech-'+f.competencia+'-'+n,tipo:f.prazo&&f.prazo<hoje?'erro':'aviso',ic:'🗓',t:'Fechamento de '+mesNome(f.competencia)+': '+n+' de 4',x:f.prazo&&f.prazo<hoje?'O prazo passou. Envie o que falta.':'Envie até '+dt(f.prazo)+'.',h:'#app/fechamento'});
+  if(p.chamados_respondidos)L.push({id:'ch-'+p.chamados_respondidos+'-'+hoje,tipo:'sucesso',ic:'💬',t:'A equipe respondeu seu chamado',x:p.chamados_respondidos+' chamado(s) com resposta nova.',h:'#app/atendimento'});
+  (S.notasRec||[]).filter(x=>x.status==='emitida').forEach(x=>L.push({id:'nota-'+x.id,tipo:'sucesso',ic:'🧾',t:'Nota emitida'+(x.numero?' nº '+x.numero:''),x:x.tomador_nome+' · '+brl(x.valor),h:'#app/notas'}));
+  (S.notasRec||[]).filter(x=>x.status==='recusada').forEach(x=>L.push({id:'notar-'+x.id,tipo:'erro',ic:'🧾',t:'Pedido de nota com pendência',x:x.resposta||'Veja a resposta da equipe.',h:'#app/notas'}));
+  if(p.situacao_fiscal&&/pendenc/i.test(p.situacao_fiscal.status||''))L.push({id:'sit-'+p.situacao_fiscal.competencia,tipo:'aviso',ic:'📊',t:'Situação fiscal com pendência',x:'A equipe está acompanhando. Veja em Documentos.',h:'#app/documentos'});
+  const cf=(p.certidoes||[]).find(x=>x.tipo==='federal');if(cf&&cf.validade&&cf.validade<hoje)L.push({id:'cert-'+cf.validade,tipo:'aviso',ic:'🧾',t:'Certidão federal vencida',x:'A equipe vai emitir a nova.',h:'#app/documentos'});
+  return L;
+}
+function lidas(){return ls('pe_lidas')||[];}
+function atualizarSino(){const L=notifs(),li=lidas();const n=L.filter(x=>!li.includes(x.id)).length;const b=$('notif-n');b.textContent=n>9?'9+':n;b.classList.toggle('hidden',!n);
+  $('bt-notif').setAttribute('aria-label','Notificações'+(n?' ('+n+' novas)':''));}
+function fecharPop(){const p=$('pop');p.classList.add('hidden');p.innerHTML='';['bt-notif','bt-av'].forEach(i=>$(i).setAttribute('aria-expanded','false'));}
+function abrirPop(btn,html){const p=$('pop');if(!p.classList.contains('hidden')&&p.dataset.de===btn){fecharPop();return;}
+  p.innerHTML=html;p.dataset.de=btn;p.classList.remove('hidden');['bt-notif','bt-av'].forEach(i=>$(i).setAttribute('aria-expanded',i===btn?'true':'false'));
+  const f=p.querySelector('a,button');if(f)f.focus();}
+document.addEventListener('click',e=>{const p=$('pop');if(p&&!p.classList.contains('hidden')&&!p.contains(e.target)&&!e.target.closest('#bt-notif,#bt-av'))fecharPop();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharPop();});
+function abrirNotif(ev){ev&&ev.stopPropagation();const L=notifs(),li=lidas();
+  abrirPop('bt-notif','<div class="pop-h"><b>Notificações</b>'+(L.length?'<button type="button" class="btn-link" style="min-height:36px" onclick="lerTodas()">Marcar todas como lidas</button>':'')+'</div>'+
+    (L.length?L.map(x=>'<a class="nt'+(li.includes(x.id)?'':' nova')+'" href="'+x.h+'" onclick="marcarLida(\''+x.id+'\')"><span class="ic '+x.tipo+'" aria-hidden="true">'+x.ic+'</span><span><b>'+esc(x.t)+'</b><span>'+esc(x.x)+'</span></span></a>').join(''):
+      '<div class="vazio" style="margin:16px;border:0">Tudo em dia por aqui. 🎉</div>'));}
+function marcarLida(id){const l=lidas();if(!l.includes(id)){l.push(id);ls('pe_lidas',l.slice(-200));}fecharPop();atualizarSino();}
+function lerTodas(){ls('pe_lidas',Array.from(new Set(lidas().concat(notifs().map(x=>x.id)))).slice(-200));fecharPop();atualizarSino();notificar('sucesso','Notificações lidas','');}
+function abrirMenuConta(ev){ev&&ev.stopPropagation();const p=S.p||{},u=p.usuario||{},c=p.cliente||{};
+  abrirPop('bt-av','<div class="mc-top"><span class="ini">'+esc(iniciais(u.nome||c.nome))+'</span><span><b>'+esc(u.nome||'Empresário')+'</b><span>'+esc((S.sess&&S.sess.user.email)||'')+'</span><br><span>'+esc(c.nome||'')+'</span></span></div><div class="mc">'+
+    '<a href="#app/perfil" onclick="fecharPop()"><span aria-hidden="true">👤</span>Meu perfil</a>'+
+    '<button type="button" onclick="fecharPop();trocarSenha()"><span aria-hidden="true">🔑</span>Trocar senha</button>'+
+    '<a href="#app/conta" onclick="fecharPop()"><span aria-hidden="true">💳</span>Minha assinatura</a>'+
+    '<button type="button" onclick="fecharPop();verContrato()"><span aria-hidden="true">📜</span>Meu contrato</button>'+
+    '<a href="#app/documentos" onclick="fecharPop()"><span aria-hidden="true">📁</span>Documentos da empresa</a>'+
+    '<div class="sep"></div>'+
+    '<a href="'+wa('Olá! Sou cliente do Portal do Empresário ('+(c.nome||'')+') e preciso de ajuda.')+'" target="_blank" rel="noopener" onclick="fecharPop()"><span aria-hidden="true">💬</span>Ajuda no WhatsApp</a>'+
+    '<button type="button" onclick="fecharPop();verPrivacidade()"><span aria-hidden="true">🔒</span>Privacidade</button>'+
+    '<div class="sep"></div><button type="button" class="sair" onclick="fecharPop();sair()"><span aria-hidden="true">↪</span>Sair</button></div>');}
 async function appRender(){
   if(!S.p){try{await carregarPainel();}catch(e){$('cont').innerHTML=msg('erro','Não carregou o portal',esc(e.message));return;}}
-  const st=estado();
-  const badge={atendimento:S.p.chamados_respondidos||0};
-  const visiveis=st==='bloqueado'?['inicio','impostos','documentos','atendimento','conta']:ABAS.map(a=>a[0]);
-  $('menu').innerHTML=ABAS.filter(a=>visiveis.includes(a[0])).map(a=>'<a href="#app/'+a[0]+'" class="'+(S.tab===a[0]?'on':'')+'"'+(S.tab===a[0]?' aria-current="page"':'')+'><span aria-hidden="true">'+a[1]+'</span>'+a[2]+(badge[a[0]]?'<span class="b">'+badge[a[0]]+'</span>':'')+'</a>').join('');
-  const tb=['inicio','impostos','fechamento','atendimento','conta'].filter(t=>visiveis.includes(t)||t==='conta');
+  const st=estado(),p=S.p,c=p.cliente||{},a=p.assinatura;
+  $('av-ini').textContent=iniciais((p.usuario&&p.usuario.nome)||c.nome);$('nav-nome').textContent=(p.usuario&&p.usuario.nome)||c.nome||'';
+  atualizarSino();
+  const badge={atendimento:p.chamados_respondidos||0};
+  const visiveis=st==='bloqueado'?['inicio','impostos','documentos','atendimento','perfil','conta']:ABAS.map(a=>a[0]);
+  let grp='',h='<div class="emp"><span class="ini">'+esc(iniciais(c.nome))+'</span><span><b>'+esc(c.nome||'')+'</b><small>'+(a?(PLANO_NOME[a.plano]||a.plano)+' · '+({ativa:'ativo',inadimplente:'em atraso',bloqueada:'bloqueado',aguardando_pagamento:'aguardando pagamento',cancelada:'cancelado'}[a.status]||a.status):'cliente piloto')+'</small></span></div>';
+  ABAS.filter(x=>visiveis.includes(x[0])).forEach(x=>{if(x[3]!==grp){grp=x[3];h+='<div class="grp">'+grp+'</div>';}
+    h+='<a href="#app/'+x[0]+'" class="'+(S.tab===x[0]?'on':'')+'"'+(S.tab===x[0]?' aria-current="page"':'')+'><span aria-hidden="true">'+x[1]+'</span>'+x[2]+(badge[x[0]]?'<span class="b">'+badge[x[0]]+'</span>':'')+'</a>';});
+  h+='<div class="ajuda"><b>Precisa de ajuda?</b>Fale com a equipe Rodrigues.<br><a href="'+wa('Olá! Sou cliente do Portal do Empresário ('+(c.nome||'')+') e preciso de ajuda.')+'" target="_blank" rel="noopener">WhatsApp</a></div>';
+  $('menu').innerHTML=h;
+  const tb=['inicio','notas','impostos','fechamento','conta'].filter(t=>visiveis.includes(t)||t==='conta');
+  const maisAtivo=!tb.slice(0,-1).includes(S.tab);
   $('tabbar').style.gridTemplateColumns='repeat('+tb.length+',1fr)';
-  $('tabbar').innerHTML=tb.map(t=>{const a=ABAS.find(x=>x[0]===t);return '<a href="#app/'+t+'" class="'+(S.tab===t?'on':'')+'"><span class="i" aria-hidden="true">'+a[1]+'</span>'+(t==='conta'?'Mais':a[2])+(badge[t]?'<span class="b">'+badge[t]+'</span>':'')+'</a>';}).join('');
-  const c=$('cont');
-  if(st==='pagamento'){c.innerHTML=telaPagamentoPendente();return;}
+  $('tabbar').innerHTML=tb.map(t=>{const x=ABAS.find(y=>y[0]===t);const on=t==='conta'?maisAtivo:S.tab===t;
+    return '<a href="#app/'+t+'" class="'+(on?'on':'')+'"><span class="i" aria-hidden="true">'+(t==='conta'?'☰':x[1])+'</span>'+(t==='conta'?'Mais':t==='notas'?'Notas':x[2])+(t==='conta'&&badge.atendimento?'<span class="b">'+badge.atendimento+'</span>':'')+'</a>';}).join('');
+  const el=$('cont');
+  if(st==='pagamento'){el.innerHTML=telaPagamentoPendente();return;}
   if(!visiveis.includes(S.tab))S.tab='inicio';
   try{
-    if(S.tab==='inicio')c.innerHTML=st==='bloqueado'?telaBloqueio():st==='onboarding'?await telaOnboarding():telaInicio();
-    else if(S.tab==='impostos')c.innerHTML=telaImpostos();
-    else if(S.tab==='fechamento')c.innerHTML=await telaFechamento();
-    else if(S.tab==='documentos')c.innerHTML=await telaDocumentos();
-    else if(S.tab==='atendimento')c.innerHTML=await telaAtendimento();
-    else if(S.tab==='servicos')c.innerHTML=await telaServicos();
-    else if(S.tab==='conta')c.innerHTML=await telaConta();
-  }catch(e){c.innerHTML=msg('erro','Algo deu errado',esc(e.message));}
-  c.focus&&c.setAttribute('tabindex','-1');
+    if(S.tab==='inicio')el.innerHTML=st==='bloqueado'?telaBloqueio():st==='onboarding'?await telaOnboarding():telaInicio();
+    else if(S.tab==='notas')el.innerHTML=await telaNotas();
+    else if(S.tab==='impostos')el.innerHTML=telaImpostos();
+    else if(S.tab==='fechamento')el.innerHTML=await telaFechamento();
+    else if(S.tab==='documentos')el.innerHTML=await telaDocumentos();
+    else if(S.tab==='atendimento')el.innerHTML=await telaAtendimento();
+    else if(S.tab==='servicos')el.innerHTML=await telaServicos();
+    else if(S.tab==='perfil')el.innerHTML=await telaPerfil();
+    else if(S.tab==='conta')el.innerHTML=await telaConta();
+  }catch(e){el.innerHTML=msg('erro','Algo deu errado',esc(e.message));}
+  el.setAttribute('tabindex','-1');
 }
+// ---------- meu perfil ----------
+async function telaPerfil(){
+  const {data}=await db.from('empresario_usuarios').select('nome,email,telefone,papel').eq('user_id',S.sess.user.id).maybeSingle();
+  const u=data||{},c=S.p.cliente||{};
+  return '<h1>Meu perfil</h1><p class="pg-sub">Seus dados de acesso e de contato.</p><div class="grid g2">'+
+    '<div class="card"><h3>Dados pessoais</h3><div class="fg"><label for="pf-nome">Nome</label><input class="in" id="pf-nome" value="'+esc(u.nome||'')+'" autocomplete="name"></div>'+
+    '<div class="fg"><label for="pf-tel">WhatsApp</label><input class="in" id="pf-tel" inputmode="tel" value="'+esc(u.telefone||'')+'" oninput="mascara(this,\'tel\')" placeholder="(24) 99999-9999"></div>'+
+    '<div class="fg"><label for="pf-email">E-mail de login</label><input class="in" id="pf-email" value="'+esc(u.email||S.sess.user.email)+'" disabled><div class="dica">Para trocar o e-mail, fale com a equipe.</div></div>'+
+    '<button type="button" class="btn btn-p" onclick="salvarPerfil()">Salvar</button></div>'+
+    '<div class="card"><h3>Empresa</h3><div class="kp" style="margin-bottom:12px"><span class="ic">🏢</span><div><b>'+esc(c.nome||'')+'</b><div style="color:var(--muted);font-size:14px">'+esc(c.documento||'')+(c.cidade?' · '+esc(c.cidade)+'/'+esc(c.estado||''):'')+'</div></div></div>'+
+    '<p style="color:var(--muted);font-size:14px;margin:0">Mudou endereço, sócios ou atividades? Peça uma alteração contratual em Serviços à parte.</p>'+
+    '<h3 style="margin-top:22px">Segurança</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-sm" onclick="trocarSenha()">🔑 Trocar senha</button><button type="button" class="btn btn-sm" onclick="sairTodos()">Sair de todos os aparelhos</button></div></div></div>';
+}
+async function salvarPerfil(){const {error}=await db.rpc('pe_atualizar_perfil',{p_nome:$('pf-nome').value,p_telefone:$('pf-tel').value});
+  if(error){notificar('erro','Não salvou',error.message);return;}notificar('sucesso','Perfil salvo','');await carregarPainel();appRender();}
+async function sairTodos(){dlg('Sair de todos os aparelhos?','<p>Você vai precisar entrar de novo em todos os celulares e computadores.</p>','<button type="button" class="btn btn-p" id="st-ok">Sim, sair de todos</button>');
+  $('st-ok').onclick=async()=>{fecharDlg();await db.auth.signOut({scope:'global'});S.sess=null;S.p=null;history.replaceState(null,'',location.pathname);mostrar('v-landing');notificar('sucesso','Você saiu de todos os aparelhos','');};}
+// ---------- notas fiscais ----------
+async function telaNotas(){
+  const aba=S.cache.nAba||'notas';
+  const [pn,tm,fn2]=await Promise.all([db.from('pe_notas').select('*').order('created_at',{ascending:false}).limit(100),db.from('pe_tomadores').select('*').order('nome'),
+    db.from('fiscal_notas').select('id,numero,data_emissao,contraparte_nome,contraparte_doc,valor_total,xml_path,pdf_path,cancelada,direcao').order('data_emissao',{ascending:false}).limit(60)]);
+  S.cache.pn=pn.data||[];S.cache.tm=tm.data||[];S.cache.fn=(fn2.data||[]).filter(x=>!x.direcao||/emit|sa[ií]da|prest/i.test(x.direcao));
+  const lib=S.p.liberado;
+  let h='<h1>Notas fiscais</h1><p class="pg-sub">Peça a emissão, acompanhe e baixe suas notas.</p>'+
+    msg('info','Emissão assistida','Você pede aqui e a equipe emite a NFS-e em até 1 dia útil. A nota volta para esta tela com PDF e XML. A emissão direta pelo portal chega em breve.')+
+    '<div class="seg" role="tablist">'+[['notas','Minhas notas'],['emitir','Emitir nota'],['tomadores','Meus clientes']].map(x=>'<button type="button" role="tab" class="'+(aba===x[0]?'on':'')+'" aria-selected="'+(aba===x[0])+'" onclick="S.cache.nAba=\''+x[0]+'\';appRender()">'+x[1]+'</button>').join('')+'</div>';
+  if(aba==='emitir'){
+    if(!lib)return h+msg('erro','Emissão bloqueada','Regularize a mensalidade para voltar a pedir notas.');
+    const ult=S.cache.pn[0]||{};const mes=hojeISO().slice(0,7);
+    h+='<div class="card" style="max-width:720px"><div class="fg"><label for="nf-tom">Cliente (tomador do serviço)</label><div style="display:flex;gap:.5rem;flex-wrap:wrap"><select class="in" id="nf-tom" style="flex:1;min-width:220px"><option value="">Escolha…</option>'+
+      S.cache.tm.map(t=>'<option value="'+t.id+'">'+esc(t.nome)+' · '+esc(t.documento)+'</option>').join('')+'</select><button type="button" class="btn" onclick="novoTomador(true)">+ Novo cliente</button></div></div>'+
+      '<div class="fg"><label for="nf-desc">Descrição do serviço</label><textarea class="in" id="nf-desc" rows="3" placeholder="Ex.: Plantão médico em dezembro/2026">'+esc(ult.descricao||'')+'</textarea></div>'+
+      '<div class="fr"><div class="fg"><label for="nf-valor">Valor (R$)</label><input class="in" id="nf-valor" inputmode="decimal" placeholder="Ex.: 4.500,00"></div>'+
+      '<div class="fg"><label for="nf-comp">Competência</label><input class="in" id="nf-comp" type="month" value="'+mes+'" max="'+mes+'"></div></div>'+
+      '<div class="fg"><label for="nf-obs">Observação para a equipe (opcional)</label><input class="in" id="nf-obs" placeholder="Ex.: ISS retido pelo tomador; incluir nº do contrato"></div>'+
+      '<button type="button" class="btn btn-p" id="nf-btn" onclick="pedirNota()">Pedir emissão</button></div>';
+  }else if(aba==='tomadores'){
+    h+='<div style="margin-bottom:12px"><button type="button" class="btn btn-p btn-sm" onclick="novoTomador()"'+(lib?'':' disabled')+'>+ Novo cliente</button></div>'+
+      (S.cache.tm.length?'<div class="lista">'+S.cache.tm.map(t=>'<div class="item"><div class="t"><b>'+esc(t.nome)+'</b><span>'+esc(t.documento)+(t.municipio?' · '+esc(t.municipio)+'/'+esc(t.uf||''):'')+(t.email?' · '+esc(t.email):'')+'</span></div>'+
+        '<button type="button" class="btn btn-sm" onclick="apagarTomador(\''+t.id+'\')">Excluir</button></div>').join('')+'</div>':'<div class="vazio">Cadastre os clientes para quem você emite nota. Fica salvo para as próximas.</div>');
+  }else{
+    const st={solicitada:['inf','com a equipe'],emitida:['ok','emitida'],recusada:['er','com pendência'],cancelada:['ne','cancelada']};
+    h+=(S.cache.pn.length?'<div class="lista" style="margin-bottom:22px">'+S.cache.pn.map(x=>{const s=st[x.status]||['ne',x.status];
+      return '<div class="item"><div class="t"><b>'+esc(x.tomador_nome||'')+' · '+brl(x.valor)+'</b><span>'+(x.numero?'Nº '+esc(x.numero)+' · ':'')+mesNome(x.competencia)+' · pedido em '+dth(x.created_at)+(x.resposta?' · '+esc(x.resposta):'')+'</span></div><span class="pill '+s[0]+'">'+s[1]+'</span>'+
+        (x.pdf_path?'<button type="button" class="btn btn-sm" onclick="baixar(\'pe-docs\',\''+esc(x.pdf_path)+'\',\'NFS-e '+esc(x.numero||'')+'.pdf\')">📄 PDF</button>':'')+
+        (x.xml_path?'<button type="button" class="btn btn-sm" onclick="baixar(\'pe-docs\',\''+esc(x.xml_path)+'\',\'NFS-e '+esc(x.numero||'')+'.xml\')">XML</button>':'')+'</div>';}).join('')+'</div>':'')+
+      '<h2 style="font-size:19px">Notas da empresa</h2>'+(S.cache.fn.length?'<div class="lista">'+S.cache.fn.map(x=>'<div class="item"><div class="t"><b>'+(x.numero?'Nº '+esc(x.numero)+' · ':'')+esc(x.contraparte_nome||'—')+'</b><span>'+dt(x.data_emissao)+' · '+brl(x.valor_total)+(x.cancelada?' · cancelada':'')+'</span></div>'+
+        (x.xml_path?'<button type="button" class="btn btn-sm" onclick="verDanfse(\''+esc(x.xml_path)+'\',\''+esc(x.numero||'')+'\')">📄 DANFSe</button><button type="button" class="btn btn-sm" onclick="baixar(\'fiscal-xml\',\''+esc(x.xml_path)+'\',\'NFS-e '+esc(x.numero||'')+'.xml\')">XML</button>':'')+'</div>').join('')+'</div>':
+        '<div class="vazio">As notas emitidas pela empresa aparecem aqui assim que a equipe importa os XMLs.</div>');
+    if(!S.cache.pn.length&&lib)h+='<p style="margin-top:16px"><button type="button" class="btn btn-p" onclick="S.cache.nAba=\'emitir\';appRender()">Pedir a primeira nota</button></p>';
+  }
+  return h;
+}
+async function verDanfse(path,num){const {data,error}=await db.storage.from('fiscal-xml').createSignedUrl(path,600);if(error){notificar('erro','Não abriu',error.message);return;}
+  window.open('/danfse/?xml='+encodeURIComponent(data.signedUrl)+'&nome='+encodeURIComponent('DANFSe '+(num||'')),'_blank','noopener');}
+function novoTomador(voltarEmitir){
+  dlg('Novo cliente (tomador)','<div class="fg"><label for="tm-doc">CNPJ ou CPF</label><input class="in" id="tm-doc" inputmode="numeric" oninput="tmDoc(this)"><div id="tm-info"></div></div>'+
+    '<div class="fg"><label for="tm-nome">Nome / razão social</label><input class="in" id="tm-nome"></div>'+
+    '<div class="fr"><div class="fg"><label for="tm-mun">Município</label><input class="in" id="tm-mun"></div><div class="fg"><label for="tm-uf">UF</label><input class="in" id="tm-uf" maxlength="2"></div></div>'+
+    '<div class="fg"><label for="tm-email">E-mail para enviar a nota (opcional)</label><input class="in" id="tm-email" type="email"></div>','<button type="button" class="btn btn-p" id="tm-ok">Salvar</button>');
+  $('tm-ok').onclick=async()=>{const d=so($('tm-doc').value);
+    if(!(d.length===14?cnpjOk(d):d.length===11&&cpfOk(d))){dlgErr('CNPJ ou CPF inválido.');return;}
+    if(!$('tm-nome').value.trim()){dlgErr('Digite o nome.');return;}
+    const {data,error}=await db.from('pe_tomadores').insert([{cliente_id:S.p.cliente.id,documento:d,nome:$('tm-nome').value.trim().slice(0,150),municipio:$('tm-mun').value.trim()||null,uf:$('tm-uf').value.trim().toUpperCase()||null,email:$('tm-email').value.trim()||null}]).select().single();
+    if(error){dlgErr(/duplicate/i.test(error.message)?'Este cliente já está cadastrado.':error.message);return;}
+    fecharDlg();notificar('sucesso','Cliente salvo',data.nome);S.cache.nAba=voltarEmitir?'emitir':'tomadores';await appRender();if(voltarEmitir&&$('nf-tom'))$('nf-tom').value=data.id;};
+}
+async function tmDoc(el){const d=so(el.value);mascara(el,d.length>11?'cnpj':'cpf');if(d.length!==14||!cnpjOk(d))return;
+  $('tm-info').innerHTML='<div class="carregando">Consultando o CNPJ…</div>';
+  try{const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+d);if(!r.ok)throw 0;const j=await r.json();
+    $('tm-nome').value=j.razao_social||'';$('tm-mun').value=j.municipio||'';$('tm-uf').value=j.uf||'';if(j.email&&!$('tm-email').value)$('tm-email').value=String(j.email).toLowerCase();
+    $('tm-info').innerHTML=/ATIVA/i.test(j.descricao_situacao_cadastral||'ATIVA')?'':msg('aviso','CNPJ com situação '+esc(j.descricao_situacao_cadastral),'Confira antes de emitir.');}catch(e){$('tm-info').innerHTML='';}}
+async function apagarTomador(id){dlg('Excluir cliente?','<p>As notas já pedidas continuam no histórico.</p>','<button type="button" class="btn" style="background:#B91C1C;border-color:#B91C1C;color:#fff" id="tx-ok">Sim, excluir</button>');
+  $('tx-ok').onclick=async()=>{const {error}=await db.from('pe_tomadores').delete().eq('id',id);if(error){dlgErr(error.message);return;}fecharDlg();notificar('sucesso','Cliente excluído','');appRender();};}
+async function pedirNota(){const t=$('nf-tom').value,v=num($('nf-valor').value),d=$('nf-desc').value.trim(),c=$('nf-comp').value;
+  if(!t){notificar('aviso','Escolha o cliente da nota','Ou cadastre um novo.');return;}if(!v||v<=0){notificar('aviso','Digite o valor','');$('nf-valor').focus();return;}if(!d){notificar('aviso','Descreva o serviço','');return;}
+  const tm=S.cache.tm.find(x=>x.id===t)||{};
+  dlg('Confirmar pedido de nota','<table class="tab"><tbody><tr><td>Cliente</td><td>'+esc(tm.nome||'')+'</td></tr><tr><td>Valor</td><td>'+brl(v)+'</td></tr><tr><td>Competência</td><td>'+mesNome(c)+'</td></tr></tbody></table><p style="margin-top:10px;font-size:14px;color:var(--muted)">'+esc(d)+'</p>',
+    '<button type="button" class="btn btn-p" id="nf-ok">Confirmar</button>');
+  $('nf-ok').onclick=async()=>{$('nf-ok').disabled=true;const {error}=await db.rpc('pe_solicitar_nota',{p_tomador:t,p_descricao:d,p_valor:v,p_competencia:c+'-01',p_obs:$('nf-obs').value.trim()||null});
+    if(error){dlgErr(error.message);$('nf-ok').disabled=false;return;}fecharDlg();notificar('sucesso','Pedido enviado','A equipe emite em até 1 dia útil. Você recebe o aviso aqui.');S.cache.nAba='notas';appRender();};}
 async function recarregar(){S.cache={};await carregarPainel();await appRender();}
 
 // ---------- pagamento pendente / bloqueio ----------
@@ -1359,10 +1565,10 @@ function cancelarPedido(id){
 async function telaConta(){
   const a=S.p.assinatura,c=S.p.cliente||{};
   const st={ativa:['ok','ativa'],aguardando_pagamento:['av','aguardando pagamento'],inadimplente:['av','em atraso'],bloqueada:['er','bloqueada'],cancelada:['ne','cancelada']};
-  return '<h1>Minha conta</h1><div class="grid g2"><div class="card"><h3>Empresa</h3><p style="margin:0">'+esc(c.nome||'')+'<br><span style="color:var(--muted)">'+esc(c.documento||'')+'</span></p></div>'+
-    '<div class="card"><h3>Plano</h3>'+(a?'<p style="margin:0">'+(PLANO_NOME[a.plano]||a.plano)+' · '+brl(a.valor_mensal)+'/mês <span class="pill '+(st[a.status]||['ne'])[0]+'">'+(st[a.status]||['',a.status])[1]+'</span><br><span style="color:var(--muted)">'+(a.inicio?dt(a.inicio)+' a '+dt(a.fim):'')+' · '+(a.forma==='cartao'?'cartão':'Pix/boleto')+'</span></p>':'<p style="margin:0;color:var(--muted)">Cliente do piloto: a cobrança segue a de hoje.</p>')+'</div>'+
+  return '<h1>Minha conta</h1><p class="pg-sub">Plano, acesso e atalhos.</p><div class="grid g2"><div class="card"><h3>Empresa</h3><p style="margin:0">'+esc(c.nome||'')+'<br><span style="color:var(--muted)">'+esc(c.documento||'')+'</span></p></div>'+
+    '<div class="card"><h3>Plano</h3>'+(a?'<p style="margin:0">'+(PLANO_NOME[a.plano]||a.plano)+' · '+brl(a.valor_mensal)+'/mês <span class="pill '+(st[a.status]||['ne'])[0]+'">'+(st[a.status]||['',a.status])[1]+'</span><br><span style="color:var(--muted)">'+(a.inicio?dt(a.inicio)+' a '+dt(a.fim):'')+' · '+({cartao:'cartão',pix_parcelado:'Pix mês a mês',pix_boleto:a.plano==='mensal'?'mês a mês':'Pix/boleto único'}[a.forma]||a.forma)+'</span></p>':'<p style="margin:0;color:var(--muted)">Cliente do piloto: a cobrança segue a de hoje.</p>')+'</div>'+
     '<div class="card"><h3>Acesso</h3><p style="margin:0 0 .6rem">'+esc(S.sess.user.email)+'</p><button type="button" class="btn btn-sm" onclick="trocarSenha()">Trocar senha</button> <button type="button" class="btn btn-sm" onclick="sair()">Sair</button></div>'+
-    '<div class="card"><h3>Mais</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-sm" href="#app/documentos">📁 Documentos</a><a class="btn btn-sm" href="#app/servicos">🛒 Serviços à parte</a><button type="button" class="btn btn-sm" onclick="verContrato()">📜 Contrato</button><button type="button" class="btn btn-sm" onclick="verPrivacidade()">🔒 Privacidade</button></div></div></div>';
+    '<div class="card"><h3>Mais</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-sm" href="#app/atendimento">💬 Atendimento'+(S.p.chamados_respondidos?' ('+S.p.chamados_respondidos+')':'')+'</a><a class="btn btn-sm" href="#app/perfil">👤 Meu perfil</a><a class="btn btn-sm" href="#app/documentos">📁 Documentos</a><a class="btn btn-sm" href="#app/servicos">🛒 Serviços à parte</a><button type="button" class="btn btn-sm" onclick="verContrato()">📜 Contrato</button><button type="button" class="btn btn-sm" onclick="verPrivacidade()">🔒 Privacidade</button></div></div></div>';
 }
 function trocarSenha(){
   dlg('Trocar senha','<div class="fg"><label for="ts-1">Nova senha</label><input class="in" id="ts-1" type="password" autocomplete="new-password"></div><div class="fg"><label for="ts-2">Repita</label><input class="in" id="ts-2" type="password" autocomplete="new-password"></div>','<button type="button" class="btn btn-p" id="ts-ok">Salvar</button>');

@@ -113,7 +113,7 @@ async function checkout(b, event) {
   const ativos = String(cfg.planos_ativos || 'mensal,semestral').replace(/\s/g, '').split(',');
   if (!['mensal', 'semestral', 'anual'].includes(b.plano) || !ativos.includes(b.plano)) throw new Erro('Escolha o plano.');
   if (b.plano === 'mensal') b.forma = 'pix_boleto';
-  if (!['cartao', 'pix_boleto'].includes(b.forma)) throw new Erro('Escolha a forma de pagamento.');
+  if (!['cartao', 'pix_boleto', 'pix_parcelado'].includes(b.forma)) throw new Erro('Escolha a forma de pagamento.');
   if (b.aceite !== true) throw new Erro('É preciso aceitar o contrato e a política de privacidade.');
   if (b.versao && cfg.contrato_versao && b.versao !== cfg.contrato_versao) throw new Erro('O contrato foi atualizado. Recarregue a página e leia a nova versão.', 409);
 
@@ -123,7 +123,7 @@ async function checkout(b, event) {
     const n = await sb('/rest/v1/contratos_aceites?select=id&ip=eq.' + encodeURIComponent(ip) + '&aceito_em=gte.' + desde);
     if (n && n.length >= 5) throw new Erro('Muitas tentativas. Tente de novo em uma hora.', 429);
   }
-  if (await equipe(email)) throw new Erro('Use outro e-mail para o Portal do Empresário.');
+  if (await equipe(email)) throw new Erro('Este e-mail já é usado por alguém da equipe Rodrigues. Para o Portal do Empresário, use outro e-mail.');
 
   // usuário de acesso (novo, ou o mesmo de um checkout que não foi pago)
   let userId = null, novo = false;
@@ -155,11 +155,13 @@ async function checkout(b, event) {
   }
 
   const pref = await mp('/checkout/preferences', { method: 'POST', body: JSON.stringify({
-    items: [{ id: 'portal-' + r.plano, title: 'Portal do Empresário — plano ' + r.plano + (!r.prepago ? ' (1ª mensalidade)' : r.forma === 'cartao' ? '' : ' (pagamento único)'),
+    items: [{ id: 'portal-' + r.plano, title: 'Portal do Empresário — plano ' + r.plano + (!r.prepago ? ' (1ª mensalidade)' : r.forma === 'pix_parcelado' ? ' (parcela 1/' + r.meses + ')' : r.forma === 'cartao' ? '' : ' (pagamento único)'),
               quantity: 1, unit_price: Number(r.cobrar), currency_id: 'BRL' }],
     payer: { name: nome.split(' ')[0], surname: nome.split(' ').slice(1).join(' '), email, identification: { type: 'CPF', number: so(b.cpf) } },
     payment_methods: !r.prepago
       ? { excluded_payment_types: [{ id: 'atm' }], installments: 1 }                       // mensal: cartão (1x), Pix ou boleto
+      : r.forma === 'pix_parcelado'
+        ? { excluded_payment_types: [{ id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }, { id: 'ticket' }, { id: 'atm' }], installments: 1 }   // só Pix
       : r.forma === 'cartao'
         ? { excluded_payment_types: [{ id: 'ticket' }, { id: 'bank_transfer' }, { id: 'atm' }, { id: 'debit_card' }], installments: Number(r.parcelas_max) || 1 }
         : { excluded_payment_types: [{ id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }], installments: 1 },
