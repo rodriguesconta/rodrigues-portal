@@ -91,8 +91,19 @@ async function preco(tipo) {
   if (!_precos) { _precos = {}; (await sb('/rest/v1/integra_precos?select=tipo,valor')).forEach(p => _precos[p.tipo] = Number(p.valor) || 0); }
   return _precos[tipo] || 0;
 }
+let _ultimoLog = null;
 async function log(x) {
-  try { await sb('/rest/v1/integra_chamadas', { method: 'POST', body: JSON.stringify({ origem: 'portal', quantidade: 1, ...x }) }); } catch (e) { console.warn('log', e.message); }
+  _ultimoLog = null;
+  try { const r = await sb('/rest/v1/integra_chamadas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ origem: 'portal', quantidade: 1, ...x }) }); _ultimoLog = r && r[0] && r[0].id; } catch (e) { console.warn('log', e.message); }
+}
+// procura um protocolo em qualquer campo da resposta
+function acharProtocolo(d) {
+  if (!d || typeof d !== 'object') return null;
+  for (const [k, v] of Object.entries(d)) {
+    if (/protocolo/i.test(k) && v && typeof v !== 'object') return String(v);
+    if (v && typeof v === 'object') { const p = acharProtocolo(v); if (p) return p; }
+  }
+  return null;
 }
 // Versões aceitas mudam por serviço no catálogo do SERPRO: tenta a lista e guarda a que funcionou
 const VERSOES = { SITFIS: ['2.0', '1.0', '2', '1'], PROCURACOES: ['1', '1.0', '2.0'] };
@@ -126,6 +137,11 @@ async function chamar1(endpoint, idSistema, idServico, versao, contribuinte, dad
   await log({ cliente_id: cliente_id || null, cnpj: contribuinte, sistema: idSistema, servico: idServico, tipo: tipoCusto, sucesso: ok, http_status: r.status, custo_unitario: ok ? await preco(tipoCusto) : 0, request_id: r.headers.get('x-request-tag') || r.headers.get('x-request-id') || null, detalhe: ok ? null : (msgs || txt).slice(0, 500) });
   let dadosResp = j.dados;
   if (typeof dadosResp === 'string') { try { dadosResp = JSON.parse(dadosResp); } catch (e) {} }
+  // registro técnico da resposta (sem PDF) para diagnóstico — fica em integra_chamadas.detalhe
+  try {
+    const semPdf = JSON.stringify(dadosResp, (k, v) => (typeof v === 'string' && v.length > 300) ? '[' + v.length + ' chars]' : v);
+    await sb('/rest/v1/integra_chamadas?id=eq.' + encodeURIComponent(_ultimoLog || ''), { method: 'PATCH', body: JSON.stringify({ detalhe: ('HTTP ' + r.status + ' status ' + (j.status ?? '-') + ' | ' + (msgs || '') + ' | dados: ' + semPdf).slice(0, 1500) }) });
+  } catch (e) {}
   return { ok, status: r.status, dados: dadosResp, mensagens: msgs, bruto: j };
 }
 
@@ -227,7 +243,7 @@ async function sitfisDe(cli, comp, linha) {
   if (!protocolo) {
     const r = await chamar('Apoiar', 'SITFIS', 'SOLICITARPROTOCOLO91', '2', cnpj, '', 'consulta', cli.id);
     const d = r.dados || {};
-    protocolo = d.protocoloRelatorio || d.protocolo || null;
+    protocolo = d.protocoloRelatorio || d.protocolo || acharProtocolo(d) || null;
     const espera = msEspera(d.tempoEspera);
     const aguardar = /AV03|tempoEspera|aguarde/i.test(r.mensagens || '');
     if (!r.ok && !protocolo && !espera && !aguardar) { await upsert({ status: 'erro', resumo_pendencias: ('Protocolo: ' + (r.mensagens || 'HTTP ' + r.status)).slice(0, 500), data_consulta: new Date().toISOString() }); return { ok: false, erro: r.mensagens }; }

@@ -10172,7 +10172,7 @@ function notificar(tipo,titulo,texto,detalhe){
 }
 // Lê as mensagens do SERPRO ("[Sucesso-Sitfis-SC01]: ... | [Aviso-Sitfis-AV03]: ...") e traduz
 const SERPRO_AMIGAVEL=[
-  [/AV03|tempoEspera/i,'info','O SERPRO está gerando o relatório','Aguarde alguns instantes e clique em "Consultar agora" de novo.'],
+  [/AV03|tempoEspera|pediu para aguardar|aguardando o serpro/i,'info','O SERPRO está gerando o relatório','Aguarde alguns instantes e clique em "Consultar agora" de novo.'],
   [/vers[aã]o inexistente/i,'erro','Versão do serviço recusada pelo SERPRO','Ajuste técnico do portal — avise o suporte.'],
   [/procura[cç][aã]o|n[aã]o possui autoriza|sem autoriza|outorg/i,'aviso','Sem procuração para a Rodrigues','O cliente precisa cadastrar a procuração no e-CAC.'],
   [/certificado|token|401|403/i,'erro','Falha de acesso ao SERPRO','Confira o certificado e as chaves em ⚙ Integra Contador.']
