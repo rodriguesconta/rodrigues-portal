@@ -762,7 +762,6 @@ tr:hover td{background:#f8fafc}
               <option value="">Categoria: todas</option>
               <option value="convencional">Convencional</option>
               <option value="digital">💻 Portal do Empresário</option>
-              <option value="piloto">🧪 Pilotos do fechamento</option>
             </select>
             <select id="ord-cli" class="si" style="width:210px" onchange="renderClis(todosClis)">
               <option value="nome">Ordenar: Nome A-Z</option>
@@ -1457,12 +1456,14 @@ tr:hover td{background:#f8fafc}
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
           <input id="ctl-busca" class="si" placeholder="🔎 Empresa ou CNPJ..." oninput="renderControle()" style="width:230px">
           <button class="btn btn-sm" onclick="carregarControle()">🔄 Atualizar</button>
+          <button class="btn btn-sm" id="ctl-btn-integra" style="display:none;background:#0f172a;color:#fff;border:none;font-weight:600" onclick="ctlIntegraConfig()">⚙ Integra Contador</button>
         </div>
       </div>
       <div class="ctl-tabs">
         <button class="active" data-t="visao" onclick="ctlTab('visao')">📊 Visão geral</button>
         <button data-t="cert" onclick="ctlTab('cert')">🔐 Certificados <span class="ctl-cnt" id="ctl-cnt-cert"></span></button>
         <button data-t="proc" onclick="ctlTab('proc')">📜 Procurações <span class="ctl-cnt" id="ctl-cnt-proc"></span></button>
+        <button data-t="sitfis" onclick="ctlTab('sitfis')">📊 Situação Fiscal <span class="ctl-cnt" id="ctl-cnt-sit"></span></button>
         <button data-t="dom" onclick="ctlTab('dom')">🗂️ Domínio Sistemas <span class="ctl-cnt" id="ctl-cnt-dom"></span></button>
         <button data-t="lic" onclick="ctlTab('lic')">📋 Licenças / Alvarás <span class="ctl-cnt" id="ctl-cnt-lic"></span></button>
         <button data-t="certidoes" onclick="ctlTab('certidoes')">🧾 Certidões <span class="ctl-cnt" id="ctl-cnt-cdt"></span></button>
@@ -1918,7 +1919,7 @@ tr:hover td{background:#f8fafc}
         <div class="fg"><label for="c-tipo-ativ">Atividade</label><select id="c-tipo-ativ" class="si" style="width:100%"><option value="">—</option><option value="servico">Serviço</option><option value="comercio">Comércio</option><option value="industria">Indústria</option></select></div>
         <div class="fg"><label for="c-anexo">Anexo do Simples</label><select id="c-anexo" class="si" style="width:100%"><option value="">—</option><option value="I">I</option><option value="II">II</option><option value="III">III</option><option value="IV">IV</option><option value="V">V</option><option value="V/III">V ou III (fator R)</option></select></div>
       </div>
-      <label style="display:inline-flex;gap:.5rem;align-items:center;cursor:pointer;min-height:44px;font-size:13px;color:#334155"><input type="checkbox" id="c-piloto" style="width:18px;height:18px;margin:0"> 🧪 Piloto do fechamento do mês pelo portal</label>
+      <label style="display:inline-flex;gap:.5rem;align-items:center;cursor:pointer;min-height:44px;font-size:13px;color:#334155"><input type="checkbox" id="c-piloto" style="width:18px;height:18px;margin:0"> 🧪 Piloto das certidões</label>
       <div style="font-size:12px;color:#64748b;margin:.4rem 0 .35rem">O que a Saúde do Controle cobra desta empresa. <b>Automático:</b> MEI/doméstica não exigem certificado; igreja (imune) não vai para o Domínio.</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 .75rem">
         <div class="fg"><label for="c-ex-cert">Certificado</label><select id="c-ex-cert" class="si" style="width:100%"><option value="">Automático</option><option value="true">Exige</option><option value="false">Não exige</option></select></div>
@@ -2547,7 +2548,7 @@ const PERM_PAGES=[
   {k:'clientes',t:'👥 Clientes'},
   {k:'caminho',t:'🎯 Caminho do Sucesso'},
   {k:'controle',t:'🛡️ Controle',subs:[
-    {k:'cert',t:'Certificados'},{k:'proc',t:'Procurações'},{k:'dom',t:'Domínio Sistemas'},{k:'lic',t:'Licenças / Alvarás'},{k:'certidoes',t:'Certidões'}
+    {k:'cert',t:'Certificados'},{k:'proc',t:'Procurações'},{k:'sitfis',t:'Situação Fiscal'},{k:'dom',t:'Domínio Sistemas'},{k:'lic',t:'Licenças / Alvarás'},{k:'certidoes',t:'Certidões'}
   ]},
   {k:'fiscal',t:'🧾 Fiscal',subs:[{k:'notas',t:'Clientes, competências e notas'},{k:'fechamento',t:'Fechamento do mês (e-mail)'},{k:'importar',t:'Importar notas / XML'},{k:'config',t:'Configuração fiscal / Receita'}]},
   {k:'cobrancas',t:'💳 Cobranças'},
@@ -5589,8 +5590,16 @@ async function carregarControle(){
     db.from('controle_licencas').select('*').order('validade',{ascending:true}),
     db.from('controle_certidoes').select('*'),
     db.from('integra_chamadas').select('created_at,tipo,quantidade,custo_unitario,origem,servico,sistema,competencia,sucesso').gte('created_at',new Date(Date.now()-400*864e5).toISOString()).limit(20000),
-    db.from('integra_precos').select('*')
+    db.from('integra_precos').select('*'),
+    db.from('integra_config').select('*').eq('id',1).maybeSingle(),
+    db.from('controle_situacao_fiscal').select('*').eq('competencia',_sitComp()),
+    db.from('controle_situacao_fiscal').select('cliente_id,status').eq('competencia',_fisMesAnt(_sitComp(),1))
   ]);
+  _ctl.faltaE3=_faltou0(res[9])||_faltou0(res[10]);
+  _ctl.integraCfg=(res[9]&&res[9].data)||{};
+  _ctl.sitMap={};((res[10]&&res[10].data)||[]).forEach(x=>_ctl.sitMap[x.cliente_id]=x);
+  _ctl.sitAnt={};((res[11]&&res[11].data)||[]).forEach(x=>_ctl.sitAnt[x.cliente_id]=x);
+  { const bi=document.getElementById('ctl-btn-integra'); if(bi)bi.style.display=userRole==='admin'?'':'none'; }
   const _faltou=r=>r&&r.error&&/relation|does not exist|schema cache/i.test(r.error.message||'');
   _ctl.faltaE1=_faltou(res[6]);
   _ctl.integra={falta:_faltou(res[7])||_faltou(res[8]),chamadas:(res[7]&&res[7].data)||[],precos:(res[8]&&res[8].data)||[]};
@@ -5631,10 +5640,13 @@ async function carregarControle(){
   cnt('ctl-cnt-cert',_ctl.rows.filter(r=>['falta','vencido','vencendo'].includes(r.stCert.k)).length);
   cnt('ctl-cnt-proc',_ctl.rows.filter(r=>r.reg.proc&&r.stPR.k!=='ok'&&r.stPG.k!=='ok').length);
   cnt('ctl-cnt-dom',_ctl.rows.filter(r=>r.reg.dom&&r.stDom.k!=='ok').length);
+  cnt('ctl-cnt-sit',_ctl.faltaE3?0:Object.values(_ctl.sitMap).filter(x=>x.status==='com_pendencias'||x.status==='erro').length);
   cnt('ctl-cnt-cdt',_ctl.faltaE1?0:_ctl.rows.filter(r=>CDT_TIPOS.some(t=>['falta','vencido','vencendo'].includes(r.stCdt[t.k].k))).length);
   cnt('ctl-cnt-lic',_ctl.rows.filter(r=>r.licVenc||r.licVencendo).length);
   renderControle();
+  if(!_ctl.faltaE3)_sitLerPendentes();
 }
+function _faltou0(r){return !!(r&&r.error&&/relation|does not exist|schema cache/i.test(r.error.message||''));}
 function _ctlFiltrados(){
   const q=(document.getElementById('ctl-busca').value||'').toLowerCase().trim(),qd=soDigitos(q);
   return _ctl.rows.filter(r=>!q||(r.c.nome||'').toLowerCase().includes(q)||(qd.length>=3&&r.doc.includes(qd)));
@@ -5654,6 +5666,7 @@ function renderControle(){
   else if(t==='dom')corpo.innerHTML=aviso+_ctlDom(L);
   else if(t==='lic')corpo.innerHTML=aviso+_ctlLic(L);
   else if(t==='certidoes')corpo.innerHTML=_ctlCertidoes(L);
+  else if(t==='sitfis')corpo.innerHTML=_ctlSitfis(L);
 }
 // ---------- VISÃO GERAL ----------
 function _ctlVisao(L){
@@ -5790,8 +5803,8 @@ function _ctlProc(L){
   const nk=(r,k)=>{if(k==='todos')return true;if(k==='sem')return r.stPR.k!=='ok'&&r.stPG.k!=='ok';if(k==='semR')return r.stPR.k!=='ok';if(k==='semG')return r.stPG.k!=='ok';if(k==='venc')return['vencendo','atencao','vencido'].includes(r.stPR.k)||['vencendo','atencao','vencido'].includes(r.stPG.k);return true;};
   const n=k=>_ctl.rows.filter(r=>nk(r,k)).length;
   let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap">'+_ctlChips([['todos','Todas',n('todos')],['sem','Sem nenhuma',n('sem')],['semR','Sem Rodrigues',n('semR')],['semG','Sem Gabriel',n('semG')],['venc','Vencendo / vencidas',n('venc')]])+
-    '<button class="btn btn-sm btn-primary" style="margin-bottom:1rem" onclick="ctlImportarProc()">📄 Atualizar pelo PDF do e-CAC</button></div>'+
-    '<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">'+_procUltimaImport()+'</div>';
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem">'+(userRole==='admin'?'<button class="btn btn-sm btn-primary" onclick="ctlProcIntegra()">⚡ Atualizar via Integra Contador</button>':'')+'<button class="btn btn-sm" onclick="ctlImportarProc()">📄 Pelo PDF do e-CAC (plano B)</button></div></div>'+
+    '<div style="font-size:12px;color:#64748b;margin:-.4rem 0 .8rem">'+_procIntegraInfo()+' · '+_procUltimaImport()+'</div>';
   const lst=L.filter(r=>nk(r,_ctl.filtro));
   const cel=(r,k)=>{const p=r[k==='rodrigues'?'pr':'pg'],st=r[k==='rodrigues'?'stPR':'stPG'];return '<td><a href="#" onclick="event.preventDefault();ctlEditarProc(\''+r.c.id+'\',\''+k+'\')">'+_pill(st.k,st.lbl)+'</a>'+(p&&p.validade?'<div style="font-size:11px;color:#64748b;margin-top:2px">até '+fmtDt(p.validade)+'</div>':'')+'</td>';};
   html+='<div class="card"><div class="card-hdr"><h2>📜 Procurações eletrônicas (e-CAC)</h2><span style="font-size:11.5px;color:#64748b">Outorgados: certificado da <b>Rodrigues</b> e do contador <b>Gabriel</b></span></div><div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Rodrigues</th><th>Gabriel</th><th>Serviços / observação</th><th>Atualizado</th></tr></thead><tbody>'+
@@ -9542,6 +9555,7 @@ function ctlIntegraPrecos(){
 }
 async function _ctlSalvarE1(e,v,quem){
   if(typeof _fechSalvarCtl==='function'&&await _fechSalvarCtl(e,v,quem))return true;
+  if(typeof _ctlSalvarE3==='function'&&await _ctlSalvarE3(e,v,quem))return true;
   if(e.tipo==='certidao'){
     const f=document.getElementById('cd-arq')&&document.getElementById('cd-arq').files[0];
     const d={situacao:v('cd-sit'),emissao:v('cd-emi'),validade:v('cd-val'),observacao:v('cd-obs')};
@@ -9601,7 +9615,6 @@ function cliCatInfo(){
 function _cliE1Badges(c){
   let b='';
   if(c.categoria_cliente==='digital')b+=' <span class="badge" style="background:#ecfeff;color:#0e7490;font-size:10.5px">💻 Portal do Empresário'+(c.plano?' · '+c.plano:'')+'</span>';
-  if(c.piloto_fechamento)b+=' <span class="badge" style="background:#fef9c3;color:#854d0e;font-size:10.5px" title="Piloto do fechamento do mês pelo portal">🧪 piloto</span>';
   if(c.das_origem==='portal')b+=' <span class="badge" style="background:#eef2ff;color:#4338ca;font-size:10.5px">DAS pelo portal</span>';
   return b;
 }
@@ -9642,14 +9655,16 @@ function _fechEtapas(r){
   const pagoOk=['pago','pago_atraso'].includes(r.status_pagamento);
   const semDas=r.valor_das!=null&&Number(r.valor_das)===0;
   const dasOk=r.valor_das!=null&&(semDas||!!r.das_path||!!r.codigo_barras);
+  const viaDom=r.das_origem!=='portal'&&tarEnv; // DAS já saiu pelo Domínio e foi enviado pela tarefa
+  const D=(k,lbl,ok,na)=>({k,lbl,ok:ok||viaDom,dom:!ok&&viaDom,na});
   if(r.regime==='mei')return[
-    {k:'das',lbl:'DAS-MEI',ok:dasOk},{k:'envio',lbl:'Envio',ok:!!r.enviado_em||tarEnv},{k:'pagamento',lbl:'Pagamento',ok:pagoOk,na:semDas}];
+    D('das','DAS-MEI',dasOk),{k:'envio',lbl:'Envio',ok:!!r.enviado_em||tarEnv},{k:'pagamento',lbl:'Pagamento',ok:pagoOk,na:semDas}];
   return[
-    {k:'receita',lbl:'Receita',ok:!!r.receita_conferida_em},
-    {k:'previa',lbl:'Prévia',ok:r.valor_previa!=null},
+    D('receita','Receita',!!r.receita_conferida_em),
+    D('previa','Prévia',r.valor_previa!=null),
     {k:'aprovacao',lbl:'Aprovação',ok:!!r.aprovado_em,na:r.das_origem!=='portal'},
-    {k:'transmissao',lbl:'Transmissão',ok:!!r.transmitido_em},
-    {k:'das',lbl:'DAS',ok:dasOk},
+    D('transmissao','Transmissão',!!r.transmitido_em),
+    D('das','DAS',dasOk),
     {k:'envio',lbl:'Envio',ok:!!r.enviado_em||tarEnv},
     {k:'pagamento',lbl:'Pagamento',ok:pagoOk,na:semDas}];
 }
@@ -9709,7 +9724,7 @@ function _fechFiltrar(){
   const q=((document.getElementById('fech-busca')||{}).value||'').toLowerCase().trim(),qd=soDigitos(q);
   const rg=(document.getElementById('fech-regime')||{}).value||'',og=(document.getElementById('fech-origem')||{}).value||'',ct=(document.getElementById('fech-cat')||{}).value||'';
   return _fech.rows.filter(r=>(!q||(r._c.nome||'').toLowerCase().includes(q)||(qd.length>=3&&soDigitos(r._c.documento).includes(qd)))&&(!rg||r.regime===rg)&&(!og||r.das_origem===og)&&
-    (!ct||(ct==='piloto'?r._c.piloto_fechamento:(r._c.categoria_cliente||'convencional')===ct)));
+    (!ct||(r._c.categoria_cliente||'convencional')===ct));
 }
 function _fechNk(r,k){
   if(k==='todos')return true;if(k==='apurar')return['receita','previa'].includes(r._etapa);
@@ -9739,9 +9754,9 @@ function renderFechamento(){
   h+='<div class="fech-fil"><input id="fech-busca" class="si" placeholder="🔎 Empresa ou CNPJ..." value="'+_esc(vals.b)+'" oninput="renderFechamento();this.focus();this.setSelectionRange(this.value.length,this.value.length)" aria-label="Buscar empresa">'+
     '<select id="fech-regime" class="si" onchange="renderFechamento()" aria-label="Regime"><option value="">Regime: todos</option><option value="simples"'+(vals.rg==='simples'?' selected':'')+'>Simples Nacional</option><option value="mei"'+(vals.rg==='mei'?' selected':'')+'>MEI</option></select>'+
     '<select id="fech-origem" class="si" onchange="renderFechamento()" aria-label="DAS sai pelo"><option value="">DAS: Domínio e portal</option><option value="dominio"'+(vals.og==='dominio'?' selected':'')+'>DAS pelo Domínio</option><option value="portal"'+(vals.og==='portal'?' selected':'')+'>DAS pelo portal</option></select>'+
-    '<select id="fech-cat" class="si" onchange="renderFechamento()" aria-label="Categoria"><option value="">Categoria: todas</option><option value="convencional"'+(vals.ct==='convencional'?' selected':'')+'>Convencional</option><option value="digital"'+(vals.ct==='digital'?' selected':'')+'>Portal do Empresário</option><option value="piloto"'+(vals.ct==='piloto'?' selected':'')+'>🧪 Pilotos</option></select></div>';
+    '<select id="fech-cat" class="si" onchange="renderFechamento()" aria-label="Categoria"><option value="">Categoria: todas</option><option value="convencional"'+(vals.ct==='convencional'?' selected':'')+'>Convencional</option><option value="digital"'+(vals.ct==='digital'?' selected':'')+'>Portal do Empresário</option></select></div>';
   const ordem=['receita','previa','aprovacao','transmissao','das','envio','pagamento','concluido'];
-  const L=base.filter(r=>_fechNk(r,_fech.filtro)).sort((a,b)=>(b._c.piloto_fechamento?1:0)-(a._c.piloto_fechamento?1:0)||(b._atraso>0)-(a._atraso>0)||ordem.indexOf(a._etapa)-ordem.indexOf(b._etapa)||(a._c.nome||'').localeCompare(b._c.nome||''));
+  const L=base.filter(r=>_fechNk(r,_fech.filtro)).sort((a,b)=>(b._atraso>0)-(a._atraso>0)||ordem.indexOf(a._etapa)-ordem.indexOf(b._etapa)||(a._c.nome||'').localeCompare(b._c.nome||''));
   if(!R.length){
     h+='<div class="card" style="text-align:center;padding:2rem 1rem"><div style="font-size:34px">🧮</div><h2 style="font-size:16px;margin:.4rem 0">Fechamento de '+nomeMes(comp)+' ainda não foi aberto</h2>'+
       '<p style="font-size:13px;color:#64748b;margin-bottom:1rem">'+(_fech.eleg.length?_fech.eleg.length+' empresa(s) do Simples e MEI entram neste fechamento.':'Nenhuma empresa do Simples ou MEI ativa encontrada.')+'</p>'+
@@ -9754,7 +9769,7 @@ function renderFechamento(){
       const rec=r.receita_conferida_em?Number(r.receita_mes)||0:r._recFiscal;
       const dots='<span class="fech-dots">'+et.map(e=>'<i class="'+(e.na?'na':e.ok?'ok':(e.k===r._etapa?'cur':''))+'" title="'+e.lbl+(e.na?' (não se aplica)':e.ok?' ✓':'')+'"></i>').join('')+'</span>';
       const pg=r._atraso>0?_pill('vencido','Em aberto há '+r._atraso+'d'):r.status_pagamento==='pago'?_pill('ok','Pago'+(r.pago_em?' '+fmtDt(r.pago_em).slice(0,5):'')):r.status_pagamento==='pago_atraso'?_pill('atencao','Pago em atraso'):(r.valor_das!=null&&Number(r.valor_das)===0)?_pill('sem','Sem DAS'):_pill('sem','—');
-      return '<tr><td class="cdt-emp"><div style="font-weight:600;color:#1e293b">'+_esc(c.nome)+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0">'+(c.piloto_fechamento?'<span class="ctl-pill atencao">🧪 piloto</span>':'')+(r.das_origem==='portal'?'<span class="ctl-pill" style="background:#eef2ff;color:#4338ca">DAS pelo portal</span>':'')+(c.categoria_cliente==='digital'?'<span class="ctl-pill" style="background:#ecfeff;color:#0e7490">💻 digital</span>':'')+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(c.documento)+'</div></td>'+
+      return '<tr><td class="cdt-emp"><div style="font-weight:600;color:#1e293b">'+_esc(c.nome)+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0">'+(r.das_origem==='portal'?'<span class="ctl-pill" style="background:#eef2ff;color:#4338ca">DAS pelo portal</span>':'')+(c.categoria_cliente==='digital'?'<span class="ctl-pill" style="background:#ecfeff;color:#0e7490">💻 digital</span>':'')+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(c.documento)+'</div></td>'+
         '<td data-l="Regime">'+(r.regime==='mei'?'MEI':'Simples'+(r.anexo||c.anexo_simples?' · '+_esc(r.anexo||c.anexo_simples):''))+'</td>'+
         '<td data-l="Receita">'+(r.regime==='mei'?'<span style="color:#94a3b8">—</span>':(rec==null?'<span style="color:#94a3b8;font-size:12px">sem notas</span>':fmt(rec))+(r.receita_conferida_em?' <span title="Conferida" style="color:#16a34a">✓</span>':''))+'</td>'+
         '<td data-l="DAS">'+(r.valor_das!=null?'<b>'+fmt(r.valor_das)+'</b>'+(r.vencimento?'<div style="font-size:11px;color:#64748b">vence '+fmtDt(r.vencimento).slice(0,5)+'</div>':''):(r.valor_previa!=null?'<span style="color:#64748b">prévia '+fmt(r.valor_previa)+'</span>':'—'))+'</td>'+
@@ -9783,7 +9798,7 @@ function fechAbrir(id){
   const r=_fechRow(id);if(!r)return;const c=r._c,comp=_fech.comp;
   _ctlEdit={tipo:'fech',id};
   const n=x=>x==null?'':String(x);
-  const sec=(k,num,tit,corpo)=>{const e=_fechEtapas(r).find(x=>x.k===k);const st=!e?'':e.na?'<span class="ctl-pill sem">não se aplica</span>':e.ok?'<span class="ctl-pill ok">✓ feito</span>':(r._etapa===k?'<span class="ctl-pill atencao">próxima</span>':'<span class="ctl-pill sem">pendente</span>');
+  const sec=(k,num,tit,corpo)=>{const e=_fechEtapas(r).find(x=>x.k===k);const st=!e?'':e.na?'<span class="ctl-pill sem">não se aplica</span>':e.dom?'<span class="ctl-pill ok" title="A tarefa DAS do mês já foi enviada">✓ pelo Domínio</span>':e.ok?'<span class="ctl-pill ok">✓ feito</span>':(r._etapa===k?'<span class="ctl-pill atencao">próxima</span>':'<span class="ctl-pill sem">pendente</span>');
     return '<div class="fech-sec'+(r._etapa===k?' cur':'')+'"><div class="fech-sec-h"><b>'+num+'. '+tit+'</b>'+st+'</div>'+corpo+'</div>';};
   const f=r._f,recF=r._recFiscal;
   const est=_simplesEstimativa(r.receita_conferida_em?r.receita_mes:(recF||0)+(Number(r.receita_ajuste)||0),r.rbt12,r.anexo||c.anexo_simples,r.fator_r);
@@ -9929,6 +9944,179 @@ async function _fechSalvarCtl(e,v,quem){
   let h=r.historico||[];hist.forEach(x=>h=h.concat([{acao:x,por:quem,em:new Date().toISOString()}]));p.historico=h;
   await _fechUpdate(r,p);
   fecharModal('m-ctl');toastRC('✓ Fechamento salvo');carregarFechamento();return true;
+}
+
+// ============================================================
+// E3 — Integra Contador ligado: configuração, procurações automáticas, situação fiscal
+// ============================================================
+async function _integraCall(body){
+  const {data:{session}}=await db.auth.getSession();
+  const r=await fetch('/.netlify/functions/integra',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+((session&&session.access_token)||'')},body:JSON.stringify(body)});
+  let j={};try{j=await r.json();}catch(e){j={erro:'HTTP '+r.status+' (a função integra está publicada?)'};}
+  if(!r.ok||j.erro)throw new Error(j.erro||('HTTP '+r.status));
+  return j;
+}
+function _integraCfg(){return (_ctl.integraCfg||{});}
+function _integraPronto(){const c=_integraCfg();return !!(c.chaves_cadastradas&&c.cert_cadastrado);}
+// ---------- Configuração (só admin) ----------
+function ctlIntegraConfig(){
+  if(userRole!=='admin'){toastRC('Só o administrador configura o Integra Contador');return;}
+  const c=_integraCfg();
+  _ctlEdit={tipo:'intcfg'};
+  const ln=(ok,t,extra)=>'<div style="display:flex;gap:.5rem;align-items:center;font-size:13px;padding:.25rem 0">'+(ok?'✅':'⬜')+' <span>'+t+(extra?' <span style="color:#64748b;font-size:12px">'+extra+'</span>':'')+'</span></div>';
+  _abrirCtl('⚙ Integra Contador (SERPRO)','Chaves e certificado vão direto para o cofre (Vault) do Supabase. Depois de salvos, ninguém vê — nem no portal, nem no código.',
+    '<div style="background:#f8fafc;border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem">'+
+      ln(c.chaves_cadastradas,'Consumer Key e Consumer Secret')+
+      ln(c.cert_cadastrado,'Certificado e-CNPJ da Rodrigues',c.cert_validade?(_esc(c.cert_titular||'')+' · válido até '+fmtDt(c.cert_validade)):'')+
+      ln(c.cpf_gabriel_cadastrado,'CPF do contador Gabriel (procurações dele)')+
+      (c.atualizado_em?'<div style="font-size:11.5px;color:#94a3b8;margin-top:.2rem">Última alteração: '+_dtBR(c.atualizado_em,true)+'</div>':'')+'</div>'+
+    '<div class="fr"><div class="fg"><label for="ic-key">Consumer Key</label><input id="ic-key" autocomplete="off" placeholder="'+(c.chaves_cadastradas?'•••• cadastrada (deixe em branco para manter)':'')+'"></div>'+
+    '<div class="fg"><label for="ic-sec">Consumer Secret</label><input id="ic-sec" type="password" autocomplete="new-password" placeholder="'+(c.chaves_cadastradas?'•••• cadastrada':'')+'"></div></div>'+
+    '<div class="ctl-drop"><div class="fg" style="margin:0"><label for="ic-pfx">Certificado e-CNPJ da Rodrigues (.pfx / .p12)</label><input type="file" id="ic-pfx" accept=".pfx,.p12" onchange="ctlIntegraLerCert()"></div>'+
+      '<div class="fg" style="margin:.5rem 0 0"><label for="ic-senha">Senha do certificado</label><input id="ic-senha" type="password" autocomplete="new-password" onchange="ctlIntegraLerCert()"></div><div id="ic-leitura" style="font-size:12px;margin-top:.4rem"></div></div>'+
+    '<div class="fg"><label for="ic-cpf">CPF do contador Gabriel</label><input id="ic-cpf" inputmode="numeric" placeholder="'+(c.cpf_gabriel_cadastrado?'•••• cadastrado':'só números')+'"></div>'+
+    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm" onclick="ctlIntegraTestar(this)" '+(_integraPronto()?'':'disabled title="Salve as chaves e o certificado primeiro"')+'>🔌 Testar conexão</button><span id="ic-teste" style="font-size:12.5px"></span></div>');
+  window._icCert=null;
+}
+async function ctlIntegraLerCert(){
+  const f=document.getElementById('ic-pfx').files[0],out=document.getElementById('ic-leitura');window._icCert=null;if(!f)return;
+  const senha=document.getElementById('ic-senha').value;
+  if(!senha){out.innerHTML='<span style="color:#64748b">Digite a senha para conferir o certificado.</span>';return;}
+  out.textContent='⏳ Conferindo certificado...';
+  try{
+    const forge=await _carregarForge();
+    const buf=new Uint8Array(await f.arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));
+    const p12=forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(bin),false,senha);
+    const bags=(p12.getBags({bagType:forge.pki.oids.certBag})[forge.pki.oids.certBag]||[]).map(b=>b.cert).filter(Boolean);
+    const cert=bags.find(c=>!(c.getExtension('basicConstraints')||{}).cA)||bags[0];if(!cert)throw new Error('certificado não encontrado');
+    const cn=(cert.subject.getField('CN')||{}).value||'';const na=cert.validity.notAfter;
+    const iso=na.getFullYear()+'-'+String(na.getMonth()+1).padStart(2,'0')+'-'+String(na.getDate()).padStart(2,'0');
+    const doc=(cn.match(/:(\d{11,14})\s*$/)||[])[1]||'';
+    window._icCert={b64:btoa(bin),titular:cn.replace(/:\d+\s*$/,''),cnpj:doc,validade:iso};
+    const venc=new Date(iso+'T12:00:00')<new Date();
+    out.innerHTML='<span style="color:'+(venc?'#dc2626':'#16a34a')+';font-weight:600">'+(venc?'⚠ Vencido em ':'✓ Senha confere · válido até ')+na.toLocaleDateString('pt-BR')+'</span>'+(doc&&doc!==RODRIGUES_CNPJ_PROC?'<div style="color:#dc2626;font-weight:600">⚠ Este certificado é do documento '+doc+', não da Rodrigues (55.650.943/0001-51).</div>':'');
+  }catch(e){out.innerHTML='<span style="color:#dc2626">Não consegui abrir ('+(/mac|password|Invalid/i.test(e.message)?'senha incorreta?':_esc(e.message))+').</span>';}
+}
+async function ctlIntegraTestar(btn){
+  const out=document.getElementById('ic-teste');btn.disabled=true;out.textContent='⏳ Pedindo token ao SERPRO...';
+  try{const j=await _integraCall({acao:'teste'});out.innerHTML='<span style="color:#16a34a;font-weight:600">✓ Conectado! Token válido até '+_dtBR(j.expira_em,true)+'</span>';}
+  catch(e){out.innerHTML='<span style="color:#dc2626">✗ '+_esc(e.message)+'</span>';}
+  btn.disabled=false;
+}
+async function _ctlSalvarE3(e,v,quem){
+  if(e.tipo!=='intcfg')return false;
+  const key=v('ic-key'),sec=v('ic-sec'),cpf=soDigitos(v('ic-cpf')),f=document.getElementById('ic-pfx').files[0];
+  if(f&&!window._icCert)throw new Error('Digite a senha correta do certificado para conferir antes de salvar.');
+  if(cpf&&cpf.length!==11)throw new Error('CPF do Gabriel inválido.');
+  if((key&&!sec)||(!key&&sec))throw new Error('Informe a Consumer Key e o Consumer Secret juntos.');
+  if(!key&&!f&&!cpf)throw new Error('Nada para salvar.');
+  const c=window._icCert||{};
+  const {error}=await db.rpc('integra_config_salvar',{p_consumer_key:key||null,p_consumer_secret:sec||null,p_pfx_b64:c.b64||null,p_senha:f?document.getElementById('ic-senha').value:null,p_cpf_gabriel:cpf||null,p_cert_titular:c.titular||null,p_cert_cnpj:c.cnpj||null,p_cert_validade:c.validade||null});
+  if(error)throw new Error(error.message);
+  window._icCert=null;['ic-key','ic-sec','ic-senha','ic-cpf'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  toastRC('✓ Integra Contador salvo no cofre');
+  const {data}=await db.from('integra_config').select('*').eq('id',1).maybeSingle();_ctl.integraCfg=data||_ctl.integraCfg;
+  ctlIntegraConfig();return true;
+}
+// ---------- Lote rodado pelo navegador (enquanto a tela estiver aberta) ----------
+async function _integraLote(acao,extra,rotulo){
+  if(!_integraPronto()){toastRC('Configure o Integra Contador primeiro (⚙ Integra Contador)');return;}
+  if(window._integraRodando){toastRC('Já tem uma consulta em andamento');return;}
+  window._integraRodando=true;let tot=0,erros=0,volta=0;
+  try{
+    for(;volta<40;volta++){
+      toastRC('⏳ '+rotulo+': '+tot+' empresa(s) consultada(s)...');
+      const j=await _integraCall(Object.assign({acao},extra||{}));
+      (j.feitos||[]).forEach(f=>{tot++;const rs=[f.rodrigues,f.gabriel,f].filter(x=>x&&x.ok===false);if(rs.length)erros++;});
+      if(!j.faltam||!(j.feitos||[]).length)break;
+    }
+    toastRC('✓ '+rotulo+': '+tot+' empresa(s)'+(erros?' · '+erros+' com erro (veja a observação)':''));
+  }catch(e){alert(rotulo+' — erro: '+e.message);}
+  finally{window._integraRodando=false;carregarControle();}
+}
+function ctlProcIntegra(){_integraLote('procuracoes',{},'Procurações via Integra');}
+function _procIntegraInfo(){
+  const c=_integraCfg();
+  const ult=c.ult_procuracoes_em?'Última atualização: '+_dtBR(c.ult_procuracoes_em,true)+' – via Integra':'Integra: ainda não rodou';
+  return ult+' · automático toda sexta às 7h';
+}
+// ---------- SITUAÇÃO FISCAL ----------
+const SIT_ST={regular:{k:'ok',l:'Regular'},pendencia_leve:{k:'atencao',l:'Pendência leve'},com_pendencias:{k:'vencido',l:'Com pendências'},erro:{k:'falta',l:'Erro na consulta'},processando:{k:'sem',l:'Processando...'},a_ler:{k:'sem',l:'Lendo PDF...'}};
+function _sitComp(){return _ctl.sitComp||(_ctl.sitComp=mesAtual());}
+function _ctlSitfis(L){
+  if(_ctl.faltaE3)return '<div class="alert alert-e">⚠️ Falta rodar o <b>e3-integra.sql</b> no Supabase. Depois clique em Atualizar.</div>';
+  const comp=_sitComp(),S=_ctl.sitMap||{};
+  const st=r=>{const x=S[r.c.id];return x?x.status:'sem';};
+  const nk=(r,k)=>k==='todos'||(k==='sem'?!S[r.c.id]:st(r)===k);
+  const n=k=>_ctl.rows.filter(r=>nk(r,k)).length;
+  let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.6rem">'+
+    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><label for="sit-comp" style="font-size:12.5px;font-weight:700;color:#334155">Competência</label><input type="month" id="sit-comp" class="si" style="width:170px" value="'+comp+'" onchange="_ctl.sitComp=this.value;carregarControle()"></div>'+
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+(userRole==='admin'?'<button class="btn btn-sm btn-primary" onclick="ctlSitfisTodos()">⚡ Consultar todos (com procuração)</button>':'')+'</div></div>'+
+    '<div style="font-size:12px;color:#64748b;margin-bottom:.7rem">'+(_integraPronto()?'Automático no dia 1 às 7h para quem tem procuração Rodrigues ativa'+(_integraCfg().ult_sitfis_em?' · última rotina completa: '+_dtBR(_integraCfg().ult_sitfis_em,true):''):'⚠ Integra Contador ainda não configurado — '+(userRole==='admin'?'<a href="#" onclick="event.preventDefault();ctlIntegraConfig()">configurar agora</a>':'peça ao Ezequiel'))+'</div>'+
+    _ctlChips([['todos','Todas',n('todos')],['com_pendencias','Com pendências',n('com_pendencias')],['pendencia_leve','Pendência leve',n('pendencia_leve')],['regular','Regulares',n('regular')],['sem','Sem consulta',n('sem')],['erro','Erros',n('erro')]]);
+  const peso={com_pendencias:5,erro:4,pendencia_leve:3,processando:2,a_ler:2,sem:1,regular:0};
+  const lst=L.filter(r=>nk(r,_ctl.filtro)).sort((a,b)=>(peso[st(b)]||0)-(peso[st(a)]||0)||a.c.nome.localeCompare(b.c.nome));
+  h+='<div class="card"><div class="card-hdr"><h2>📊 Situação fiscal — '+nomeMes(comp)+' <span style="font-size:12px;color:#94a3b8;font-weight:400">('+lst.length+')</span></h2><span style="font-size:11.5px;color:#64748b">Relatório de Situação Fiscal da Receita/PGFN (SITFIS) via Integra Contador</span></div>'+
+    '<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Proc. Rodrigues</th><th>Situação</th><th>Pendências</th><th>Consultado</th><th></th></tr></thead><tbody>'+
+    (lst.map(r=>{const x=S[r.c.id];const s=x?SIT_ST[x.status]||{k:'sem',l:x.status}:{k:'sem',l:'Sem consulta'};
+      return '<tr>'+_empCell(r).replace('<td>','<td class="cdt-emp">')+'<td data-l="Proc. Rodrigues">'+_pill(r.stPR.k,r.stPR.lbl)+'</td>'+
+        '<td data-l="Situação">'+_pill(s.k,s.l)+'</td>'+
+        '<td data-l="Pendências" style="font-size:12px;color:#475569;max-width:320px">'+(x&&x.resumo_pendencias?_esc(x.resumo_pendencias).slice(0,260):'—')+'</td>'+
+        '<td data-l="Consultado" style="font-size:11.5px;color:#64748b;white-space:nowrap">'+(x&&x.data_consulta?_dtBR(x.data_consulta,true):'—')+'</td>'+
+        '<td style="white-space:nowrap">'+(x&&x.storage_path?'<button class="btn btn-sm" onclick="ctlBaixar(\''+x.storage_path.replace(/'/g,"\\'")+'\')">📄 PDF</button> ':'')+
+        '<button class="btn btn-sm" onclick="ctlSitfisUm(\''+r.c.id+'\',this)">⚡ Consultar agora</button></td></tr>';}).join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro</td></tr>')+
+    '</tbody></table></div></div>';
+  return h;
+}
+async function ctlSitfisUm(cliId,btn){
+  if(!_integraPronto()){toastRC('Configure o Integra Contador primeiro');return;}
+  if(btn){btn.disabled=true;btn.textContent='⏳ Consultando...';}
+  try{
+    for(let i=0;i<8;i++){
+      const j=await _integraCall({acao:'sitfis',cliente_id:cliId,competencia:_sitComp()});
+      const f=(j.feitos||[])[0]||{};
+      if(f.ok===false)throw new Error(f.erro||'erro na consulta');
+      if(!f.processando)break;
+      await new Promise(z=>setTimeout(z,Math.min(Math.max(f.espera||4000,3000),10000)));
+    }
+    toastRC('✓ Relatório recebido');
+  }catch(e){alert('Situação fiscal — erro: '+e.message);}
+  carregarControle();
+}
+function ctlSitfisTodos(){_integraLote('sitfis',{competencia:_sitComp()},'Situação fiscal');}
+// Lê os PDFs recebidos (status a_ler) e classifica; pendência nova vira tarefa urgente para o Ezequiel
+function _sitClassificar(txt){
+  const n=_cdtNorm(txt);
+  const linhas=String(txt||'').split('\n').map(s=>s.trim()).filter(s=>/pend[eê]ncia\s*[-–]/i.test(s));
+  const uniq=[...new Set(linhas.map(s=>s.replace(/\s+/g,' ').slice(0,120)))];
+  if(!uniq.length&&/nao foram detectadas pendencias/.test(n))return{status:'regular',resumo:'Sem pendências na Receita Federal e na PGFN.'};
+  if(!uniq.length)return{status:/pendencia/.test(n)?'pendencia_leve':'regular',resumo:/pendencia/.test(n)?'Confira o PDF (o portal não conseguiu ler os detalhes).':'Nenhuma pendência encontrada no relatório.'};
+  const grave=uniq.some(s=>/d[eé]bito|omiss|d[ií]vida ativa|inscri|aus[eê]ncia de declara|parcelamento.*(atraso|rescindido)/i.test(s));
+  return{status:grave?'com_pendencias':'pendencia_leve',resumo:uniq.slice(0,6).join(' · ')};
+}
+async function _sitLerPendentes(){
+  const S=_ctl.sitMap||{};const lst=Object.values(S).filter(x=>x.status==='a_ler'&&x.storage_path);
+  if(!lst.length||window._sitLendo)return;window._sitLendo=true;let mudou=false;
+  try{
+    for(const x of lst){
+      try{
+        const {data:u}=await db.storage.from('controle-docs').createSignedUrl(x.storage_path,120);if(!u)continue;
+        const blob=await (await fetch(u.signedUrl)).blob();
+        const cl=_sitClassificar(await _procTextoPdf(blob));
+        const upd={status:cl.status,resumo_pendencias:cl.resumo};
+        if(cl.status==='com_pendencias'&&!x.tarefa_criada){
+          const ant=(_ctl.sitAnt||{})[x.cliente_id];
+          if(!ant||ant.status!=='com_pendencias'){
+            const c=_ctl.todosCli.find(k=>k.id===x.cliente_id)||{};const pz=new Date();pz.setDate(pz.getDate()+3);const prazo=pz.toISOString().slice(0,10);
+            await db.from('tarefas').insert([{titulo:'⚠ Situação fiscal com pendências — '+(c.nome||''),descricao:'Relatório de Situação Fiscal ('+nomeMes(x.competencia)+') via Integra Contador:\n'+cl.resumo+'\n\nAbra Controle › Situação Fiscal para baixar o PDF.',data_prazo:prazo,cliente_id:x.cliente_id,prioridade:'urgente',responsavel:'Ezequiel',tipo:'avulsa',status:'pendente',competencia:prazo.slice(0,7)}]);
+          }
+          upd.tarefa_criada=true;
+        }
+        await db.from('controle_situacao_fiscal').update(upd).eq('id',x.id);Object.assign(x,upd);mudou=true;
+      }catch(e){console.warn('sitfis ler',e);}
+    }
+  }finally{window._sitLendo=false;}
+  if(mudou&&_ctl.tab==='sitfis')renderControle();
 }
 
 </script>
