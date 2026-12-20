@@ -94,8 +94,19 @@ async function preco(tipo) {
 async function log(x) {
   try { await sb('/rest/v1/integra_chamadas', { method: 'POST', body: JSON.stringify({ origem: 'portal', quantidade: 1, ...x }) }); } catch (e) { console.warn('log', e.message); }
 }
-// Chamada genérica ao gateway
+// Versões aceitas mudam por serviço no catálogo do SERPRO: tenta a lista e guarda a que funcionou
+const VERSOES = { SITFIS: ['2.0', '1.0', '2', '1'], PROCURACOES: ['1', '1.0', '2.0'] };
+const _versaoOk = {};
 async function chamar(endpoint, idSistema, idServico, versao, contribuinte, dados, tipoCusto, cliente_id) {
+  const lista = _versaoOk[idSistema] ? [_versaoOk[idSistema]] : (VERSOES[idSistema] || [versao]);
+  let r;
+  for (const v of lista) {
+    r = await chamar1(endpoint, idSistema, idServico, v, contribuinte, dados, tipoCusto, cliente_id);
+    if (!/vers[aã]o inexistente/i.test(r.mensagens || '')) { if (r.ok) _versaoOk[idSistema] = v; return r; }
+  }
+  return r;
+}
+async function chamar1(endpoint, idSistema, idServico, versao, contribuinte, dados, tipoCusto, cliente_id) {
   const t = await token(false);
   const body = {
     contratante: { numero: RODRIGUES, tipo: 2 },

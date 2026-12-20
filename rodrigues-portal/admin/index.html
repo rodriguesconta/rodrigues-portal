@@ -5819,6 +5819,7 @@ function ctlEditarProc(id,outorgado){
   _abrirCtl('📜 Procuração — '+(outorgado==='rodrigues'?'Rodrigues Assessoria':'Contador Gabriel'),_esc(r.c.nome)+' · '+docHtml(r.c.documento),
     '<div class="fr"><div class="fg"><label>Situação</label><select id="cp-st" class="si" style="width:100%">'+Object.keys(CTL_PROC_ST).map(k=>'<option value="'+k+'"'+((p.status||'ativa')===k?' selected':'')+'>'+CTL_PROC_ST[k]+'</option>').join('')+'</select></div>'+
     '<div class="fg"><label>Validade</label><input type="date" id="cp-val" value="'+(p.validade||'')+'"></div></div>'+
+    (_integraPronto()?'<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><button type="button" class="btn btn-sm btn-primary" onclick="ctlProcIntegraUm(\''+id+'\',this)">⚡ Consultar esta empresa no Integra</button><span id="cp-int" style="font-size:12px;color:#64748b">Rodrigues e Gabriel · ~R$ 0,48</span></div>':'')+
     '<div class="fg"><label>Serviços autorizados</label><input id="cp-serv" value="'+_esc(p.servicos||'')+'" placeholder="Ex.: Todos os serviços / Simples Nacional, eSocial, DCTFWeb..."></div>'+
     '<div class="fg"><label>Observação</label><input id="cp-obs" value="'+_esc(p.observacao||'')+'"></div>'+
     (p.updated_at?'<div style="font-size:11.5px;color:#94a3b8">Última atualização: '+_dtBR(p.updated_at,true)+(p.atualizado_por?' · '+_esc(p.atualizado_por):'')+'</div>':''));
@@ -10126,6 +10127,17 @@ async function _sitLerPendentes(){
   if(mudou&&_ctl.tab==='sitfis')renderControle();
 }
 
+
+async function ctlProcIntegraUm(cliId,btn){
+  const out=document.getElementById('cp-int');btn.disabled=true;out.textContent='⏳ Consultando no SERPRO...';
+  try{
+    const j=await _integraCall({acao:'procuracoes',cliente_id:cliId});const f=(j.feitos||[])[0]||{};
+    const fm=(n,x)=>!x?'':'<div>'+n+': '+(x.ok?'<b style="color:'+(x.status==='ativa'?'#16a34a':'#dc2626')+'">'+(x.status==='ativa'?'Ativa'+(x.validade?' até '+fmtDt(x.validade):''):'Não possui')+'</b>':'<b style="color:#dc2626">erro — '+_esc(x.erro||'')+'</b>')+'</div>';
+    out.innerHTML=f.cliente?fm('Rodrigues',f.rodrigues)+fm('Gabriel',f.gabriel):'Sem resultado (a empresa precisa de CNPJ e não pode estar como "Procuração: não exige").';
+    carregarControle();
+  }catch(e){out.innerHTML='<b style="color:#dc2626">✗ '+_esc(e.message)+'</b>';}
+  btn.disabled=false;
+}
 </script>
 </body>
 </html>
