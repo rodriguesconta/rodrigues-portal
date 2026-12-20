@@ -124,14 +124,14 @@ body.modo-app #topo .wrap{max-width:none}
 .vis .t-ck{opacity:1}.vis .t-ck.ok i{background:var(--green);border-color:var(--green)}
 .vis .t-ck:nth-child(2){transition-delay:.3s}.vis .t-ck:nth-child(3){transition-delay:.6s}.vis .t-ck:nth-child(4){transition-delay:.9s}.vis .t-ck:nth-child(5){transition-delay:1.2s}
 .t-das b{font-size:16px;letter-spacing:-.02em}
-.t-btn{display:inline-block;margin-top:7px;padding:6px 10px;border-radius:999px;background:var(--grad);font-weight:700;font-size:10.5px;color:#04121F}
+.t-btn{display:inline-block;margin-top:7px;padding:6px 10px;border-radius:8px;background:#3254E2;font-weight:700;font-size:10.5px;color:#fff}
 .spark{width:100%;height:46px;margin-top:4px}
 .spark path.l{fill:none;stroke:url(#gSpark);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset 2s ease .4s}
 .vis .spark path.l{stroke-dashoffset:0}
-.t-tab{position:absolute;bottom:0;left:0;right:0;height:52px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:16px}
+.t-tab{position:absolute;bottom:0;left:0;right:0;height:52px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;color:#8A8FA6}
 .chipf{position:absolute;display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:14px;background:rgba(11,18,51,.8);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-size:13px;font-weight:600;box-shadow:0 20px 40px -20px rgba(0,0,0,.6);animation:boia 6s ease-in-out infinite;white-space:nowrap}
 .chipf small{display:block;font-weight:500;color:#AAB3D6;font-size:11.5px}
-.chipf .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--grad);color:#04121F;font-size:15px}
+.chipf .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--grad);color:#04121F}
 .chipf.c1{left:-4%;top:14%}.chipf.c2{right:-6%;top:44%;animation-delay:-2s}.chipf.c3{left:2%;bottom:16%;animation-delay:-4s}
 @media(min-width:980px){.palco{justify-content:flex-end;padding-right:10px}.chipf.c1{left:0;top:12%}.chipf.c2{left:-6%;right:auto;top:43%}.chipf.c3{left:2%;bottom:14%}}
 @keyframes boia{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
@@ -282,7 +282,7 @@ footer.rod a{color:#CBD2EE}
 @media(min-width:900px){.barra-pagar{display:none}}
 /* mensagens (padrão Rodrigues: sucesso verde · processando azul · aviso âmbar · erro vermelho) */
 .msg{display:flex;gap:.6rem;align-items:flex-start;border-radius:var(--rs);padding:12px 14px;border:1px solid;font-size:14.5px;margin-bottom:12px}
-.msg .ic{font-size:18px;line-height:1.2}.msg b{display:block}
+.msg .ic{display:flex;flex:none;margin-top:1px}.msg b{font-weight:700}.msg b.mt{display:block;margin-bottom:1px}
 .msg.sucesso{background:#F0FDF4;border-color:#BBF7D0;color:#14532D}
 .msg.info{background:#EFF6FF;border-color:#BFDBFE;color:#1E3A8A}
 .msg.aviso{background:#FFFBEB;border-color:#FDE68A;color:#78350F}
@@ -399,6 +399,88 @@ body.modo-app{background:#F3F5F2}
 @media(max-width:899px){.wa-fab{bottom:84px}}
 body.modo-app #topo{background:#050A1F}
 
+/* ===== padrão visual 2d: componentes de produto (sem emojis, botões padrão, layout fluido) ===== */
+:root{--brand:#3254E2;--brand2:#2440C4;--brand-soft:#EEF2FE;--ok-c:#15803D}
+.ico{display:inline-block;vertical-align:middle;flex:none}
+.btn{border-radius:10px;min-height:44px;padding:.6rem 1.05rem;font-size:14.5px;gap:.5rem;box-shadow:0 1px 2px rgba(5,10,31,.06);transition:background .15s,border-color .15s,box-shadow .15s,color .15s}
+.btn:hover{transform:none;border-color:#C5CBC2;background:#F7F8F6}
+.btn-sm{min-height:38px;padding:.4rem .8rem;font-size:13.5px;border-radius:9px}
+.btn-p,.btn-p:hover{color:#fff}
+.btn-p{background:var(--brand);border-color:var(--brand);box-shadow:0 1px 2px rgba(5,10,31,.12),inset 0 1px 0 rgba(255,255,255,.14)}
+.btn-p:hover{background:var(--brand2);border-color:var(--brand2);box-shadow:0 4px 14px -6px rgba(50,84,226,.6)}
+.btn-p::after{display:none}
+.btn-ink:hover{background:#141C3F;border-color:#141C3F}
+.btn-wa{background:#16A34A;border-color:#16A34A;color:#fff}.btn-wa:hover{background:#15803D;border-color:#15803D;color:#fff}
+.btn-ghost:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(50,84,226,.35)}
+.btn-link{color:var(--brand)}
+.in{border-radius:10px;border:1px solid #D5D9D2}
+.in:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(50,84,226,.15)}
+.opc{border-radius:12px;border:1px solid #D5D9D2}
+.opc input{accent-color:var(--brand)}
+.opc:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.pill{display:inline-flex;align-items:center;gap:.35rem;border-radius:6px;padding:.22rem .55rem;font-size:12px;font-weight:600}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
+.card{border-radius:14px}.item{border-radius:12px}.etapa{border-radius:14px}
+.etapa .n{background:#EEF0EC;color:var(--ink)}.etapa.ok .n{background:#16A34A;color:#fff}
+.ck .bx{border-radius:7px}.ck.feito .bx{background:#16A34A;border-color:#16A34A}
+.passos li.on,.passos li.ok{border-color:var(--brand)}.passos li.ok{color:var(--brand)}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .8s linear infinite}
+/* layout: conteúdo centralizado no espaço disponível, mesma margem do topo, sem rolagem interna visível */
+@media(min-width:900px){.app{grid-template-columns:260px minmax(0,1fr)}}
+.conteudo{width:100%;max-width:1440px;margin:0 auto}
+@media(min-width:900px){.conteudo{padding:30px 40px 64px}}
+body.modo-app #topo .wrap{max-width:none;padding:0 24px}
+.menu{scrollbar-width:none}.menu::-webkit-scrollbar{display:none}
+@media(min-width:900px){.menu{padding:16px 14px}}
+.menu a{min-height:42px;padding:.55rem .8rem;border-radius:10px;font-size:14.5px}
+.menu a .ico{opacity:.85}.menu a.on .ico{opacity:1;color:var(--mint)}
+.menu .grp{padding:12px 12px 4px}
+.menu .ajuda a{gap:.4rem}
+.tabbar a .i{display:grid;place-items:center;height:24px}
+.tabbar a.on{color:var(--brand)}
+.nt .ic.erro{color:#B91C1C}.nt .ic.aviso{color:#B45309}.nt .ic.sucesso{color:#15803D}.nt .ic.info{color:#1D4ED8}
+.mc a .ico,.mc button .ico{color:#5B6178}.mc .sair .ico{color:var(--red)}
+.kp .ic{color:var(--brand);background:var(--brand-soft)}
+.seg button.on{color:var(--brand)}
+/* valor em reais */
+.money{position:relative}
+.money>span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600;font-size:15px;pointer-events:none}
+.money .in{padding-left:42px;font-variant-numeric:tabular-nums}
+/* arquivo */
+.file{position:relative;display:flex;align-items:center;gap:.7rem;min-height:48px;padding:5px 12px 5px 5px;border:1px dashed #C7CCC4;border-radius:10px;background:#FAFBF9;cursor:pointer;transition:border-color .15s,background .15s}
+.file:hover{border-color:var(--brand);background:var(--brand-soft)}
+.file:focus-within{box-shadow:0 0 0 3px rgba(50,84,226,.2);border-color:var(--brand)}
+.file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file-b{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .8rem;border-radius:8px;background:#fff;border:1px solid #D5D9D2;font-weight:600;font-size:13.5px;white-space:nowrap}
+.file-n{flex:1;min-width:0;line-height:1.2;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file.tem{border-style:solid;border-color:var(--brand);background:#fff}.file.tem .file-n{color:var(--ink);font-weight:500}
+/* seletor de mês */
+.mbar{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-bottom:18px}
+.mbar-t{display:inline-flex;align-items:center;gap:.45rem;font-size:14px;color:var(--muted)}
+.mnav{display:inline-flex;align-items:center;gap:2px;padding:4px;background:#fff;border:1px solid #D5D9D2;border-radius:12px;box-shadow:0 1px 2px rgba(5,10,31,.05)}
+.mnav-b{width:38px;height:38px;border-radius:9px;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.mnav-b:hover:not(:disabled){background:#F1F3F0}.mnav-b:disabled{opacity:.3;cursor:default}
+.mnav-l{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:38px;min-width:210px;padding:0 12px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;cursor:pointer;color:var(--ink)}
+.mnav-l:hover{background:#F1F3F0}.mnav-l .ico:first-child{color:var(--brand)}
+.mnpop{position:absolute;z-index:150;width:300px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px -20px rgba(5,10,31,.4);padding:12px;animation:surge .15s ease}
+.mnpop-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.mnpop-h b{font-size:15px;font-variant-numeric:tabular-nums}
+.mnpop-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mnpop-g button{position:relative;height:44px;border-radius:10px;border:1px solid transparent;background:#F5F6F4;font-weight:600;font-size:14px;cursor:pointer;text-transform:capitalize;color:var(--ink)}
+.mnpop-g button:hover:not(:disabled){border-color:var(--brand);background:var(--brand-soft)}
+.mnpop-g button.on{background:var(--brand);color:#fff}
+.mnpop-g button.hoje:not(.on){border-color:#BFCBF8}
+.mnpop-g button:disabled{opacity:.35;cursor:default}
+.d{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none}.d.ok{background:#16A34A}.d.parcial{background:#F59E0B}
+.mnpop-g .d{position:absolute;top:6px;right:7px}
+.mnpop-g button.on .d{box-shadow:0 0 0 2px #fff}
+.mnpop-leg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}.mnpop-leg span{display:inline-flex;align-items:center;gap:5px}
+/* vídeo */
+.video{position:relative;aspect-ratio:16/9;width:100%;max-width:760px;border-radius:12px;overflow:hidden;background:#050A1F;margin:6px 0 16px;box-shadow:0 12px 30px -16px rgba(5,10,31,.5)}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.wa-fab{background:#16A34A;color:#fff;border-radius:12px;box-shadow:0 12px 28px -10px rgba(22,163,74,.7)}
+.fg label.file{margin:0;padding-top:5px;padding-bottom:5px;font-weight:400;letter-spacing:0;text-transform:none}.file-n{display:block;align-self:center;margin:0}
+
 </style>
 </head>
 <body>
@@ -442,7 +524,7 @@ body.modo-app #topo{background:#050A1F}
           <h1 class="rv d1">Sua contabilidade no celular. <span class="serif grad-t">Você no comando.</span></h1>
           <p class="lead rv d2">Para quem presta serviço no Simples Nacional. Você acompanha, envia e paga pelo portal; todo dia 10 a Rodrigues fecha o seu mês: fiscal, pró-labore e contábil.</p>
           <div class="cta rv d3">
-            <a class="btn btn-p" href="#contratar">Começar agora →</a>
+            <a class="btn btn-p" href="#contratar">Começar agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
             <a class="btn btn-ghost" href="#simulador">Simular meu imposto</a>
           </div>
           <div class="mini-ok rv d4"><span>Contador registrado no CRC</span><span>Sem papelada</span><span>Pronto em minutos</span></div>
@@ -454,26 +536,26 @@ body.modo-app #topo{background:#050A1F}
               <div class="notch"></div>
               <div class="t-top"><span>9:41</span><span>● ● ●</span></div>
               <div class="t-in">
-                <div class="t-ola">Olá, Ana 👋</div>
+                <div class="t-ola">Olá, Ana</div>
                 <div class="t-emp">ANA SERVIÇOS MÉDICOS LTDA</div>
                 <div class="t-card">
                   <div class="t-row"><div><h4>Fechamento de novembro</h4><small>prazo: dia 10 · 3 de 4 itens</small></div>
                     <svg class="anel" viewBox="0 0 46 46"><defs><linearGradient id="gAnel" x1="0" x2="1"><stop offset="0" stop-color="#5EF2B5"/><stop offset="1" stop-color="#38D7F0"/></linearGradient></defs><circle class="bg" cx="23" cy="23" r="18"/><circle class="fg" cx="23" cy="23" r="18" transform="rotate(-90 23 23)"/></svg></div>
-                  <div class="t-ck ok"><i>✓</i>Notas conferidas</div>
-                  <div class="t-ck ok"><i>✓</i>Pró-labore confirmado</div>
-                  <div class="t-ck ok"><i>✓</i>Extrato anexado</div>
+                  <div class="t-ck ok"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i>Notas conferidas</div>
+                  <div class="t-ck ok"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i>Pró-labore confirmado</div>
+                  <div class="t-ck ok"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i>Extrato anexado</div>
                   <div class="t-ck"><i></i>Despesas anexadas</div>
                 </div>
                 <div class="t-card t-das"><small>DAS de novembro · vence 20/12</small><div class="t-row"><b>R$ 1.110,00</b><span style="font-size:10px;color:#047857;font-weight:700">● em aberto</span></div><span class="t-btn">Copiar código</span></div>
                 <div class="t-card"><div class="t-row"><small>Faturamento · 12 meses</small><b style="font-size:12px">R$ 214 mil</b></div>
                   <svg class="spark" viewBox="0 0 260 46" preserveAspectRatio="none"><defs><linearGradient id="gSpark" x1="0" x2="1"><stop offset="0" stop-color="#5EF2B5"/><stop offset=".5" stop-color="#38D7F0"/><stop offset="1" stop-color="#8B8CF8"/></linearGradient></defs><path class="l" d="M2 38 L24 34 L46 36 L68 28 L90 30 L112 22 L134 25 L156 18 L178 20 L200 12 L222 15 L244 8 L258 6"/></svg></div>
               </div>
-              <div class="t-tab"><span>🏠</span><span>🧾</span><span>🗓</span><span>💬</span><span>👤</span></div>
+              <div class="t-tab"><span style="color:#3254E2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.7A8 8 0 1 1 21 12z"/></svg></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span></div>
             </div>
           </div>
-          <div class="chipf c1"><span class="ic">✓</span><span>Procuração verificada<small>e-CAC · agora</small></span></div>
-          <div class="chipf c2"><span class="ic">📄</span><span>DAS gerado<small>R$ 1.110,00 · nov/2026</small></span></div>
-          <div class="chipf c3"><span class="ic">⏱</span><span id="chip-d10">Faltam poucos dias<small>para o fechamento do dia 10</small></span></div>
+          <div class="chipf c1"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span>Procuração verificada<small>e-CAC · agora</small></span></div>
+          <div class="chipf c2"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span>DAS gerado<small>R$ 1.110,00 · nov/2026</small></span></div>
+          <div class="chipf c3"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span id="chip-d10">Faltam poucos dias<small>para o fechamento do dia 10</small></span></div>
         </div>
       </div>
     </div>
@@ -573,7 +655,7 @@ body.modo-app #topo{background:#050A1F}
           <div class="faixa-in"><label for="sim-fat">Faturamento por mês <output id="sim-fat-v">R$ 15.000</output></label><input type="range" id="sim-fat" min="2000" max="150000" step="500" value="15000"></div>
           <div class="faixa-in"><label for="sim-pl">Pró-labore por mês <output id="sim-pl-v">R$ 1.500</output></label><input type="range" id="sim-pl" min="0" max="40000" step="100" value="1500"></div>
           <p style="font-size:14px;color:var(--muted);margin:0">O fator R é a folha (aqui, o pró-labore) dividida pelo faturamento. A partir de 28%, muitas atividades de serviço saem do Anexo V e vão para o Anexo III, que é bem mais barato.</p>
-          <div class="presets" aria-label="Exemplos prontos"><button type="button" data-f="25000" data-p="2000">🩺 Médico · R$ 25 mil</button><button type="button" data-f="12000" data-p="3400">💻 TI · R$ 12 mil</button><button type="button" data-f="8000" data-p="1500">📊 Consultor · R$ 8 mil</button><button type="button" data-f="40000" data-p="11200">🏗 Engenharia · R$ 40 mil</button></div>
+          <div class="presets" aria-label="Exemplos prontos"><button type="button" data-f="25000" data-p="2000">Médico · R$ 25 mil</button><button type="button" data-f="12000" data-p="3400">TI · R$ 12 mil</button><button type="button" data-f="8000" data-p="1500">Consultor · R$ 8 mil</button><button type="button" data-f="40000" data-p="11200">Engenharia · R$ 40 mil</button></div>
         </div>
         <div class="sim-out rv d1" aria-live="polite">
           <div class="sim-l" style="margin:0 0 6px">DAS estimado por mês</div>
@@ -670,7 +752,7 @@ body.modo-app #topo{background:#050A1F}
     <div class="wrap">
       <h2 class="rv">Sua empresa organizada <span class="serif grad-t">a partir de hoje.</span></h2>
       <p class="sub rv" style="margin:0 auto">Contrate em 3 minutos e faça o onboarding ainda hoje.</p>
-      <div class="cta rv"><a class="btn btn-p" href="#contratar">Começar agora →</a><a class="btn btn-ghost" id="cta-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">Falar no WhatsApp</a></div>
+      <div class="cta rv"><a class="btn btn-p" href="#contratar">Começar agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a><a class="btn btn-ghost" id="cta-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">Falar no WhatsApp</a></div>
     </div>
   </section>
 
@@ -726,8 +808,86 @@ const dth=s=>{if(!s)return '—';const d=new Date(s);return d.toLocaleDateString
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const mesNome=c=>{const m=String(c||'').match(/^(\d{4})-(\d{2})/);return m?MESES[+m[2]-1]+'/'+m[1]:c;};
 const hojeISO=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
-const IC={sucesso:'✅',info:'⏳',aviso:'⚠️',erro:'❌'};
-function msg(tipo,tit,txt){return '<div class="msg '+tipo+'" role="'+(tipo==='erro'?'alert':'status')+'"><span class="ic" aria-hidden="true">'+IC[tipo]+'</span><div><b>'+tit+'</b>'+(txt?'<span>'+txt+'</span>':'')+'</div></div>';}
+// ---------- ícones (SVG próprios, traço 1.8) ----------
+const ICO={
+ home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+ nota:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+ imposto:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 12h.01M17 12h.01"/>',
+ calendario:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+ pasta:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.7A8 8 0 1 1 21 12z"/>',
+ maleta:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+ usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ ajustes:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ chave:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M17 6l3 3M15 8l2 2"/>',
+ cartao:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+ contrato:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8 17c1.5-2 2.5-2 3.5 0s2 2 3.5 0"/>',
+ cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ sair:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+ alerta:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+ erro:'<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+ relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+ baixar:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+ enviar:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+ copiar:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ atualizar:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+ mais:'<path d="M12 5v14M5 12h14"/>',
+ esq:'<path d="m15 18-6-6 6-6"/>', dir:'<path d="m9 18 6-6-6-6"/>', baixo:'<path d="m6 9 6 6 6-6"/>',
+ lixo:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+ play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+ raio:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+ predio:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h.01M15 7h.01M9 11h.01M15 11h.01M9 15h.01M15 15h.01M10 21v-3h4v3"/>',
+ grafico:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+ escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+ clipe:'<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+ olho:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ codigo:'<path d="M4 5v14M7 5v14M10 5v14M14 5v14M17 5v14M20 5v14"/>',
+ pix:'<path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="m8.5 12 3.5-3.5 3.5 3.5-3.5 3.5z"/>',
+ lampada:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+ pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3"/>'
+};
+function ic(n,sz,cls){return '<svg class="ico'+(cls?' '+cls:'')+'" width="'+(sz||18)+'" height="'+(sz||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[n]||ICO.info)+'</svg>';}
+const WA_SVG='<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20zm4.4-6c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.7.9-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.5 2.5 0 0 0 1.7-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>';
+// ---------- componentes: valor em reais, arquivo, vídeo, seletor de mês ----------
+function fmtMoeda(v){return (Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function mascMoeda(el){const d=so(el.value).replace(/^0+/,'').slice(0,11);el.value=d?fmtMoeda(Number(d)/100):'';}
+function moneyIn(id,val,extra){return '<div class="money"><span aria-hidden="true">R$</span><input class="in" id="'+id+'" inputmode="numeric" autocomplete="off" placeholder="0,00" value="'+(val!=null&&val!==''&&!isNaN(val)?fmtMoeda(val):'')+'" oninput="mascMoeda(this);'+(extra||'')+'"></div>';}
+function fileIn(id,accept){return '<label class="file" for="'+id+'"><input type="file" id="'+id+'" accept="'+accept+'" onchange="var l=this.parentNode;l.querySelector(\'.file-n\').textContent=this.files[0]?this.files[0].name:\'Nenhum arquivo selecionado\';l.classList.toggle(\'tem\',!!this.files[0])">'+
+  '<span class="file-b">'+ic('clipe',16)+'Selecionar arquivo</span><span class="file-n">Nenhum arquivo selecionado</span></label>';}
+const VIDEO_PROC='https://www.youtube.com/watch?v=3LQO4ETxHvg&t=80';
+function ytEmbed(url,titulo){const m=String(url||'').match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);if(!m)return '';const t=(String(url).match(/[?&#](?:t|start)=(\d+)/)||[])[1]||0;
+  return '<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/'+m[1]+'?start='+t+'&rel=0&modestbranding=1" title="'+esc(titulo||'Vídeo')+'" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';}
+const MN={};
+const _mesAdd=(m,n)=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+const _mesCap=m=>{const [y,mo]=m.split('-');const n=MESES[+mo-1];return n.charAt(0).toUpperCase()+n.slice(1)+' de '+y;};
+function mesNav(id,v,min,max,cb,st){MN[id]={v,min,max,cb,st:st||{},ano:+v.slice(0,4)};return '<div class="mnav" id="mn-'+id+'">'+_mnInner(id)+'</div>';}
+function _mnInner(id){const o=MN[id];const pode=d=>{const m=_mesAdd(o.v,d);return (!o.min||m>=o.min)&&(!o.max||m<=o.max);};
+  return '<button type="button" class="mnav-b" aria-label="Mês anterior" onclick="mnIr(\''+id+'\',-1)"'+(pode(-1)?'':' disabled')+'>'+ic('esq',18)+'</button>'+
+    '<button type="button" class="mnav-l" aria-haspopup="dialog" onclick="mnAbrir(event,\''+id+'\')">'+ic('calendario',17)+'<span>'+_mesCap(o.v)+'</span>'+(o.st[o.v]?'<i class="d '+o.st[o.v]+'"></i>':'')+ic('baixo',15)+'</button>'+
+    '<button type="button" class="mnav-b" aria-label="Próximo mês" onclick="mnIr(\''+id+'\',1)"'+(pode(1)?'':' disabled')+'>'+ic('dir',18)+'</button>';}
+function mnIr(id,d){const o=MN[id];const m=_mesAdd(o.v,d);if((o.min&&m<o.min)||(o.max&&m>o.max))return;mnSet(id,m);}
+function mnSet(id,m){const o=MN[id];o.v=m;o.ano=+m.slice(0,4);fecharMnPop();const el=$('mn-'+id);if(el)el.innerHTML=_mnInner(id);if(typeof o.cb==='function')o.cb(m);}
+function mnAbrir(ev,id){ev.stopPropagation();const o=MN[id];o.ano=+o.v.slice(0,4);let p=$('mnpop');
+  if(!p){p=document.createElement('div');p.id='mnpop';p.className='mnpop hidden';p.setAttribute('role','dialog');p.setAttribute('aria-label','Escolher mês');document.body.appendChild(p);}
+  if(!p.classList.contains('hidden')&&p.dataset.id===id){fecharMnPop();return;}
+  p.dataset.id=id;_mnPop();const r=ev.currentTarget.getBoundingClientRect();p.style.top=(r.bottom+8+scrollY)+'px';p.style.left=Math.max(8,Math.min(r.left+scrollX,scrollX+innerWidth-312))+'px';p.classList.remove('hidden');
+  const f=p.querySelector('.mnpop-g button.on')||p.querySelector('.mnpop-g button:not([disabled])');if(f)f.focus();}
+function _mnPop(){const p=$('mnpop'),id=p.dataset.id,o=MN[id],y=o.ano;
+  const anoOk=d=>{const yy=String(y+d);return (!o.min||yy>=o.min.slice(0,4))&&(!o.max||yy<=o.max.slice(0,4));};
+  p.innerHTML='<div class="mnpop-h"><button type="button" class="mnav-b" aria-label="Ano anterior" onclick="event.stopPropagation();MN[\''+id+'\'].ano--;_mnPop()"'+(anoOk(-1)?'':' disabled')+'>'+ic('esq',16)+'</button><b>'+y+'</b>'+
+    '<button type="button" class="mnav-b" aria-label="Próximo ano" onclick="event.stopPropagation();MN[\''+id+'\'].ano++;_mnPop()"'+(anoOk(1)?'':' disabled')+'>'+ic('dir',16)+'</button></div><div class="mnpop-g">'+
+    MESES.map((n,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');const dis=(o.min&&m<o.min)||(o.max&&m>o.max);const st=o.st[m];
+      return '<button type="button" class="'+(m===o.v?'on ':'')+(m===hojeISO().slice(0,7)?'hoje':'')+'"'+(dis?' disabled':'')+' aria-label="'+_mesCap(m)+'" onclick="event.stopPropagation();mnSet(\''+id+'\',\''+m+'\')">'+n.slice(0,3)+(st?'<i class="d '+st+'"></i>':'')+'</button>';}).join('')+'</div>'+
+    (Object.keys(o.st).length?'<div class="mnpop-leg"><span><i class="d ok"></i>Completo</span><span><i class="d parcial"></i>Em andamento</span></div>':'');}
+function fecharMnPop(){const p=$('mnpop');if(p)p.classList.add('hidden');}
+document.addEventListener('click',e=>{const p=$('mnpop');if(p&&!p.classList.contains('hidden')&&!p.contains(e.target))fecharMnPop();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMnPop();});
+const IC={sucesso:'ok',info:'relogio',aviso:'alerta',erro:'erro'};
+function msg(tipo,tit,txt){return '<div class="msg '+tipo+'" role="'+(tipo==='erro'?'alert':'status')+'"><span class="ic">'+ic(IC[tipo],20)+'</span><div><b class="mt">'+tit+'</b>'+(txt?'<span>'+txt+'</span>':'')+'</div></div>';}
 function notificar(tipo,tit,txt){const w=document.createElement('div');w.innerHTML=msg(tipo,esc(tit),txt?esc(txt):'');const el=w.firstChild;
   const x=document.createElement('button');x.className='x';x.setAttribute('aria-label','Fechar');x.textContent='×';x.onclick=()=>el.remove();el.appendChild(x);
   $('notif').appendChild(el);if(tipo!=='erro')setTimeout(()=>el.remove(),tipo==='info'?9000:6000);}
@@ -807,8 +967,8 @@ function initLanding(){
     let dica;
     if(rbt>4.8e6)dica='Acima de R$ 4,8 milhões por ano a empresa sai do Simples. Fale com a gente sobre o Lucro Presumido.';
     else if(anexo==='V'){const pl28=Math.ceil(fat*.28/100)*100,das3=fat*efet(rbt,T3),eco=das-das3-(pl28-pl)*.11;
-      dica=eco>50?'💡 Com pró-labore de '+brl0(pl28)+' (28% do faturamento), a empresa iria para o Anexo III: DAS de '+brl(das3)+'. Mesmo somando o INSS do pró-labore, sobram cerca de <b>'+brl0(Math.round(eco))+' por mês</b>.':'Neste faturamento, o Anexo V fica perto do III. A equipe confere o melhor caminho para a sua atividade.';}
-    else dica='✅ Com fator R de '+(fr*100).toFixed(0)+'%, a empresa fica no Anexo III, o mais barato para serviços.';
+      dica=eco>50?ic('lampada',16)+' Com pró-labore de '+brl0(pl28)+' (28% do faturamento), a empresa iria para o Anexo III: DAS de '+brl(das3)+'. Mesmo somando o INSS do pró-labore, sobram cerca de <b>'+brl0(Math.round(eco))+' por mês</b>.':'Neste faturamento, o Anexo V fica perto do III. A equipe confere o melhor caminho para a sua atividade.';}
+    else dica=ic('ok',16)+' Com fator R de '+(fr*100).toFixed(0)+'%, a empresa fica no Anexo III, o mais barato para serviços.';
     $('sim-dica').innerHTML=dica;};
   sf.addEventListener('input',calc);sp.addEventListener('input',calc);calc();
   document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{sf.value=b.dataset.f;sp.value=b.dataset.p;calc();}));
@@ -867,7 +1027,7 @@ function ckRender(){
   const box=$('ck');
   if(CFG.checkout_aberto!=='1'){
     box.innerHTML='<div style="max-width:620px;margin:40px auto 120px">'+msg('info','As vendas online abrem em breve','Estamos terminando o piloto com os primeiros clientes. Quer garantir sua vaga? Fale com a gente pelo WhatsApp.')+
-      '<a class="btn btn-wa" href="'+wa('Quero contratar o Portal do Empresário')+'" rel="noopener">Falar no WhatsApp</a> <a class="btn" href="#entrar">Já sou cliente — entrar</a></div>';return;}
+      '<a class="btn btn-wa" href="'+wa('Quero contratar o Portal do Empresário')+'" rel="noopener">'+WA_SVG+'Falar no WhatsApp</a> <a class="btn" href="#entrar">Já sou cliente — entrar</a></div>';return;}
   if(!planosAtivos().includes(CK.plano))CK.plano=planosAtivos().includes('semestral')?'semestral':planosAtivos()[0];
   if(!ckValor().prep)CK.forma='pix_boleto';else if(!['cartao','pix_boleto','pix_parcelado'].includes(CK.forma))CK.forma='cartao';
   if(planoEscolhido&&CK.passo===1&&planosAtivos().includes(planoEscolhido)){CK.plano=planoEscolhido;if(!ckValor().prep)CK.forma='pix_boleto';else if(CK.forma==='pix_boleto'&&!CK._formaEscolhida)CK.forma='cartao';}
@@ -905,11 +1065,11 @@ function ckRender(){
       '<div class="opc" style="cursor:default"><span><b>1ª mensalidade: '+brl(v.m)+'</b><br><span style="color:var(--muted);font-size:14px">Cartão, Pix ou boleto, à sua escolha na tela do Mercado Pago. As próximas mensalidades chegam pelo portal, com Pix.</span></span></div>')+
       msg('info','Pagamento seguro no Mercado Pago','Você vai para a página do Mercado Pago e volta para o portal. Não guardamos o número do seu cartão.')+'<div id="ck-pg-err"></div>';
   }
-  const nav='<div style="display:flex;gap:.6rem;justify-content:space-between;margin-top:18px;flex-wrap:wrap">'+(CK.passo>1?'<button type="button" class="btn" onclick="ckVoltar()">← Voltar</button>':'<a class="btn" href="#">← Início</a>')+
-    '<button type="button" class="btn btn-p" id="ck-prox" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Ir para o pagamento')+'</button></div>'+
+  const nav='<div style="display:flex;gap:.6rem;justify-content:space-between;margin-top:18px;flex-wrap:wrap">'+(CK.passo>1?'<button type="button" class="btn" onclick="ckVoltar()">'+ic('esq',16)+'Voltar</button>':'<a class="btn" href="#">'+ic('esq',16)+'Início</a>')+
+    '<button type="button" class="btn btn-p" id="ck-prox" onclick="ckAvancar()">'+(CK.passo<4?'Continuar'+ic('dir',16):'Ir para o pagamento'+ic('dir',16))+'</button></div>'+
     '<p style="font-size:14px;color:var(--muted);margin-top:14px">Ficou com alguma dúvida? <a href="'+ckWa()+'" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a>, respondemos rapidinho.</p>';
   box.innerHTML='<div class="ck-wrap"><div><ol class="passos" aria-label="Etapas">'+P.map((t,i)=>'<li class="'+(i+1<CK.passo?'ok':i+1===CK.passo?'on':'')+'"'+(i+1===CK.passo?' aria-current="step"':'')+'>'+(i+1)+'. '+t+'</li>').join('')+'</ol>'+corpo+nav+'</div><div>'+ckResumo()+'</div></div>'+
-    '<div class="barra-pagar"><div class="v">Pagar agora<b>'+brl(ckAgora())+'</b></div><button type="button" class="btn btn-p" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Pagar')+'</button></div>';
+    '<div class="barra-pagar"><div class="v">Pagar agora<b>'+brl(ckAgora())+'</b></div><button type="button" class="btn btn-p" onclick="ckAvancar()">'+(CK.passo<4?'Continuar':'Pagar')+ic('dir',16)+'</button></div>';
   {const f=$('wa-ck');if(f){f.href=ckWa();f.classList.remove('hidden');}}
   if(CK.passo===2){['nome','cpf','whatsapp','email','senha','senha2','cnpj'].forEach(k=>{const el=$('ck-'+k);if(el)el.addEventListener('input',()=>{CK[k]=el.value;ckSalvar();});});if(CK.cnpj&&so(CK.cnpj).length===14)ckCnpjInfo();}
 }
@@ -962,7 +1122,7 @@ async function ckAvancar(){
   if(CK.passo===3&&!$('ck-aceite').checked){$('e-aceite').textContent='Marque o aceite para continuar.';return;}
   if(CK.passo<4){CK.passo++;ckSalvar();ckRender();window.scrollTo(0,0);return;}
   // pagar
-  const b=$('ck-prox');b.disabled=true;b.textContent='⏳ Preparando o pagamento…';$('ck-pg-err').innerHTML='';
+  const b=$('ck-prox');b.disabled=true;b.innerHTML='<span class="spin"></span>Preparando o pagamento…';$('ck-pg-err').innerHTML='';
   try{
     if(!CK.senha){CK.passo=2;ckRender();notificar('aviso','Digite a senha de novo','Por segurança, a senha não fica salva no navegador.');return;}
     const u=ls('pe_utm')||{};
@@ -973,7 +1133,7 @@ async function ckAvancar(){
     ls('pe_compra',{valor:j.valor,em:Date.now()});
     ss('pe_ck',null);
     location.href=j.link;
-  }catch(e){$('ck-pg-err').innerHTML=msg('erro','Não foi possível seguir para o pagamento',esc(e.message))+'<a class="btn btn-wa btn-sm" style="margin-bottom:12px" target="_blank" rel="noopener" href="'+ckWa('apareceu a mensagem “'+e.message+'”')+'">Resolver pelo WhatsApp</a>';b.disabled=false;b.textContent='Ir para o pagamento';}
+  }catch(e){$('ck-pg-err').innerHTML=msg('erro','Não foi possível seguir para o pagamento',esc(e.message))+'<a class="btn btn-wa btn-sm" style="margin-bottom:12px" target="_blank" rel="noopener" href="'+ckWa('apareceu a mensagem “'+e.message+'”')+'">'+WA_SVG+'Resolver pelo WhatsApp</a>';b.disabled=false;b.textContent='Ir para o pagamento';}
 }
 function verPrivacidade(){
   dlg('Política de privacidade','<div style="font-size:14.5px;color:var(--muted)">'+
@@ -1005,7 +1165,7 @@ function lgRender(modo){
 async function lgEntrar(){
   const e=$('lg-email').value.trim().toLowerCase(),p=$('lg-senha').value;const b=$('lg-btn');
   if(!emailOk(e)||!p){$('lg-msg').innerHTML=msg('aviso','Preencha e-mail e senha','');return;}
-  b.disabled=true;b.textContent='⏳ Entrando…';
+  b.disabled=true;b.innerHTML='<span class="spin"></span>Entrando…';
   const {data,error}=await db.auth.signInWithPassword({email:e,password:p});
   b.disabled=false;b.textContent='Entrar';
   if(error){$('lg-msg').innerHTML=msg('erro','E-mail ou senha incorretos','Confira e tente de novo, ou use “Esqueci a senha”.');return;}
@@ -1052,8 +1212,8 @@ async function carregarPainel(){
 // =====================================================================
 // APP
 // =====================================================================
-const ABAS=[['inicio','🏠','Início','Painel'],['notas','🧾','Notas fiscais','Painel'],['impostos','💸','Impostos','Painel'],['fechamento','🗓','Dia 10','Painel'],
-  ['documentos','📁','Documentos','Empresa'],['atendimento','💬','Atendimento','Empresa'],['servicos','🛒','Serviços à parte','Empresa'],['perfil','👤','Meu perfil','Conta'],['conta','⚙️','Minha conta','Conta']];
+const ABAS=[['inicio','home','Início','Painel'],['notas','nota','Notas fiscais','Painel'],['impostos','imposto','Impostos','Painel'],['fechamento','calendario','Dia 10','Painel'],
+  ['documentos','pasta','Documentos','Empresa'],['atendimento','chat','Atendimento','Empresa'],['servicos','maleta','Serviços à parte','Empresa'],['perfil','usuario','Meu perfil','Conta'],['conta','ajustes','Minha conta','Conta']];
 const ETAPAS=[['cadastro','Cadastro e contrato'],['empresa','Empresa'],['atividades','Atividades e tributação'],['procuracao','Procuração no e-CAC'],['nota','Nota fiscal'],['prolabore','Pró-labore e sócios'],['treinamentos','Treinamentos'],['ativacao','Ativação']];
 const OBRIG=['empresa','atividades','procuracao','treinamentos'];
 function onb(e){return ((S.p&&S.p.onboarding)||[]).find(x=>x.etapa===e)||null;}
@@ -1066,17 +1226,17 @@ const iniciais=t=>String(t||'').replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A)\b/gi,'').t
 // ---------- notificações (calculadas do painel; "lida" fica neste aparelho) ----------
 function notifs(){
   const p=S.p||{},L=[],hoje=hojeISO(),em5=new Date(Date.now()+5*864e5-3*3600e3).toISOString().slice(0,10);
-  if(estado()==='onboarding')L.push({id:'onb-'+ETAPAS.filter(e=>feita(e[0])).length,tipo:'info',ic:'🚀',t:'Conclua a configuração do portal',x:'Faltam alguns passos do onboarding.',h:'#app/inicio'});
-  (p.cobrancas||[]).forEach(b=>{if(b.vencimento<hoje)L.push({id:'cob-'+b.id+'-v',tipo:'erro',ic:'⚠️',t:'Pagamento vencido · '+brl(b.valor),x:(b.obs||'Mensalidade')+' venceu em '+dt(b.vencimento)+'.',h:'#app/inicio'});
-    else if(b.vencimento<=em5)L.push({id:'cob-'+b.id+'-p',tipo:'aviso',ic:'💳',t:'Pagamento vence em breve · '+brl(b.valor),x:'Vence '+dt(b.vencimento)+'. Pague com Pix pelo portal.',h:'#app/inicio'});});
-  (p.impostos||[]).filter(x=>x.valor!=null&&!['pago','pago_atraso'].includes(x.status_pagamento)).forEach(x=>L.push({id:'das-'+x.competencia,tipo:x.vencimento&&x.vencimento<hoje?'erro':'info',ic:'💸',t:'DAS de '+mesNome(x.competencia)+' · '+brl(x.valor),x:x.vencimento?(x.vencimento<hoje?'Venceu em ':'Vence ')+dt(x.vencimento):'Disponível em Impostos.',h:'#app/impostos'}));
+  if(estado()==='onboarding')L.push({id:'onb-'+ETAPAS.filter(e=>feita(e[0])).length,tipo:'info',ic:'raio',t:'Conclua a configuração do portal',x:'Faltam alguns passos do onboarding.',h:'#app/inicio'});
+  (p.cobrancas||[]).forEach(b=>{if(b.vencimento<hoje)L.push({id:'cob-'+b.id+'-v',tipo:'erro',ic:'alerta',t:'Pagamento vencido · '+brl(b.valor),x:(b.obs||'Mensalidade')+' venceu em '+dt(b.vencimento)+'.',h:'#app/inicio'});
+    else if(b.vencimento<=em5)L.push({id:'cob-'+b.id+'-p',tipo:'aviso',ic:'cartao',t:'Pagamento vence em breve · '+brl(b.valor),x:'Vence '+dt(b.vencimento)+'. Pague com Pix pelo portal.',h:'#app/inicio'});});
+  (p.impostos||[]).filter(x=>x.valor!=null&&!['pago','pago_atraso'].includes(x.status_pagamento)).forEach(x=>L.push({id:'das-'+x.competencia,tipo:x.vencimento&&x.vencimento<hoje?'erro':'info',ic:'imposto',t:'DAS de '+mesNome(x.competencia)+' · '+brl(x.valor),x:x.vencimento?(x.vencimento<hoje?'Venceu em ':'Vence ')+dt(x.vencimento):'Disponível em Impostos.',h:'#app/impostos'}));
   const f=p.fechamento||{},k=f.checklist||{};const n=[!!k.notas_ok_em,!!k.prolabore_ok_em,f.extratos>0,f.despesas>0||!!k.despesas_ok_em].filter(Boolean).length;
-  if(estado()==='ok'&&n<4)L.push({id:'fech-'+f.competencia+'-'+n,tipo:f.prazo&&f.prazo<hoje?'erro':'aviso',ic:'🗓',t:'Fechamento de '+mesNome(f.competencia)+': '+n+' de 4',x:f.prazo&&f.prazo<hoje?'O prazo passou. Envie o que falta.':'Envie até '+dt(f.prazo)+'.',h:'#app/fechamento'});
-  if(p.chamados_respondidos)L.push({id:'ch-'+p.chamados_respondidos+'-'+hoje,tipo:'sucesso',ic:'💬',t:'A equipe respondeu seu chamado',x:p.chamados_respondidos+' chamado(s) com resposta nova.',h:'#app/atendimento'});
-  (S.notasRec||[]).filter(x=>x.status==='emitida').forEach(x=>L.push({id:'nota-'+x.id,tipo:'sucesso',ic:'🧾',t:'Nota emitida'+(x.numero?' nº '+x.numero:''),x:x.tomador_nome+' · '+brl(x.valor),h:'#app/notas'}));
-  (S.notasRec||[]).filter(x=>x.status==='recusada').forEach(x=>L.push({id:'notar-'+x.id,tipo:'erro',ic:'🧾',t:'Pedido de nota com pendência',x:x.resposta||'Veja a resposta da equipe.',h:'#app/notas'}));
-  if(p.situacao_fiscal&&/pendenc/i.test(p.situacao_fiscal.status||''))L.push({id:'sit-'+p.situacao_fiscal.competencia,tipo:'aviso',ic:'📊',t:'Situação fiscal com pendência',x:'A equipe está acompanhando. Veja em Documentos.',h:'#app/documentos'});
-  const cf=(p.certidoes||[]).find(x=>x.tipo==='federal');if(cf&&cf.validade&&cf.validade<hoje)L.push({id:'cert-'+cf.validade,tipo:'aviso',ic:'🧾',t:'Certidão federal vencida',x:'A equipe vai emitir a nova.',h:'#app/documentos'});
+  if(estado()==='ok'&&n<4)L.push({id:'fech-'+f.competencia+'-'+n,tipo:f.prazo&&f.prazo<hoje?'erro':'aviso',ic:'calendario',t:'Fechamento de '+mesNome(f.competencia)+': '+n+' de 4',x:f.prazo&&f.prazo<hoje?'O prazo passou. Envie o que falta.':'Envie até '+dt(f.prazo)+'.',h:'#app/fechamento'});
+  if(p.chamados_respondidos)L.push({id:'ch-'+p.chamados_respondidos+'-'+hoje,tipo:'sucesso',ic:'chat',t:'A equipe respondeu seu chamado',x:p.chamados_respondidos+' chamado(s) com resposta nova.',h:'#app/atendimento'});
+  (S.notasRec||[]).filter(x=>x.status==='emitida').forEach(x=>L.push({id:'nota-'+x.id,tipo:'sucesso',ic:'nota',t:'Nota emitida'+(x.numero?' nº '+x.numero:''),x:x.tomador_nome+' · '+brl(x.valor),h:'#app/notas'}));
+  (S.notasRec||[]).filter(x=>x.status==='recusada').forEach(x=>L.push({id:'notar-'+x.id,tipo:'erro',ic:'nota',t:'Pedido de nota com pendência',x:x.resposta||'Veja a resposta da equipe.',h:'#app/notas'}));
+  if(p.situacao_fiscal&&/pendenc/i.test(p.situacao_fiscal.status||''))L.push({id:'sit-'+p.situacao_fiscal.competencia,tipo:'aviso',ic:'grafico',t:'Situação fiscal com pendência',x:'A equipe está acompanhando. Veja em Documentos.',h:'#app/documentos'});
+  const cf=(p.certidoes||[]).find(x=>x.tipo==='federal');if(cf&&cf.validade&&cf.validade<hoje)L.push({id:'cert-'+cf.validade,tipo:'aviso',ic:'nota',t:'Certidão federal vencida',x:'A equipe vai emitir a nova.',h:'#app/documentos'});
   return L;
 }
 function lidas(){return ls('pe_lidas')||[];}
@@ -1090,21 +1250,21 @@ document.addEventListener('click',e=>{const p=$('pop');if(p&&!p.classList.contai
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharPop();});
 function abrirNotif(ev){ev&&ev.stopPropagation();const L=notifs(),li=lidas();
   abrirPop('bt-notif','<div class="pop-h"><b>Notificações</b>'+(L.length?'<button type="button" class="btn-link" style="min-height:36px" onclick="lerTodas()">Marcar todas como lidas</button>':'')+'</div>'+
-    (L.length?L.map(x=>'<a class="nt'+(li.includes(x.id)?'':' nova')+'" href="'+x.h+'" onclick="marcarLida(\''+x.id+'\')"><span class="ic '+x.tipo+'" aria-hidden="true">'+x.ic+'</span><span><b>'+esc(x.t)+'</b><span>'+esc(x.x)+'</span></span></a>').join(''):
-      '<div class="vazio" style="margin:16px;border:0">Tudo em dia por aqui. 🎉</div>'));}
+    (L.length?L.map(x=>'<a class="nt'+(li.includes(x.id)?'':' nova')+'" href="'+x.h+'" onclick="marcarLida(\''+x.id+'\')"><span class="ic '+x.tipo+'">'+ic(x.ic,18)+'</span><span><b>'+esc(x.t)+'</b><span>'+esc(x.x)+'</span></span></a>').join(''):
+      '<div class="vazio" style="margin:16px;border:0">Tudo em dia por aqui.</div>'));}
 function marcarLida(id){const l=lidas();if(!l.includes(id)){l.push(id);ls('pe_lidas',l.slice(-200));}fecharPop();atualizarSino();}
 function lerTodas(){ls('pe_lidas',Array.from(new Set(lidas().concat(notifs().map(x=>x.id)))).slice(-200));fecharPop();atualizarSino();notificar('sucesso','Notificações lidas','');}
 function abrirMenuConta(ev){ev&&ev.stopPropagation();const p=S.p||{},u=p.usuario||{},c=p.cliente||{};
   abrirPop('bt-av','<div class="mc-top"><span class="ini">'+esc(iniciais(u.nome||c.nome))+'</span><span><b>'+esc(u.nome||'Empresário')+'</b><span>'+esc((S.sess&&S.sess.user.email)||'')+'</span><br><span>'+esc(c.nome||'')+'</span></span></div><div class="mc">'+
-    '<a href="#app/perfil" onclick="fecharPop()"><span aria-hidden="true">👤</span>Meu perfil</a>'+
-    '<button type="button" onclick="fecharPop();trocarSenha()"><span aria-hidden="true">🔑</span>Trocar senha</button>'+
-    '<a href="#app/conta" onclick="fecharPop()"><span aria-hidden="true">💳</span>Minha assinatura</a>'+
-    '<button type="button" onclick="fecharPop();verContrato()"><span aria-hidden="true">📜</span>Meu contrato</button>'+
-    '<a href="#app/documentos" onclick="fecharPop()"><span aria-hidden="true">📁</span>Documentos da empresa</a>'+
+    '<a href="#app/perfil" onclick="fecharPop()">'+ic('usuario')+'Meu perfil</a>'+
+    '<button type="button" onclick="fecharPop();trocarSenha()">'+ic('chave')+'Trocar senha</button>'+
+    '<a href="#app/conta" onclick="fecharPop()">'+ic('cartao')+'Minha assinatura</a>'+
+    '<button type="button" onclick="fecharPop();verContrato()">'+ic('contrato')+'Meu contrato</button>'+
+    '<a href="#app/documentos" onclick="fecharPop()">'+ic('pasta')+'Documentos da empresa</a>'+
     '<div class="sep"></div>'+
-    '<a href="'+wa('Olá! Sou cliente do Portal do Empresário ('+(c.nome||'')+') e preciso de ajuda.')+'" target="_blank" rel="noopener" onclick="fecharPop()"><span aria-hidden="true">💬</span>Ajuda no WhatsApp</a>'+
-    '<button type="button" onclick="fecharPop();verPrivacidade()"><span aria-hidden="true">🔒</span>Privacidade</button>'+
-    '<div class="sep"></div><button type="button" class="sair" onclick="fecharPop();sair()"><span aria-hidden="true">↪</span>Sair</button></div>');}
+    '<a href="'+wa('Olá! Sou cliente do Portal do Empresário ('+(c.nome||'')+') e preciso de ajuda.')+'" target="_blank" rel="noopener" onclick="fecharPop()">'+WA_SVG+'Ajuda no WhatsApp</a>'+
+    '<button type="button" onclick="fecharPop();verPrivacidade()">'+ic('cadeado')+'Privacidade</button>'+
+    '<div class="sep"></div><button type="button" class="sair" onclick="fecharPop();sair()">'+ic('sair')+'Sair</button></div>');}
 async function appRender(){
   if(!S.p){try{await carregarPainel();}catch(e){$('cont').innerHTML=msg('erro','Não carregou o portal',esc(e.message));return;}}
   const st=estado(),p=S.p,c=p.cliente||{},a=p.assinatura;
@@ -1114,14 +1274,14 @@ async function appRender(){
   const visiveis=st==='bloqueado'?['inicio','impostos','documentos','atendimento','perfil','conta']:ABAS.map(a=>a[0]);
   let grp='',h='<div class="emp"><span class="ini">'+esc(iniciais(c.nome))+'</span><span><b>'+esc(c.nome||'')+'</b><small>'+(a?(PLANO_NOME[a.plano]||a.plano)+' · '+({ativa:'ativo',inadimplente:'em atraso',bloqueada:'bloqueado',aguardando_pagamento:'aguardando pagamento',cancelada:'cancelado'}[a.status]||a.status):'cliente piloto')+'</small></span></div>';
   ABAS.filter(x=>visiveis.includes(x[0])).forEach(x=>{if(x[3]!==grp){grp=x[3];h+='<div class="grp">'+grp+'</div>';}
-    h+='<a href="#app/'+x[0]+'" class="'+(S.tab===x[0]?'on':'')+'"'+(S.tab===x[0]?' aria-current="page"':'')+'><span aria-hidden="true">'+x[1]+'</span>'+x[2]+(badge[x[0]]?'<span class="b">'+badge[x[0]]+'</span>':'')+'</a>';});
+    h+='<a href="#app/'+x[0]+'" class="'+(S.tab===x[0]?'on':'')+'"'+(S.tab===x[0]?' aria-current="page"':'')+'>'+ic(x[1],19)+x[2]+(badge[x[0]]?'<span class="b">'+badge[x[0]]+'</span>':'')+'</a>';});
   h+='<div class="ajuda"><b>Precisa de ajuda?</b>Fale com a equipe Rodrigues.<br><a href="'+wa('Olá! Sou cliente do Portal do Empresário ('+(c.nome||'')+') e preciso de ajuda.')+'" target="_blank" rel="noopener">WhatsApp</a></div>';
   $('menu').innerHTML=h;
   const tb=['inicio','notas','impostos','fechamento','conta'].filter(t=>visiveis.includes(t)||t==='conta');
   const maisAtivo=!tb.slice(0,-1).includes(S.tab);
   $('tabbar').style.gridTemplateColumns='repeat('+tb.length+',1fr)';
   $('tabbar').innerHTML=tb.map(t=>{const x=ABAS.find(y=>y[0]===t);const on=t==='conta'?maisAtivo:S.tab===t;
-    return '<a href="#app/'+t+'" class="'+(on?'on':'')+'"><span class="i" aria-hidden="true">'+(t==='conta'?'☰':x[1])+'</span>'+(t==='conta'?'Mais':t==='notas'?'Notas':x[2])+(t==='conta'&&badge.atendimento?'<span class="b">'+badge.atendimento+'</span>':'')+'</a>';}).join('');
+    return '<a href="#app/'+t+'" class="'+(on?'on':'')+'"><span class="i">'+ic(t==='conta'?'menu':x[1],22)+'</span>'+(t==='conta'?'Mais':t==='notas'?'Notas':x[2])+(t==='conta'&&badge.atendimento?'<span class="b">'+badge.atendimento+'</span>':'')+'</a>';}).join('');
   const el=$('cont');
   if(st==='pagamento'){el.innerHTML=telaPagamentoPendente();return;}
   if(!visiveis.includes(S.tab))S.tab='inicio';
@@ -1147,9 +1307,9 @@ async function telaPerfil(){
     '<div class="fg"><label for="pf-tel">WhatsApp</label><input class="in" id="pf-tel" inputmode="tel" value="'+esc(u.telefone||'')+'" oninput="mascara(this,\'tel\')" placeholder="(24) 99999-9999"></div>'+
     '<div class="fg"><label for="pf-email">E-mail de login</label><input class="in" id="pf-email" value="'+esc(u.email||S.sess.user.email)+'" disabled><div class="dica">Para trocar o e-mail, fale com a equipe.</div></div>'+
     '<button type="button" class="btn btn-p" onclick="salvarPerfil()">Salvar</button></div>'+
-    '<div class="card"><h3>Empresa</h3><div class="kp" style="margin-bottom:12px"><span class="ic">🏢</span><div><b>'+esc(c.nome||'')+'</b><div style="color:var(--muted);font-size:14px">'+esc(c.documento||'')+(c.cidade?' · '+esc(c.cidade)+'/'+esc(c.estado||''):'')+'</div></div></div>'+
+    '<div class="card"><h3>Empresa</h3><div class="kp" style="margin-bottom:12px"><span class="ic">'+ic('predio',20)+'</span><div><b>'+esc(c.nome||'')+'</b><div style="color:var(--muted);font-size:14px">'+esc(c.documento||'')+(c.cidade?' · '+esc(c.cidade)+'/'+esc(c.estado||''):'')+'</div></div></div>'+
     '<p style="color:var(--muted);font-size:14px;margin:0">Mudou endereço, sócios ou atividades? Peça uma alteração contratual em Serviços à parte.</p>'+
-    '<h3 style="margin-top:22px">Segurança</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-sm" onclick="trocarSenha()">🔑 Trocar senha</button><button type="button" class="btn btn-sm" onclick="sairTodos()">Sair de todos os aparelhos</button></div></div></div>';
+    '<h3 style="margin-top:22px">Segurança</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-sm" onclick="trocarSenha()">'+ic('chave',16)+'Trocar senha</button><button type="button" class="btn btn-sm" onclick="sairTodos()">Sair de todos os aparelhos</button></div></div></div>';
 }
 async function salvarPerfil(){const {error}=await db.rpc('pe_atualizar_perfil',{p_nome:$('pf-nome').value,p_telefone:$('pf-tel').value});
   if(error){notificar('erro','Não salvou',error.message);return;}notificar('sucesso','Perfil salvo','');await carregarPainel();appRender();}
@@ -1171,8 +1331,8 @@ async function telaNotas(){
     h+='<div class="card" style="max-width:720px"><div class="fg"><label for="nf-tom">Cliente (tomador do serviço)</label><div style="display:flex;gap:.5rem;flex-wrap:wrap"><select class="in" id="nf-tom" style="flex:1;min-width:220px"><option value="">Escolha…</option>'+
       S.cache.tm.map(t=>'<option value="'+t.id+'">'+esc(t.nome)+' · '+esc(t.documento)+'</option>').join('')+'</select><button type="button" class="btn" onclick="novoTomador(true)">+ Novo cliente</button></div></div>'+
       '<div class="fg"><label for="nf-desc">Descrição do serviço</label><textarea class="in" id="nf-desc" rows="3" placeholder="Ex.: Plantão médico em dezembro/2026">'+esc(ult.descricao||'')+'</textarea></div>'+
-      '<div class="fr"><div class="fg"><label for="nf-valor">Valor (R$)</label><input class="in" id="nf-valor" inputmode="decimal" placeholder="Ex.: 4.500,00"></div>'+
-      '<div class="fg"><label for="nf-comp">Competência</label><input class="in" id="nf-comp" type="month" value="'+mes+'" max="'+mes+'"></div></div>'+
+      '<div class="fr"><div class="fg"><label for="nf-valor">Valor da nota</label>'+moneyIn('nf-valor')+'</div>'+
+      '<div class="fg"><label>Competência</label>'+mesNav('nfcomp',S.cache.nfComp||mes,_mesAdd(mes,-12),mes,v=>{S.cache.nfComp=v;})+'</div></div>'+
       '<div class="fg"><label for="nf-obs">Observação para a equipe (opcional)</label><input class="in" id="nf-obs" placeholder="Ex.: ISS retido pelo tomador; incluir nº do contrato"></div>'+
       '<button type="button" class="btn btn-p" id="nf-btn" onclick="pedirNota()">Pedir emissão</button></div>';
   }else if(aba==='tomadores'){
@@ -1183,10 +1343,10 @@ async function telaNotas(){
     const st={solicitada:['inf','com a equipe'],emitida:['ok','emitida'],recusada:['er','com pendência'],cancelada:['ne','cancelada']};
     h+=(S.cache.pn.length?'<div class="lista" style="margin-bottom:22px">'+S.cache.pn.map(x=>{const s=st[x.status]||['ne',x.status];
       return '<div class="item"><div class="t"><b>'+esc(x.tomador_nome||'')+' · '+brl(x.valor)+'</b><span>'+(x.numero?'Nº '+esc(x.numero)+' · ':'')+mesNome(x.competencia)+' · pedido em '+dth(x.created_at)+(x.resposta?' · '+esc(x.resposta):'')+'</span></div><span class="pill '+s[0]+'">'+s[1]+'</span>'+
-        (x.pdf_path?'<button type="button" class="btn btn-sm" onclick="baixar(\'pe-docs\',\''+esc(x.pdf_path)+'\',\'NFS-e '+esc(x.numero||'')+'.pdf\')">📄 PDF</button>':'')+
+        (x.pdf_path?'<button type="button" class="btn btn-sm" onclick="baixar(\'pe-docs\',\''+esc(x.pdf_path)+'\',\'NFS-e '+esc(x.numero||'')+'.pdf\')">'+ic('baixar',16)+'PDF</button>':'')+
         (x.xml_path?'<button type="button" class="btn btn-sm" onclick="baixar(\'pe-docs\',\''+esc(x.xml_path)+'\',\'NFS-e '+esc(x.numero||'')+'.xml\')">XML</button>':'')+'</div>';}).join('')+'</div>':'')+
       '<h2 style="font-size:19px">Notas da empresa</h2>'+(S.cache.fn.length?'<div class="lista">'+S.cache.fn.map(x=>'<div class="item"><div class="t"><b>'+(x.numero?'Nº '+esc(x.numero)+' · ':'')+esc(x.contraparte_nome||'—')+'</b><span>'+dt(x.data_emissao)+' · '+brl(x.valor_total)+(x.cancelada?' · cancelada':'')+'</span></div>'+
-        (x.xml_path?'<button type="button" class="btn btn-sm" onclick="verDanfse(\''+esc(x.xml_path)+'\',\''+esc(x.numero||'')+'\')">📄 DANFSe</button><button type="button" class="btn btn-sm" onclick="baixar(\'fiscal-xml\',\''+esc(x.xml_path)+'\',\'NFS-e '+esc(x.numero||'')+'.xml\')">XML</button>':'')+'</div>').join('')+'</div>':
+        (x.xml_path?'<button type="button" class="btn btn-sm" onclick="verDanfse(\''+esc(x.xml_path)+'\',\''+esc(x.numero||'')+'\')">'+ic('olho',16)+'DANFSe</button><button type="button" class="btn btn-sm" onclick="baixar(\'fiscal-xml\',\''+esc(x.xml_path)+'\',\'NFS-e '+esc(x.numero||'')+'.xml\')">XML</button>':'')+'</div>').join('')+'</div>':
         '<div class="vazio">As notas emitidas pela empresa aparecem aqui assim que a equipe importa os XMLs.</div>');
     if(!S.cache.pn.length&&lib)h+='<p style="margin-top:16px"><button type="button" class="btn btn-p" onclick="S.cache.nAba=\'emitir\';appRender()">Pedir a primeira nota</button></p>';
   }
@@ -1213,7 +1373,7 @@ async function tmDoc(el){const d=so(el.value);mascara(el,d.length>11?'cnpj':'cpf
     $('tm-info').innerHTML=/ATIVA/i.test(j.descricao_situacao_cadastral||'ATIVA')?'':msg('aviso','CNPJ com situação '+esc(j.descricao_situacao_cadastral),'Confira antes de emitir.');}catch(e){$('tm-info').innerHTML='';}}
 async function apagarTomador(id){dlg('Excluir cliente?','<p>As notas já pedidas continuam no histórico.</p>','<button type="button" class="btn" style="background:#B91C1C;border-color:#B91C1C;color:#fff" id="tx-ok">Sim, excluir</button>');
   $('tx-ok').onclick=async()=>{const {error}=await db.from('pe_tomadores').delete().eq('id',id);if(error){dlgErr(error.message);return;}fecharDlg();notificar('sucesso','Cliente excluído','');appRender();};}
-async function pedirNota(){const t=$('nf-tom').value,v=num($('nf-valor').value),d=$('nf-desc').value.trim(),c=$('nf-comp').value;
+async function pedirNota(){const t=$('nf-tom').value,v=num($('nf-valor').value),d=$('nf-desc').value.trim(),c=(MN.nfcomp&&MN.nfcomp.v)||hojeISO().slice(0,7);
   if(!t){notificar('aviso','Escolha o cliente da nota','Ou cadastre um novo.');return;}if(!v||v<=0){notificar('aviso','Digite o valor','');$('nf-valor').focus();return;}if(!d){notificar('aviso','Descreva o serviço','');return;}
   const tm=S.cache.tm.find(x=>x.id===t)||{};
   dlg('Confirmar pedido de nota','<table class="tab"><tbody><tr><td>Cliente</td><td>'+esc(tm.nome||'')+'</td></tr><tr><td>Valor</td><td>'+brl(v)+'</td></tr><tr><td>Competência</td><td>'+mesNome(c)+'</td></tr></tbody></table><p style="margin-top:10px;font-size:14px;color:var(--muted)">'+esc(d)+'</p>',
@@ -1228,7 +1388,7 @@ function telaPagamentoPendente(){
   const compra=ls('pe_compra');if(ret==='ok'&&compra&&!compra.trk){evento('Purchase',{value:compra.valor,currency:'BRL'});compra.trk=1;ls('pe_compra',compra);}
   return '<h1>Quase lá!</h1>'+(ret==='erro'?msg('erro','O pagamento não foi concluído','Você pode tentar de novo pelo checkout com o mesmo e-mail e a mesma senha.'):
     msg('info','Aguardando a confirmação do pagamento','Cartão e Pix costumam confirmar em poucos minutos. Boleto leva até 2 dias úteis. Assim que confirmar, o portal libera sozinho.'))+
-    '<div style="display:flex;gap:.6rem;flex-wrap:wrap"><button type="button" class="btn btn-p" onclick="recarregar()">Atualizar</button><a class="btn" href="#contratar">Refazer o pagamento</a><a class="btn btn-wa" href="'+wa('Fiz o pagamento do Portal do Empresário e quero confirmar')+'" rel="noopener">Falar no WhatsApp</a></div>';
+    '<div style="display:flex;gap:.6rem;flex-wrap:wrap"><button type="button" class="btn btn-p" onclick="recarregar()">Atualizar</button><a class="btn" href="#contratar">Refazer o pagamento</a><a class="btn btn-wa" href="'+wa('Fiz o pagamento do Portal do Empresário e quero confirmar')+'" rel="noopener">'+WA_SVG+'Falar no WhatsApp</a></div>';
 }
 function telaBloqueio(){
   const L=S.p.cobrancas||[];
@@ -1244,7 +1404,7 @@ async function pagarPix(id,novo){
     $('dlg-c').innerHTML=(j.qr_base64?'<img src="data:image/png;base64,'+j.qr_base64+'" alt="QR Code do Pix" width="220" height="220" style="margin:0 auto 10px">':'')+
       '<p>Valor: <b>'+brl(j.valor)+'</b>. Copie o código e cole no app do seu banco (Pix copia e cola).</p><textarea class="in mono" id="pix-cod" readonly style="min-height:110px">'+esc(j.pix)+'</textarea>'+
       '<p style="font-size:13px;color:var(--muted);margin-top:8px">A confirmação chega sozinha em alguns minutos.'+(j.existente?' <button type="button" class="btn-link" onclick="pagarPix(\''+id+'\',true)">Gerar um Pix novo</button>':'')+'</p>';
-    $('dlg').querySelector('.acoes').insertAdjacentHTML('beforeend','<button type="button" class="btn btn-p" onclick="copiar(\'pix-cod\')">📋 Copiar código</button>');
+    $('dlg').querySelector('.acoes').insertAdjacentHTML('beforeend','<button type="button" class="btn btn-p" onclick="copiar(\'pix-cod\')">'+ic('copiar',16)+'Copiar código</button>');
   }catch(e){$('dlg-c').innerHTML=msg('erro','Não gerou o Pix',esc(e.message));}
 }
 function copiar(id){const el=$(id);el.select();navigator.clipboard.writeText(el.value).then(()=>notificar('sucesso','Copiado','')).catch(()=>{document.execCommand('copy');notificar('sucesso','Copiado','');});}
@@ -1258,7 +1418,7 @@ async function telaOnboarding(){
   ETAPAS.forEach((e,i)=>{
     const ok=feita(e[0]),breve=['nota','prolabore'].includes(e[0]);
     const aberta=!ok&&!breve&&(e[0]===atual||(e[0]==='treinamentos'&&atual!=='ativacao'&&S.cache.abrirTrein));
-    h+='<div class="etapa'+(ok?' ok':'')+'"><h3><span class="n">'+(ok?'✓':i+1)+'</span>'+e[1]+(breve?' <span class="pill ne">próxima fase</span>':OBRIG.includes(e[0])?' <span class="pill '+(ok?'ok':'av')+'">'+(ok?'feito':'obrigatório')+'</span>':'')+
+    h+='<div class="etapa'+(ok?' ok':'')+'"><h3><span class="n">'+(ok?ic('check',15):i+1)+'</span>'+e[1]+(breve?' <span class="pill ne">próxima fase</span>':OBRIG.includes(e[0])?' <span class="pill '+(ok?'ok':'av')+'">'+(ok?'feito':'obrigatório')+'</span>':'')+
       (!ok&&!breve&&!aberta&&e[0]!=='cadastro'&&e[0]!=='ativacao'?'<button type="button" class="btn btn-sm" style="margin-left:auto" onclick="S.cache.forcar=\''+e[0]+'\';appRender()">Abrir</button>':'')+'</h3>';
     if((aberta||S.cache.forcar===e[0])&&!ok)h+='<div style="margin-top:12px">'+(e[0]==='empresa'?etapaEmpresa():e[0]==='atividades'?etapaAtividades():e[0]==='procuracao'?etapaProcuracao():e[0]==='treinamentos'?etapaTreinamentos():e[0]==='ativacao'?etapaAtivacao():'')+'</div>';
     if(breve)h+='<p style="margin:.5rem 0 0;color:var(--muted);font-size:14px">'+(e[0]==='nota'?'A emissão de NFS-e pelo portal chega na próxima fase. Até lá, continue no emissor que você já usa e anexe as notas no fechamento do dia 10.':'O recibo de pró-labore pelo portal chega na próxima fase. Até lá, informe o valor no fechamento do dia 10.')+'</p>';
@@ -1281,7 +1441,7 @@ async function empresaBuscar(){
   box.innerHTML=(j?'':msg('aviso','Não conseguimos consultar a Receita agora','Confirme o que aparece e escreva nas observações o que estiver diferente.'))+
     '<div class="card" style="box-shadow:none">'+L.filter(x=>x[1]).map(x=>'<div style="display:flex;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:14.5px;flex-wrap:wrap"><span style="color:var(--muted);min-width:140px">'+x[0]+'</span><b style="font-weight:600;flex:1">'+esc(x[1])+'</b></div>').join('')+'</div>'+
     '<div class="fg" style="margin-top:12px"><label for="emp-obs">Algo diferente? (opcional)</label><textarea class="in" id="emp-obs" rows="2" placeholder="Ex.: mudei de endereço"></textarea></div>'+
-    '<button type="button" class="btn btn-p" onclick="salvarEtapa(\'empresa\',Object.assign({},S.cache.empresa,{observacao:$(\'emp-obs\').value.trim()}))">✓ Os dados estão certos</button>';
+    '<button type="button" class="btn btn-p" onclick="salvarEtapa(\'empresa\',Object.assign({},S.cache.empresa,{observacao:$(\'emp-obs\').value.trim()}))">'+ic('check',16)+'Os dados estão certos</button>';
 }
 function etapaAtividades(){
   const cn=S.cache.cnaes||[];const d=(onb('empresa')||{}).dados||{};
@@ -1291,8 +1451,8 @@ function etapaAtividades(){
       '<div class="fg"><label for="at-desc">Quais serviços você presta?</label><input class="in" id="at-desc"></div>')+
     '<div class="fr"><div class="fg"><label for="at-mun">Município onde presta o serviço (ISS)</label><input class="in" id="at-mun" value="'+esc([d.municipio,d.uf].filter(Boolean).join(' / '))+'"></div>'+
     '<div class="fg"><label for="at-func">Funcionários registrados</label><select class="in" id="at-func"><option value="0">Nenhum</option><option value="1">1</option><option value="2">2</option><option value="3+">3 ou mais</option></select></div></div>'+
-    '<div class="fg"><label for="at-pl">Você tira pró-labore? De quanto por mês? (R$)</label><input class="in" id="at-pl" inputmode="decimal" placeholder="Ex.: 1518" oninput="atSim()"><div class="dica">Deixe em branco se não tira. Isso entra no cálculo do fator R.</div></div>'+
-    '<div id="at-sim"></div><button type="button" class="btn btn-p" onclick="atSalvar()">✓ Salvar atividades</button>';
+    '<div class="fg"><label for="at-pl">Você tira pró-labore? De quanto por mês?</label>'+moneyIn('at-pl',null,'atSim()')+'<div class="dica">Deixe em branco se não tira. Isso entra no cálculo do fator R.</div></div>'+
+    '<div id="at-sim"></div><button type="button" class="btn btn-p" onclick="atSalvar()">'+ic('check',16)+'Salvar atividades</button>';
 }
 function atSim(){
   const pl=Number(String(($('at-pl')||{}).value||'').replace(/\./g,'').replace(',','.'))||0;const fat=10000;const fr=pl/fat;
@@ -1303,13 +1463,13 @@ async function atSalvar(){
   const at=[...document.querySelectorAll('input[name=at-cnae]:checked')].map(x=>x.value);const desc=($('at-desc')||{}).value||'';
   if(!at.length&&!desc.trim()){notificar('aviso','Marque pelo menos uma atividade','');return;}
   if($('at-func').value==='3+'&&!confirm('Com 3 ou mais funcionários, o ideal é a contabilidade convencional. Quer seguir mesmo assim? A equipe vai falar com você.'))return;
-  await salvarEtapa('atividades',{atividades:at.length?at.join(' | '):desc.trim(),municipio_iss:$('at-mun').value.trim(),funcionarios:$('at-func').value,prolabore_mensal:($('at-pl').value||'').trim()||'não tira'});
+  await salvarEtapa('atividades',{atividades:at.length?at.join(' | '):desc.trim(),municipio_iss:$('at-mun').value.trim(),funcionarios:$('at-func').value,prolabore_mensal:($('at-pl').value||'').trim()?'R$ '+$('at-pl').value.trim():'não tira'});
 }
 function etapaProcuracao(){
   const pr=S.p.procuracao;
   return (pr&&pr.status==='inexistente'?msg('aviso','Ainda não encontramos a procuração','Confira se o outorgado é o CNPJ da Rodrigues e tente de novo daqui a alguns minutos.'):'')+
     '<p style="font-size:14.5px">A procuração eletrônica deixa a Rodrigues cuidar da sua empresa na Receita (DAS, certidões, situação fiscal). Você pode revogar quando quiser.</p>'+
-    (CFG.video_procuracao?'<p><a class="btn btn-sm" href="'+esc(CFG.video_procuracao)+'" target="_blank" rel="noopener">▶ Ver vídeo de 2 minutos</a></p>':'')+
+    ytEmbed(CFG.video_procuracao||VIDEO_PROC,'Como cadastrar a procuração no e-CAC')+
     '<ol style="padding-left:1.2rem;font-size:14.5px;line-height:1.7">'+
     '<li>Entre no <a href="https://cav.receita.fazenda.gov.br/autenticacao/login" target="_blank" rel="noopener">e-CAC</a> com a conta gov.br (nível prata ou ouro) ou com o certificado da empresa.</li>'+
     '<li>Se entrou com o CPF, troque o perfil para a empresa (“Alterar perfil de acesso” › CNPJ).</li>'+
@@ -1318,10 +1478,10 @@ function etapaProcuracao(){
     '<li>Validade: a maior que o sistema permitir (até 5 anos). Marque <b>todos os serviços</b>.</li>'+
     '<li>Confirme. Volte aqui e toque em <b>Já fiz, verificar</b>.</li></ol>'+
     '<div id="pr-res"></div><div style="display:flex;gap:.6rem;flex-wrap:wrap"><button type="button" class="btn btn-p" id="pr-btn" onclick="verificarProcuracao()">Já fiz, verificar</button>'+
-    '<a class="btn btn-wa" href="'+wa('Travei na procuração do e-CAC. Podemos fazer uma chamada de 10 minutos?')+'" rel="noopener">Travei: chamada de 10 min</a></div>';
+    '<a class="btn btn-wa" href="'+wa('Travei na procuração do e-CAC. Podemos fazer uma chamada de 10 minutos?')+'" rel="noopener">'+WA_SVG+'Travei: chamada de 10 min</a></div>';
 }
 async function verificarProcuracao(){
-  const b=$('pr-btn');b.disabled=true;b.textContent='⏳ Consultando a Receita…';$('pr-res').innerHTML=msg('info','Consultando a Receita…','Leva alguns segundos.');
+  const b=$('pr-btn');b.disabled=true;b.innerHTML='<span class="spin"></span>Consultando a Receita…';$('pr-res').innerHTML=msg('info','Consultando a Receita…','Leva alguns segundos.');
   try{const j=await fn('integra',{acao:'procuracoes'},true);const f=(j.feitos||[])[0];const r=f&&f.rodrigues;
     if(r&&r.ok&&r.status==='ativa'){$('pr-res').innerHTML=msg('sucesso','Procuração encontrada!',r.validade?'Válida até '+dt(r.validade)+'.':'');await recarregar();return;}
     if(!f)$('pr-res').innerHTML=msg('aviso','Não foi possível consultar esta empresa','Fale com a gente pelo WhatsApp para conferirmos.');
@@ -1333,7 +1493,7 @@ async function verificarProcuracao(){
 function etapaTreinamentos(){
   const T=S.p.treinamentos||[];
   return '<p style="color:var(--muted);font-size:14.5px">Vídeos e textos curtos. Marque como visto ao terminar.</p><div class="lista">'+T.map(t=>'<div class="item"><div class="t"><b>'+esc(t.titulo)+'</b><span>'+esc(t.descricao||'')+(t.min?' · '+t.min+' min':'')+'</span></div>'+
-    (t.url?'<a class="btn btn-sm" href="'+esc(t.url)+'" target="_blank" rel="noopener">▶ Assistir</a>':'')+(t.visto?'<span class="pill ok">visto</span>':'<button type="button" class="btn btn-sm btn-p" onclick="treinoVisto(\''+t.id+'\')">✓ Visto</button>')+'</div>').join('')+'</div>';
+    (t.url?'<a class="btn btn-sm" href="'+esc(t.url)+'" target="_blank" rel="noopener">'+ic('play',16)+'Assistir</a>':'')+(t.visto?'<span class="pill ok">visto</span>':'<button type="button" class="btn btn-sm btn-p" onclick="treinoVisto(\''+t.id+'\')">'+ic('check',16)+'Visto</button>')+'</div>').join('')+'</div>';
 }
 async function treinoVisto(id){
   const {error}=await db.from('treinamentos_vistos').insert([{cliente_id:S.p.cliente.id,treinamento_id:id,user_id:S.sess.user.id}]);
@@ -1345,11 +1505,11 @@ async function treinoVisto(id){
 function etapaAtivacao(){
   const falta=OBRIG.filter(e=>!feita(e));
   if(falta.length)return msg('aviso','Faltam passos obrigatórios',falta.map(e=>ETAPAS.find(x=>x[0]===e)[1]).join(', '));
-  return msg('sucesso','Tudo pronto!','Ative o portal. A equipe cadastra sua empresa no sistema contábil e você recebe as boas-vindas.')+'<button type="button" class="btn btn-p" id="at-btn" onclick="ativar()">🚀 Ativar meu portal</button>';
+  return msg('sucesso','Tudo pronto!','Ative o portal. A equipe cadastra sua empresa no sistema contábil e você recebe as boas-vindas.')+'<button type="button" class="btn btn-p" id="at-btn" onclick="ativar()">'+ic('raio',16)+'Ativar meu portal</button>';
 }
-async function ativar(){const b=$('at-btn');b.disabled=true;b.textContent='⏳ Ativando…';
+async function ativar(){const b=$('at-btn');b.disabled=true;b.innerHTML='<span class="spin"></span>Ativando…';
   const {data,error}=await db.rpc('pe_onboarding_ativar');
-  if(error||!data||data.ok===false){notificar('erro','Não ativou',error?error.message:'Faltam passos: '+((data&&data.faltam)||[]).join(', '));b.disabled=false;b.textContent='🚀 Ativar meu portal';return;}
+  if(error||!data||data.ok===false){notificar('erro','Não ativou',error?error.message:'Faltam passos: '+((data&&data.faltam)||[]).join(', '));b.disabled=false;b.innerHTML=ic('raio',16)+'Ativar meu portal';return;}
   notificar('sucesso','Portal ativado!','Bem-vindo ao Portal do Empresário.');S.cache={};await recarregar();}
 async function salvarEtapa(etapa,dados){
   const {error}=await db.from('onboarding_etapas').upsert([{cliente_id:S.p.cliente.id,etapa,status:'concluida',concluido_em:new Date().toISOString(),dados:dados||{},updated_at:new Date().toISOString()}],{onConflict:'cliente_id,etapa'});
@@ -1378,12 +1538,12 @@ function telaInicio(){
     '<div class="grid g2">'+
     '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap"><h3 style="margin:0">Fechamento de '+mesNome(f.competencia)+'</h3><span class="pill '+(feitos===4?'ok':dias!=null&&dias<0?'er':'av')+'">'+(feitos===4?'tudo enviado':dias==null?'':dias<0?'prazo passou':dias===0?'vence hoje':'faltam '+dias+' dia(s)')+'</span></div>'+
       '<p style="color:var(--muted);font-size:14px;margin:.3rem 0 .4rem">Até '+dt(prazo)+' · '+feitos+' de 4 itens</p>'+
-      itens.map(x=>'<div class="ck'+(x[1]?' feito':'')+'"><span class="bx" aria-hidden="true">'+(x[1]?'✓':'')+'</span><div class="t">'+x[2]+(x[3]?'<span>'+esc(x[3])+'</span>':'')+'</div></div>').join('')+
+      itens.map(x=>'<div class="ck'+(x[1]?' feito':'')+'"><span class="bx">'+(x[1]?ic('check',16):'')+'</span><div class="t">'+x[2]+(x[3]?'<span>'+esc(x[3])+'</span>':'')+'</div></div>').join('')+
       '<a class="btn btn-p btn-bl" style="margin-top:12px" href="#app/fechamento">'+(feitos===4?'Ver envios':'Enviar agora')+'</a></div>'+
-    '<div class="card"><h3>Para pagar</h3>'+(das.length||cob.length?'<div class="lista">'+das.slice(0,3).map(x=>'<div class="item"><div class="t"><b>DAS '+mesNome(x.competencia)+' · '+brl(x.valor)+'</b><span>Vence '+dt(x.vencimento)+'</span></div><a class="btn btn-sm" href="#app/impostos">Ver</a></div>').join('')+cob.map(cobItem).join('')+'</div>':'<div class="vazio">Nada para pagar agora. 🎉</div>')+'</div>'+
+    '<div class="card"><h3>Para pagar</h3>'+(das.length||cob.length?'<div class="lista">'+das.slice(0,3).map(x=>'<div class="item"><div class="t"><b>DAS '+mesNome(x.competencia)+' · '+brl(x.valor)+'</b><span>Vence '+dt(x.vencimento)+'</span></div><a class="btn btn-sm" href="#app/impostos">Ver</a></div>').join('')+cob.map(cobItem).join('')+'</div>':'<div class="vazio">Nada para pagar agora.</div>')+'</div>'+
     '<div class="card"><h3>Faturamento</h3><div class="grid g2" style="gap:8px"><div><div class="kpi">'+brl(mesAnt?mesAnt.total:0)+'</div><div class="kpi-l">'+mesNome(f.competencia)+'</div></div><div><div class="kpi">'+brl(rbt)+'</div><div class="kpi-l">últimos 12 meses</div></div></div>'+
       '<div style="margin-top:12px;font-size:13.5px;color:var(--muted)">Limite do Simples: '+brl(rbt).replace(',00','')+' de R$ 4,8 milhões</div><div class="bar" style="margin-top:6px"><i style="width:'+Math.min(100,rbt/4800000*100).toFixed(1)+'%"></i></div>'+
-      '<div style="font-size:13px;color:var(--muted);margin-top:6px">Faixa '+(fx+1)+' do anexo'+(rbt>prox*0.9&&fx<5?' · ⚠️ perto de mudar de faixa ('+brl(prox).replace(',00','')+')':'')+(rbt>3600000*0.9?' · ⚠️ perto do sublimite de R$ 3,6 mi (ISS fora do DAS)':'')+'</div></div>'+
+      '<div style="font-size:13px;color:var(--muted);margin-top:6px">Faixa '+(fx+1)+' do anexo'+(rbt>prox*0.9&&fx<5?' · perto de mudar de faixa ('+brl(prox).replace(',00','')+')':'')+(rbt>3600000*0.9?' · perto do sublimite de R$ 3,6 mi (ISS fora do DAS)':'')+'</div></div>'+
     '<div class="card"><h3>Saúde da empresa</h3>'+saude.map(x=>'<div class="ck"><div class="t">'+x[0]+'</div><span class="pill '+x[1][0]+'">'+esc(x[1][1])+'</span></div>').join('')+'</div>'+
     '</div>';
 }
@@ -1394,11 +1554,11 @@ function telaImpostos(){
   const st=x=>x.status_pagamento==='pago'?['ok','pago'+(x.pago_em?' em '+dt(x.pago_em):'')]:x.status_pagamento==='pago_atraso'?['ok','pago em atraso']:x.vencimento&&x.vencimento<hojeISO()?['er','vencido']:x.valor!=null?['av','em aberto']:['ne','em apuração'];
   return '<h1>Impostos</h1><p style="color:var(--muted)">O DAS do Simples de cada mês aparece aqui quando a equipe fecha o mês.</p>'+
     (L.length?'<div class="lista">'+L.map(x=>{const s=st(x);const arq=[];
-      if(x.das_path)arq.push('<button type="button" class="btn btn-sm" onclick="baixar(\'controle-docs\',\''+esc(x.das_path)+'\',\'DAS '+mesNome(x.competencia).replace('/','-')+'.pdf\')">📄 DAS</button>');
-      if(x.recibo_path)arq.push('<button type="button" class="btn btn-sm" onclick="baixar(\'controle-docs\',\''+esc(x.recibo_path)+'\',\'Recibo PGDAS '+mesNome(x.competencia).replace('/','-')+'.pdf\')">📄 Recibo</button>');
-      (x.anexos||[]).forEach(a=>arq.push('<button type="button" class="btn btn-sm" onclick="baixar(\'tarefa-anexos\',\''+esc(a.path)+'\',\''+esc(a.nome||'documento.pdf').replace(/'/g,'')+'\')">📎 '+esc((a.nome||'arquivo').slice(0,28))+'</button>'));
-      if(x.codigo_barras)arq.push('<button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText(\''+esc(so(x.codigo_barras))+'\').then(()=>notificar(\'sucesso\',\'Código copiado\',\'\'))">📋 Código de barras</button>');
-      if(s[1]==='vencido'&&S.p.liberado)arq.push('<button type="button" class="btn btn-sm" onclick="pedirServico(\'recalculo_guia\',{guia:\'DAS '+mesNome(x.competencia)+'\'})">↻ Pedir recálculo</button>');
+      if(x.das_path)arq.push('<button type="button" class="btn btn-sm" onclick="baixar(\'controle-docs\',\''+esc(x.das_path)+'\',\'DAS '+mesNome(x.competencia).replace('/','-')+'.pdf\')">'+ic('baixar',16)+'DAS</button>');
+      if(x.recibo_path)arq.push('<button type="button" class="btn btn-sm" onclick="baixar(\'controle-docs\',\''+esc(x.recibo_path)+'\',\'Recibo PGDAS '+mesNome(x.competencia).replace('/','-')+'.pdf\')">'+ic('baixar',16)+'Recibo</button>');
+      (x.anexos||[]).forEach(a=>arq.push('<button type="button" class="btn btn-sm" onclick="baixar(\'tarefa-anexos\',\''+esc(a.path)+'\',\''+esc(a.nome||'documento.pdf').replace(/'/g,'')+'\')">'+ic('clipe',16)+esc((a.nome||'arquivo').slice(0,28))+'</button>'));
+      if(x.codigo_barras)arq.push('<button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText(\''+esc(so(x.codigo_barras))+'\').then(()=>notificar(\'sucesso\',\'Código copiado\',\'\'))">'+ic('codigo',16)+'Código de barras</button>');
+      if(s[1]==='vencido'&&S.p.liberado)arq.push('<button type="button" class="btn btn-sm" onclick="pedirServico(\'recalculo_guia\',{guia:\'DAS '+mesNome(x.competencia)+'\'})">'+ic('atualizar',16)+'Pedir recálculo</button>');
       return '<div class="item"><div class="t"><b>DAS '+mesNome(x.competencia)+(x.valor!=null?' · '+brl(x.valor):'')+'</b><span>'+(x.vencimento?'Vence '+dt(x.vencimento):'')+'</span></div><span class="pill '+s[0]+'">'+s[1]+'</span>'+
         (arq.length?'<div style="display:flex;gap:.4rem;flex-wrap:wrap;width:100%">'+arq.join('')+'</div>':'')+'</div>';}).join('')+'</div>':'<div class="vazio">Ainda não há guias publicadas. O primeiro DAS aparece depois do primeiro fechamento.</div>')+
     '<h2 style="font-size:20px;margin-top:28px">Mensalidades pagas</h2>'+(P.length?'<div class="lista">'+P.map(x=>'<div class="item"><div class="t"><b>'+esc(x.obs||'Mensalidade '+mesNome(x.mes))+'</b><span>Pago em '+dt(x.pago_em)+'</span></div><b>'+brl(x.valor)+'</b></div>').join('')+'</div>':'<div class="vazio">Nenhuma ainda.</div>');
@@ -1412,28 +1572,35 @@ async function baixar(bucket,path,nome){
 // ---------- fechamento do dia 10 ----------
 async function telaFechamento(){
   const comp=S.cache.fcomp||String((S.p.fechamento||{}).competencia||'').slice(0,7);const c1=comp+'-01';
-  const [k,ex,de]=await Promise.all([db.from('pe_fechamentos').select('*').eq('competencia',c1).maybeSingle(),
-    db.from('extratos_anexos').select('*').eq('competencia',c1).order('created_at'),db.from('despesas_anexos').select('*').eq('competencia',c1).order('created_at')]);
+  const [k,ex,de,hk,hx,hd]=await Promise.all([db.from('pe_fechamentos').select('*').eq('competencia',c1).maybeSingle(),
+    db.from('extratos_anexos').select('*').eq('competencia',c1).order('created_at'),db.from('despesas_anexos').select('*').eq('competencia',c1).order('created_at'),
+    db.from('pe_fechamentos').select('competencia,notas_ok_em,prolabore_ok_em,despesas_ok_em').limit(60),db.from('extratos_anexos').select('competencia').limit(400),db.from('despesas_anexos').select('competencia').limit(800)]);
+  const stM={};{const cnt={};const add=(m,kk)=>{m=String(m).slice(0,7);(cnt[m]=cnt[m]||{})[kk]=1;};
+    (hk.data||[]).forEach(x=>{if(x.notas_ok_em)add(x.competencia,'n');if(x.prolabore_ok_em)add(x.competencia,'p');if(x.despesas_ok_em)add(x.competencia,'d');});
+    (hx.data||[]).forEach(x=>add(x.competencia,'e'));(hd.data||[]).forEach(x=>add(x.competencia,'d'));
+    Object.keys(cnt).forEach(m=>{const n=Object.keys(cnt[m]).length;stM[m]=n>=4?'ok':'parcial';});}
   const f=k.data||{};S.cache.fex=ex.data||[];S.cache.fde=de.data||[];
   const ant=String((S.p.fechamento||{}).competencia||'').slice(0,7);const atual=hojeISO().slice(0,7);
   const lib=S.p.liberado;
   const notas=(S.p.faturamento||[]).find(x=>String(x.competencia).slice(0,7)===comp);
   return '<h1>Fechamento do dia '+(S.p.config.dia_fechamento||10)+'</h1>'+
-    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:12px">'+[ant,atual].filter((v,i,a)=>v&&a.indexOf(v)===i).map(m=>'<button type="button" class="btn btn-sm'+(m===comp?' btn-ink':'')+'" onclick="S.cache.fcomp=\''+m+'\';appRender()">'+mesNome(m)+(m===ant?' (fechar agora)':' (adiantar)')+'</button>').join('')+'</div>'+
+    '<p class="pg-sub">Escolha o mês e envie o que a contabilidade precisa.</p>'+
+    '<div class="mbar">'+mesNav('fech',comp,_mesAdd(atual,-12),atual,v=>{S.cache.fcomp=v;appRender();},stM)+
+      '<span class="mbar-t">'+(comp===ant?ic('relogio',16)+'Fechamento em aberto · envie até '+dt((S.p.fechamento||{}).prazo):comp===atual?ic('info',16)+'Mês em andamento · você pode adiantar os envios':ic('alerta',16)+'Mês anterior · envios atrasados ainda são aceitos')+'</span></div>'+
     (!lib?msg('erro','Envios bloqueados','Regularize a mensalidade para voltar a enviar.'):'')+
     '<div class="etapa"><h3><span class="n">1</span>Notas fiscais</h3><p style="font-size:14.5px;color:var(--muted);margin:.5rem 0">'+(notas?(notas.notas||0)+' nota(s) emitida(s) · '+brl(notas.total):'Nenhuma nota importada ainda para '+mesNome(comp))+'. Nota emitida fora do portal? Anexe em Atendimento.</p>'+
-      (f.notas_ok_em?'<span class="pill ok">conferidas em '+dt(f.notas_ok_em)+'</span> <button type="button" class="btn-link" onclick="marcar(\'notas\',false)">desfazer</button>':'<button type="button" class="btn btn-p btn-sm" onclick="marcar(\'notas\',true)"'+(lib?'':' disabled')+'>✓ Conferi as notas</button>')+'</div>'+
+      (f.notas_ok_em?'<span class="pill ok">conferidas em '+dt(f.notas_ok_em)+'</span> <button type="button" class="btn-link" onclick="marcar(\'notas\',false)">desfazer</button>':'<button type="button" class="btn btn-p btn-sm" onclick="marcar(\'notas\',true)"'+(lib?'':' disabled')+'>'+ic('check',16)+'Conferi as notas</button>')+'</div>'+
     '<div class="etapa"><h3><span class="n">2</span>Pró-labore</h3>'+(f.prolabore_ok_em?'<p style="margin:.5rem 0"><span class="pill ok">'+(f.sem_prolabore?'sem pró-labore neste mês':'confirmado: '+brl(f.prolabore_valor))+'</span> <button type="button" class="btn-link" onclick="marcar(\'prolabore\',false)">alterar</button></p>':
-      '<div class="fr" style="margin-top:10px"><div class="fg"><label for="fc-pl">Valor do pró-labore (R$)</label><input class="in" id="fc-pl" inputmode="decimal" placeholder="Ex.: 1518,00"></div></div>'+
-      '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-p btn-sm" onclick="marcarPl()"'+(lib?'':' disabled')+'>✓ Confirmar valor</button><button type="button" class="btn btn-sm" onclick="marcar(\'prolabore\',true)"'+(lib?'':' disabled')+'>Não tirei pró-labore</button></div>')+'</div>'+
+      '<div class="fr" style="margin-top:10px"><div class="fg"><label for="fc-pl">Valor do pró-labore</label>'+moneyIn('fc-pl')+'</div></div>'+
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-p btn-sm" onclick="marcarPl()"'+(lib?'':' disabled')+'>'+ic('check',16)+'Confirmar valor</button><button type="button" class="btn btn-sm" onclick="marcar(\'prolabore\',true)"'+(lib?'':' disabled')+'>Não tirei pró-labore</button></div>')+'</div>'+
     '<div class="etapa"><h3><span class="n">3</span>Extrato bancário</h3><p style="font-size:14.5px;color:var(--muted);margin:.5rem 0">PDF ou OFX do mês inteiro, de cada conta da empresa.</p>'+
-      arquivos('ext',S.cache.fex)+(lib?'<div class="fr"><div class="fg"><label for="fx-banco">Banco</label><input class="in" id="fx-banco" placeholder="Ex.: Inter, Itaú"></div><div class="fg"><label for="fx-arq">Arquivo</label><input class="in" id="fx-arq" type="file" accept=".pdf,.ofx,.csv,.xlsx,image/*"></div></div>'+
-      '<button type="button" class="btn btn-p btn-sm" onclick="enviarArq(\'ext\')">⬆ Enviar extrato</button>':'')+'</div>'+
+      arquivos('ext',S.cache.fex)+(lib?'<div class="fr"><div class="fg"><label for="fx-banco">Banco</label><input class="in" id="fx-banco" placeholder="Ex.: Inter, Itaú"></div><div class="fg"><label for="fx-arq">Arquivo</label>'+fileIn('fx-arq','.pdf,.ofx,.csv,.xlsx,image/*')+'</div></div>'+
+      '<button type="button" class="btn btn-p btn-sm" onclick="enviarArq(\'ext\')">'+ic('enviar',16)+'Enviar extrato</button>':'')+'</div>'+
     '<div class="etapa"><h3><span class="n">4</span>Despesas</h3><p style="font-size:14.5px;color:var(--muted);margin:.5rem 0">Foto ou PDF de recibos, boletos e comprovantes. Pelo celular, dá para fotografar na hora.</p>'+
       arquivos('desp',S.cache.fde)+(lib?'<div class="fr"><div class="fg"><label for="fd-cat">Categoria</label><select class="in" id="fd-cat">'+['Aluguel','Material','Transporte','Alimentação','Internet e telefone','Software','Cursos','Impostos e taxas','Outros'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+
-      '<div class="fg"><label for="fd-valor">Valor (R$)</label><input class="in" id="fd-valor" inputmode="decimal"></div></div><div class="fr"><div class="fg"><label for="fd-data">Data</label><input class="in" id="fd-data" type="date" max="'+hojeISO()+'"></div>'+
-      '<div class="fg"><label for="fd-desc">Descrição</label><input class="in" id="fd-desc" placeholder="Ex.: aluguel da sala"></div></div><div class="fg"><label for="fd-arq">Foto ou arquivo</label><input class="in" id="fd-arq" type="file" accept="image/*,.pdf" capture="environment"></div>'+
-      '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-p btn-sm" onclick="enviarArq(\'desp\')">⬆ Enviar despesa</button>'+(!S.cache.fde.length?(f.sem_despesas?'<span class="pill ok">sem despesas neste mês</span>':'<button type="button" class="btn btn-sm" onclick="marcar(\'despesas\',true,0)">Não tive despesas</button>'):'')+'</div>':'')+'</div>';
+      '<div class="fg"><label for="fd-valor">Valor</label>'+moneyIn('fd-valor')+'</div></div><div class="fr"><div class="fg"><label for="fd-data">Data</label><input class="in" id="fd-data" type="date" max="'+hojeISO()+'"></div>'+
+      '<div class="fg"><label for="fd-desc">Descrição</label><input class="in" id="fd-desc" placeholder="Ex.: aluguel da sala"></div></div><div class="fg"><label for="fd-arq">Foto ou arquivo</label>'+fileIn('fd-arq','image/*,.pdf')+'</div>'+
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-p btn-sm" onclick="enviarArq(\'desp\')">'+ic('enviar',16)+'Enviar despesa</button>'+(!S.cache.fde.length?(f.sem_despesas?'<span class="pill ok">sem despesas neste mês</span>':'<button type="button" class="btn btn-sm" onclick="marcar(\'despesas\',true,0)">Não tive despesas</button>'):'')+'</div>':'')+'</div>';
 }
 function arquivos(tipo,L){
   if(!L.length)return '';
@@ -1476,15 +1643,15 @@ async function apagarArq(tipo,id){
 // ---------- documentos ----------
 async function telaDocumentos(){
   const p=S.p;const it=[];
-  (p.certidoes||[]).filter(x=>x.path).forEach(x=>it.push(['🧾 Certidão '+x.tipo,(x.situacao||'')+(x.validade?' · válida até '+dt(x.validade):''),'controle-docs',x.path,x.nome||('Certidao '+x.tipo+'.pdf')]));
-  if(p.situacao_fiscal&&p.situacao_fiscal.path)it.push(['📊 Situação fiscal '+mesNome(p.situacao_fiscal.competencia),'consultada em '+dt(p.situacao_fiscal.data),'controle-docs',p.situacao_fiscal.path,'Situacao fiscal '+String(p.situacao_fiscal.competencia).replace('/','-')+'.pdf']);
+  (p.certidoes||[]).filter(x=>x.path).forEach(x=>it.push(['Certidão '+x.tipo,(x.situacao||'')+(x.validade?' · válida até '+dt(x.validade):''),'controle-docs',x.path,x.nome||('Certidao '+x.tipo+'.pdf')]));
+  if(p.situacao_fiscal&&p.situacao_fiscal.path)it.push(['Situação fiscal '+mesNome(p.situacao_fiscal.competencia),'consultada em '+dt(p.situacao_fiscal.data),'controle-docs',p.situacao_fiscal.path,'Situacao fiscal '+String(p.situacao_fiscal.competencia).replace('/','-')+'.pdf']);
   let extra=[];
   try{const {data}=await db.storage.from('pe-docs').list(p.cliente.id+'/docs',{limit:100,sortBy:{column:'created_at',order:'desc'}});extra=(data||[]).filter(x=>x.id);}catch(e){}
-  extra.forEach(x=>it.push(['📁 '+x.name.replace(/^\d+_/,''),'enviado pela equipe'+(x.created_at?' em '+dt(x.created_at):''),'pe-docs',p.cliente.id+'/docs/'+x.name,x.name.replace(/^\d+_/,'')]));
+  extra.forEach(x=>it.push([x.name.replace(/^\d+_/,''),'enviado pela equipe'+(x.created_at?' em '+dt(x.created_at):''),'pe-docs',p.cliente.id+'/docs/'+x.name,x.name.replace(/^\d+_/,'')]));
   return '<h1>Documentos</h1><p style="color:var(--muted)">Certidões, relatórios e documentos da sua empresa. Guias e recibos ficam em Impostos.</p>'+
-    (it.length?'<div class="lista">'+it.map(x=>'<div class="item"><div class="t"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div><button type="button" class="btn btn-sm" onclick="baixar(\''+x[2]+'\',\''+esc(x[3])+'\',\''+esc(x[4]).replace(/'/g,'')+'\')">📄 Baixar</button></div>').join('')+'</div>':
+    (it.length?'<div class="lista">'+it.map(x=>'<div class="item"><div class="t"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div><button type="button" class="btn btn-sm" onclick="baixar(\''+x[2]+'\',\''+esc(x[3])+'\',\''+esc(x[4]).replace(/'/g,'')+'\')">'+ic('baixar',16)+'Baixar</button></div>').join('')+'</div>':
       '<div class="vazio">Os documentos aparecem aqui conforme a equipe for emitindo (certidões, situação fiscal, contrato social…).</div>')+
-    '<p style="margin-top:16px"><button type="button" class="btn btn-sm" onclick="verContrato()">📜 Ver meu contrato</button></p>';
+    '<p style="margin-top:16px"><button type="button" class="btn btn-sm" onclick="verContrato()">'+ic('contrato',16)+'Ver meu contrato</button></p>';
 }
 async function verContrato(){
   const {data}=await db.from('contratos_aceites').select('versao,aceito_em,texto,hash_texto').order('aceito_em',{ascending:false}).limit(1);
@@ -1568,7 +1735,7 @@ async function telaConta(){
   return '<h1>Minha conta</h1><p class="pg-sub">Plano, acesso e atalhos.</p><div class="grid g2"><div class="card"><h3>Empresa</h3><p style="margin:0">'+esc(c.nome||'')+'<br><span style="color:var(--muted)">'+esc(c.documento||'')+'</span></p></div>'+
     '<div class="card"><h3>Plano</h3>'+(a?'<p style="margin:0">'+(PLANO_NOME[a.plano]||a.plano)+' · '+brl(a.valor_mensal)+'/mês <span class="pill '+(st[a.status]||['ne'])[0]+'">'+(st[a.status]||['',a.status])[1]+'</span><br><span style="color:var(--muted)">'+(a.inicio?dt(a.inicio)+' a '+dt(a.fim):'')+' · '+({cartao:'cartão',pix_parcelado:'Pix mês a mês',pix_boleto:a.plano==='mensal'?'mês a mês':'Pix/boleto único'}[a.forma]||a.forma)+'</span></p>':'<p style="margin:0;color:var(--muted)">Cliente do piloto: a cobrança segue a de hoje.</p>')+'</div>'+
     '<div class="card"><h3>Acesso</h3><p style="margin:0 0 .6rem">'+esc(S.sess.user.email)+'</p><button type="button" class="btn btn-sm" onclick="trocarSenha()">Trocar senha</button> <button type="button" class="btn btn-sm" onclick="sair()">Sair</button></div>'+
-    '<div class="card"><h3>Mais</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-sm" href="#app/atendimento">💬 Atendimento'+(S.p.chamados_respondidos?' ('+S.p.chamados_respondidos+')':'')+'</a><a class="btn btn-sm" href="#app/perfil">👤 Meu perfil</a><a class="btn btn-sm" href="#app/documentos">📁 Documentos</a><a class="btn btn-sm" href="#app/servicos">🛒 Serviços à parte</a><button type="button" class="btn btn-sm" onclick="verContrato()">📜 Contrato</button><button type="button" class="btn btn-sm" onclick="verPrivacidade()">🔒 Privacidade</button></div></div></div>';
+    '<div class="card"><h3>Mais</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-sm" href="#app/atendimento">'+ic('chat',16)+'Atendimento'+(S.p.chamados_respondidos?' ('+S.p.chamados_respondidos+')':'')+'</a><a class="btn btn-sm" href="#app/perfil">'+ic('usuario',16)+'Meu perfil</a><a class="btn btn-sm" href="#app/documentos">'+ic('pasta',16)+'Documentos</a><a class="btn btn-sm" href="#app/servicos">'+ic('maleta',16)+'Serviços à parte</a><button type="button" class="btn btn-sm" onclick="verContrato()">'+ic('contrato',16)+'Contrato</button><button type="button" class="btn btn-sm" onclick="verPrivacidade()">'+ic('cadeado',16)+'Privacidade</button></div></div></div>';
 }
 function trocarSenha(){
   dlg('Trocar senha','<div class="fg"><label for="ts-1">Nova senha</label><input class="in" id="ts-1" type="password" autocomplete="new-password"></div><div class="fg"><label for="ts-2">Repita</label><input class="in" id="ts-2" type="password" autocomplete="new-password"></div>','<button type="button" class="btn btn-p" id="ts-ok">Salvar</button>');
