@@ -217,6 +217,8 @@ async function salvarPdf(cliId, comp, b64) {
   if (!r.ok) throw new Error('Storage: ' + r.status + ' ' + (await r.text()).slice(0, 200));
   return path;
 }
+// tempoEspera vem em milissegundos (se vier pequeno, tratamos como segundos)
+function msEspera(v) { const n = Number(v) || 0; return n > 0 && n < 1000 ? n * 1000 : n; }
 async function sitfisDe(cli, comp, linha) {
   const cnpj = so(cli.documento);
   const base = { cliente_id: cli.id, cnpj, competencia: comp };
@@ -224,11 +226,13 @@ async function sitfisDe(cli, comp, linha) {
   let protocolo = linha && linha.status === 'processando' ? linha.protocolo : null;
   if (!protocolo) {
     const r = await chamar('Apoiar', 'SITFIS', 'SOLICITARPROTOCOLO91', '2', cnpj, '', 'consulta', cli.id);
-    if (!r.ok) { await upsert({ status: 'erro', resumo_pendencias: ('Protocolo: ' + (r.mensagens || 'HTTP ' + r.status)).slice(0, 500), data_consulta: new Date().toISOString() }); return { ok: false, erro: r.mensagens }; }
-    protocolo = (r.dados && (r.dados.protocoloRelatorio || r.dados.protocolo)) || null;
-    const espera = Number(r.dados && r.dados.tempoEspera) || 0;
-    await upsert({ status: 'processando', protocolo, data_consulta: new Date().toISOString(), resumo_pendencias: null });
-    if (!protocolo) return { ok: false, erro: 'SERPRO não devolveu protocolo' };
+    const d = r.dados || {};
+    protocolo = d.protocoloRelatorio || d.protocolo || null;
+    const espera = msEspera(d.tempoEspera);
+    const aguardar = /AV03|tempoEspera|aguarde/i.test(r.mensagens || '');
+    if (!r.ok && !protocolo && !espera && !aguardar) { await upsert({ status: 'erro', resumo_pendencias: ('Protocolo: ' + (r.mensagens || 'HTTP ' + r.status)).slice(0, 500), data_consulta: new Date().toISOString() }); return { ok: false, erro: r.mensagens }; }
+    await upsert({ status: 'processando', protocolo, data_consulta: new Date().toISOString(), resumo_pendencias: protocolo ? null : 'O SERPRO pediu para aguardar antes de uma nova solicitação.' });
+    if (!protocolo) return { ok: true, processando: true, espera: espera || 60000, aviso: r.mensagens };
     if (espera > 3500) return { ok: true, processando: true, espera };
     if (espera) await new Promise(z => setTimeout(z, espera));
   }
@@ -239,7 +243,10 @@ async function sitfisDe(cli, comp, linha) {
     await upsert({ status: 'a_ler', storage_path: path, protocolo, data_consulta: new Date().toISOString(), custo_estimado: (await preco('consulta')) + (await preco('emissao')) });
     return { ok: true, pdf: true };
   }
-  if (r2.dados && r2.dados.tempoEspera) return { ok: true, processando: true, espera: Number(r2.dados.tempoEspera) };
+  if ((r2.dados && r2.dados.tempoEspera) || /AV0\d|tempoEspera|aguarde|processamento/i.test(r2.mensagens || '')) {
+    await upsert({ status: 'processando', protocolo });
+    return { ok: true, processando: true, espera: msEspera(r2.dados && r2.dados.tempoEspera) || 15000, aviso: r2.mensagens };
+  }
   await upsert({ status: 'erro', resumo_pendencias: ('Relatório: ' + (r2.mensagens || 'HTTP ' + r2.status)).slice(0, 500) });
   return { ok: false, erro: r2.mensagens };
 }

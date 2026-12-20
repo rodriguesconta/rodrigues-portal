@@ -492,6 +492,17 @@ tr:hover td{background:#f8fafc}
 .int-bars i{display:block;width:100%;max-width:34px;background:#c7d2fe;border-radius:5px 5px 0 0}.int-bars span{font-size:10.5px;color:#94a3b8}
 .int-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}.int-t{font-size:12.5px;font-weight:700;color:#334155;margin-bottom:.4rem}
 .cdt-tbl td a{text-decoration:none}
+.ctl-pill.info{background:#dbeafe;color:#1e40af}
+/* Padrão de mensagens: sucesso / info (aguardando) / aviso / erro */
+.msg-rc{display:flex;gap:.55rem;align-items:flex-start;border-radius:10px;padding:.6rem .75rem;font-size:12.5px;line-height:1.45;border:1px solid}
+.msg-rc b{display:block;font-size:13px}.msg-rc .ic{font-size:15px;line-height:1.2}.msg-rc small{display:block;opacity:.75;font-size:11px;margin-top:2px}
+.msg-rc.sucesso{background:#f0fdf4;border-color:#bbf7d0;color:#166534}.msg-rc.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.msg-rc.aviso{background:#fffbeb;border-color:#fde68a;color:#92400e}.msg-rc.erro{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+#rc-notif{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:.5rem;max-width:min(440px,calc(100vw - 36px))}
+#rc-notif .msg-rc{box-shadow:0 10px 30px rgba(15,23,42,.18);background-clip:padding-box;animation:rcIn .2s ease}
+#rc-notif .x{margin-left:auto;background:none;border:none;font-size:16px;cursor:pointer;color:inherit;min-width:32px;min-height:32px}
+@keyframes rcIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.legenda-rc{display:flex;gap:.9rem;flex-wrap:wrap;font-size:11.5px;color:#64748b;margin:-.2rem 0 .8rem}
 .fech-top{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:.75rem 1rem;margin-bottom:1rem}
 .fech-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:1rem}
 .fech-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:.7rem .9rem;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:.2rem;min-height:64px;font-family:inherit}
@@ -10005,9 +10016,9 @@ async function ctlIntegraLerCert(){
 async function ctlIntegraTestar(btn){
   const out=document.getElementById('ic-teste');btn.disabled=true;out.textContent='⏳ Pedindo token ao SERPRO...';
   try{const j=await _integraCall({acao:'teste'});
-    const ps=(j.passos||[]).map(x=>'<div style="color:#16a34a">✓ '+_esc(x)+'</div>').join('');
-    out.innerHTML=j.ok?'<span style="color:#16a34a;font-weight:600">✓ Conectado! Token válido até '+_dtBR(j.expira_em,true)+'</span>'+ps:ps+'<div style="color:#dc2626;font-weight:600">✗ '+_esc(j.erro||'erro')+'</div>';}
-  catch(e){out.innerHTML='<span style="color:#dc2626">✗ '+_esc(e.message)+'</span>';}
+    const ps=(j.passos||[]).map(x=>'✓ '+_esc(x)).join('<br>');
+    out.innerHTML=j.ok?_msgHtml('sucesso','Conectado ao SERPRO','Token válido até '+_dtBR(j.expira_em,true)+'<br>'+ps):_msgHtml('erro','Não conectou',(ps?ps+'<br>':'')+'✗ '+_esc(j.erro||'erro'));}
+  catch(e){out.innerHTML=_msgHtml('erro','Não conectou',_esc(e.message));}
   btn.disabled=false;
 }
 async function _ctlSalvarE3(e,v,quem){
@@ -10038,8 +10049,8 @@ async function _integraLote(acao,extra,rotulo){
       (j.feitos||[]).forEach(f=>{tot++;const rs=[f.rodrigues,f.gabriel,f].filter(x=>x&&x.ok===false);if(rs.length)erros++;});
       if(!j.faltam||!(j.feitos||[]).length)break;
     }
-    toastRC('✓ '+rotulo+': '+tot+' empresa(s)'+(erros?' · '+erros+' com erro (veja a observação)':''));
-  }catch(e){alert(rotulo+' — erro: '+e.message);}
+    notificar(erros?'aviso':'sucesso',rotulo+' concluída',tot+' empresa(s) consultada(s)'+(erros?' · '+erros+' com falha (veja a observação de cada uma)':'.'));
+  }catch(e){notificar('erro',rotulo+' — não deu certo',_esc(e.message));}
   finally{window._integraRodando=false;carregarControle();}
 }
 function ctlProcIntegra(){_integraLote('procuracoes',{},'Procurações via Integra');}
@@ -10049,7 +10060,7 @@ function _procIntegraInfo(){
   return ult+' · automático toda sexta às 7h';
 }
 // ---------- SITUAÇÃO FISCAL ----------
-const SIT_ST={regular:{k:'ok',l:'Regular'},pendencia_leve:{k:'atencao',l:'Pendência leve'},com_pendencias:{k:'vencido',l:'Com pendências'},erro:{k:'falta',l:'Erro na consulta'},processando:{k:'sem',l:'Processando...'},a_ler:{k:'sem',l:'Lendo PDF...'}};
+const SIT_ST={regular:{k:'ok',l:'✅ Regular'},pendencia_leve:{k:'atencao',l:'⚠️ Pendência leve'},com_pendencias:{k:'vencido',l:'❌ Com pendências'},erro:{k:'falta',l:'❌ Não consultado'},processando:{k:'info',l:'⏳ Gerando no SERPRO'},a_ler:{k:'info',l:'⏳ Lendo o PDF'}};
 function _sitComp(){return _ctl.sitComp||(_ctl.sitComp=mesAtual());}
 function _ctlSitfis(L){
   if(_ctl.faltaE3)return '<div class="alert alert-e">⚠️ Falta rodar o <b>e3-integra.sql</b> no Supabase. Depois clique em Atualizar.</div>';
@@ -10061,6 +10072,7 @@ function _ctlSitfis(L){
     '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><label for="sit-comp" style="font-size:12.5px;font-weight:700;color:#334155">Competência</label><input type="month" id="sit-comp" class="si" style="width:170px" value="'+comp+'" onchange="_ctl.sitComp=this.value;carregarControle()"></div>'+
     '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+(userRole==='admin'?'<button class="btn btn-sm btn-primary" onclick="ctlSitfisTodos()">⚡ Consultar todos (com procuração)</button>':'')+'</div></div>'+
     '<div style="font-size:12px;color:#64748b;margin-bottom:.7rem">'+(_integraPronto()?'Automático no dia 1 às 7h para quem tem procuração Rodrigues ativa'+(_integraCfg().ult_sitfis_em?' · última rotina completa: '+_dtBR(_integraCfg().ult_sitfis_em,true):''):'⚠ Integra Contador ainda não configurado — '+(userRole==='admin'?'<a href="#" onclick="event.preventDefault();ctlIntegraConfig()">configurar agora</a>':'peça ao Ezequiel'))+'</div>'+
+    '<div class="legenda-rc"><span>✅ regular / sucesso</span><span>⏳ processando no SERPRO</span><span>⚠️ aviso ou pendência leve</span><span>❌ pendência grave ou falha</span></div>'+
     _ctlChips([['todos','Todas',n('todos')],['com_pendencias','Com pendências',n('com_pendencias')],['pendencia_leve','Pendência leve',n('pendencia_leve')],['regular','Regulares',n('regular')],['sem','Sem consulta',n('sem')],['erro','Erros',n('erro')]]);
   const peso={com_pendencias:5,erro:4,pendencia_leve:3,processando:2,a_ler:2,sem:1,regular:0};
   const lst=L.filter(r=>nk(r,_ctl.filtro)).sort((a,b)=>(peso[st(b)]||0)-(peso[st(a)]||0)||a.c.nome.localeCompare(b.c.nome));
@@ -10069,7 +10081,7 @@ function _ctlSitfis(L){
     (lst.map(r=>{const x=S[r.c.id];const s=x?SIT_ST[x.status]||{k:'sem',l:x.status}:{k:'sem',l:'Sem consulta'};
       return '<tr>'+_empCell(r).replace('<td>','<td class="cdt-emp">')+'<td data-l="Proc. Rodrigues">'+_pill(r.stPR.k,r.stPR.lbl)+'</td>'+
         '<td data-l="Situação">'+_pill(s.k,s.l)+'</td>'+
-        '<td data-l="Pendências" style="font-size:12px;color:#475569;max-width:320px">'+(x&&x.resumo_pendencias?_esc(x.resumo_pendencias).slice(0,260):'—')+'</td>'+
+        '<td data-l="Pendências" style="font-size:12px;color:#475569;max-width:340px">'+(!x||!x.resumo_pendencias?'—':(x.status==='erro'||x.status==='processando')?_serproHtml(x.resumo_pendencias.replace(/^(Protocolo|Relatório):\s*/,'')):_esc(x.resumo_pendencias).slice(0,260))+'</td>'+
         '<td data-l="Consultado" style="font-size:11.5px;color:#64748b;white-space:nowrap">'+(x&&x.data_consulta?_dtBR(x.data_consulta,true):'—')+'</td>'+
         '<td style="white-space:nowrap">'+(x&&x.storage_path?'<button class="btn btn-sm" onclick="ctlBaixar(\''+x.storage_path.replace(/'/g,"\\'")+'\')">📄 PDF</button> ':'')+
         '<button class="btn btn-sm" onclick="ctlSitfisUm(\''+r.c.id+'\',this)">⚡ Consultar agora</button></td></tr>';}).join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro</td></tr>')+
@@ -10083,12 +10095,15 @@ async function ctlSitfisUm(cliId,btn){
     for(let i=0;i<8;i++){
       const j=await _integraCall({acao:'sitfis',cliente_id:cliId,competencia:_sitComp()});
       const f=(j.feitos||[])[0]||{};
-      if(f.ok===false)throw new Error(f.erro||'erro na consulta');
-      if(!f.processando)break;
-      await new Promise(z=>setTimeout(z,Math.min(Math.max(f.espera||4000,3000),10000)));
+      if(f.ok===false){notificarSerpro('Situação fiscal',f.erro||'');break;}
+      if(!f.processando){notificar('sucesso','Situação fiscal recebida','O PDF já está disponível. A classificação aparece em instantes.');break;}
+      const esp=f.espera||4000;
+      if(esp>20000){notificar('info','O SERPRO está gerando o relatório','Aguarde cerca de '+Math.ceil(esp/1000)+' segundos e clique em "Consultar agora" de novo.');break;}
+      if(btn)btn.textContent='⏳ Gerando no SERPRO...';
+      await new Promise(z=>setTimeout(z,Math.max(esp,3000)));
+      if(i===7)notificar('info','Ainda gerando no SERPRO','Tente de novo em 1 minuto.');
     }
-    toastRC('✓ Relatório recebido');
-  }catch(e){alert('Situação fiscal — erro: '+e.message);}
+  }catch(e){notificar('erro','Situação fiscal — não deu certo',_esc(e.message));}
   carregarControle();
 }
 function ctlSitfisTodos(){_integraLote('sitfis',{competencia:_sitComp()},'Situação fiscal');}
@@ -10132,12 +10147,52 @@ async function ctlProcIntegraUm(cliId,btn){
   const out=document.getElementById('cp-int');btn.disabled=true;out.textContent='⏳ Consultando no SERPRO...';
   try{
     const j=await _integraCall({acao:'procuracoes',cliente_id:cliId});const f=(j.feitos||[])[0]||{};
-    const fm=(n,x)=>!x?'':'<div>'+n+': '+(x.ok?'<b style="color:'+(x.status==='ativa'?'#16a34a':'#dc2626')+'">'+(x.status==='ativa'?'Ativa'+(x.validade?' até '+fmtDt(x.validade):''):'Não possui')+'</b>':'<b style="color:#dc2626">erro — '+_esc(x.erro||'')+'</b>')+'</div>';
-    out.innerHTML=f.cliente?fm('Rodrigues',f.rodrigues)+fm('Gabriel',f.gabriel):'Sem resultado (a empresa precisa de CNPJ e não pode estar como "Procuração: não exige").';
+    const fm=(n,x)=>!x?'':!x.ok?_serproHtml(x.erro||'').replace('<b>','<b>'+n+': '):x.status==='ativa'?_msgHtml('sucesso',n+': procuração ativa',x.validade?'Válida até '+fmtDt(x.validade):''):_msgHtml('aviso',n+': não possui procuração','O cliente precisa cadastrar no e-CAC.');
+    out.style.display='grid';out.style.gap='.4rem';out.style.width='100%';
+    out.innerHTML=f.cliente?fm('Rodrigues',f.rodrigues)+fm('Gabriel',f.gabriel):_msgHtml('aviso','Sem resultado','A empresa precisa de CNPJ e não pode estar como "Procuração: não exige".');
     carregarControle();
-  }catch(e){out.innerHTML='<b style="color:#dc2626">✗ '+_esc(e.message)+'</b>';}
+  }catch(e){out.innerHTML=_msgHtml('erro','Não deu certo',_esc(e.message));}
   btn.disabled=false;
 }
+
+// ============================================================
+// PADRÃO DE MENSAGENS (sucesso · aguardando · aviso · erro)
+// ============================================================
+const MSG_IC={sucesso:'✅',info:'⏳',aviso:'⚠️',erro:'❌'};
+const MSG_TIT={sucesso:'Tudo certo',info:'Processando',aviso:'Atenção',erro:'Não deu certo'};
+function _msgHtml(tipo,titulo,texto,detalhe){
+  return '<div class="msg-rc '+tipo+'" role="'+(tipo==='erro'?'alert':'status')+'"><span class="ic">'+MSG_IC[tipo]+'</span><div><b>'+_esc(titulo||MSG_TIT[tipo])+'</b>'+(texto?'<span>'+texto+'</span>':'')+(detalhe?'<small>'+_esc(detalhe)+'</small>':'')+'</div></div>';
+}
+// Aviso flutuante (substitui o alert do navegador). Erro fica até fechar; os demais somem sozinhos.
+function notificar(tipo,titulo,texto,detalhe){
+  let box=document.getElementById('rc-notif');if(!box){box=document.createElement('div');box.id='rc-notif';document.body.appendChild(box);}
+  const w=document.createElement('div');w.innerHTML=_msgHtml(tipo,titulo,texto,detalhe);const el=w.firstChild;
+  const x=document.createElement('button');x.className='x';x.setAttribute('aria-label','Fechar');x.textContent='×';x.onclick=()=>el.remove();el.appendChild(x);
+  box.appendChild(el);if(tipo!=='erro')setTimeout(()=>el.remove(),tipo==='info'?9000:6000);
+}
+// Lê as mensagens do SERPRO ("[Sucesso-Sitfis-SC01]: ... | [Aviso-Sitfis-AV03]: ...") e traduz
+const SERPRO_AMIGAVEL=[
+  [/AV03|tempoEspera/i,'info','O SERPRO está gerando o relatório','Aguarde alguns instantes e clique em "Consultar agora" de novo.'],
+  [/vers[aã]o inexistente/i,'erro','Versão do serviço recusada pelo SERPRO','Ajuste técnico do portal — avise o suporte.'],
+  [/procura[cç][aã]o|n[aã]o possui autoriza|sem autoriza|outorg/i,'aviso','Sem procuração para a Rodrigues','O cliente precisa cadastrar a procuração no e-CAC.'],
+  [/certificado|token|401|403/i,'erro','Falha de acesso ao SERPRO','Confira o certificado e as chaves em ⚙ Integra Contador.']
+];
+function _serproLer(txt){
+  const partes=String(txt||'').split(/\s*\|\s*/).filter(Boolean).map(p=>{
+    const m=p.match(/^\[?([A-Za-zÀ-ú]+)-[^\]:]*?([A-Z]{2}\d+)?\]?:?\s*(.*)$/);
+    const cat=m?m[1].toLowerCase():'';
+    const tipo=/sucesso/.test(cat)?'sucesso':/aviso|alerta/.test(cat)?'aviso':/entrada|erro|falha/.test(cat)?'erro':'aviso';
+    return{tipo,codigo:(p.match(/\[([^\]]+)\]/)||[])[1]||'',texto:m?m[3]:p};
+  });
+  // o tipo final é o mais importante entre as mensagens (aviso de espera = processando)
+  const tudo=partes.map(p=>p.codigo+' '+p.texto).join(' ');
+  const am=SERPRO_AMIGAVEL.find(a=>a[0].test(tudo));
+  let tipo=partes.some(p=>p.tipo==='erro')?'erro':partes.some(p=>p.tipo==='aviso')?'aviso':partes.length?'sucesso':'aviso';
+  if(am&&!(am[1]==='info'&&tipo==='erro'))tipo=am[1];
+  return{tipo,titulo:am?am[2]:MSG_TIT[tipo],texto:am?am[3]:partes.map(p=>p.texto).join(' '),codigos:partes.map(p=>p.codigo).filter(Boolean).join(' · ')};
+}
+function _serproHtml(txt){const r=_serproLer(txt);return _msgHtml(r.tipo,r.titulo,_esc(r.texto),r.codigos?'Código SERPRO: '+r.codigos:'');}
+function notificarSerpro(contexto,txt){const r=_serproLer(txt);notificar(r.tipo,contexto+' — '+r.titulo,_esc(r.texto),r.codigos?'Código SERPRO: '+r.codigos:'');}
 </script>
 </body>
 </html>
