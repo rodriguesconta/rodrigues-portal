@@ -10641,11 +10641,11 @@ function _peEmpresas(){
 function _peStAss(a){
   if(!a)return '<span class="ctl-pill sem">piloto (sem assinatura)</span>';
   const m={ativa:['ok','ativa'],aguardando_pagamento:['atencao','aguardando pagamento'],inadimplente:['vencendo','inadimplente'],bloqueada:['vencido','bloqueada'],cancelada:['sem','cancelada']}[a.status]||['sem',a.status];
-  return '<span class="ctl-pill '+m[0]+'">'+m[1]+'</span><div style="font-size:11px;color:#64748b;margin-top:2px">'+(a.plano==='anual'?'Anual':'Semestral')+' · '+(a.forma_pagamento==='cartao'?'cartão':'Pix/boleto')+(a.fim?' · até '+fmtDt(a.fim):'')+'</div>';
+  return '<span class="ctl-pill '+m[0]+'">'+m[1]+'</span><div style="font-size:11px;color:#64748b;margin-top:2px">'+({mensal:'Mensal',semestral:'Semestral',anual:'Anual'}[a.plano]||a.plano)+' · '+(a.forma_pagamento==='cartao'?'cartão':'Pix/boleto')+(a.fim?' · até '+fmtDt(a.fim):'')+'</div>';
 }
 function _peRender(){
   const d=_pe.d;if(!d)return;
-  const chAb=d.ch.filter(x=>x.status==='aberto').length,pdAb=d.ped.filter(x=>['pago','em_andamento'].includes(x.status)).length;
+  const chAb=d.ch.filter(x=>x.status==='aberto').length,pdAb=d.ped.filter(x=>['solicitado','pago','em_andamento'].includes(x.status)).length;
   const abas=[['empresas','🏢 Empresas'],['chamados','💬 Chamados'+(chAb?' ('+chAb+')':'')],['pedidos','🛒 Pedidos'+(pdAb?' ('+pdAb+')':'')],['fechamento','🗓 Fechamento '+nomeMesS(d.comp)],['regua','🔔 Régua'+(d.av.length?' ('+d.av.length+')':'')]];
   document.getElementById('pe-abas').innerHTML=abas.map(a=>'<button type="button" class="tar-tab'+(_pe.aba===a[0]?' active':'')+'" onclick="_pe.aba=\''+a[0]+'\';_peRender()">'+a[1]+'</button>').join('');
   const box=document.getElementById('pe-corpo');
@@ -10667,9 +10667,9 @@ function _peRender(){
         '<td data-l="Status">'+_pill(x.status==='aberto'?'vencendo':x.status==='respondido'?'ok':'sem',x.status==='aberto'?'aguardando equipe':x.status)+'</td><td data-l="Última">'+_dtBR(x.ultima_msg_em,true)+'</td>'+
         '<td><button type="button" class="btn btn-sm" onclick="peChamado(\''+x.id+'\')">Abrir</button></td></tr>').join('')+'</tbody></table></div>':_msgHtml('sucesso','Nenhum chamado','');
   }else if(_pe.aba==='pedidos'){
-    const st={aguardando_pagamento:['atencao','aguardando pagamento'],pago:['vencendo','pago — fazer'],em_andamento:['info','em andamento'],concluido:['ok','concluído'],cancelado:['sem','cancelado']};
+    const st={solicitado:['vencendo','solicitado — fazer'],aguardando_pagamento:['atencao','aguardando pagamento'],pago:['vencendo','pago — fazer'],em_andamento:['info','em andamento'],concluido:['ok','concluído'],cancelado:['sem','cancelado']};
     box.innerHTML=d.ped.length?'<div class="tbl-wrap"><table class="cdt-tbl"><thead><tr><th>Empresa</th><th>Serviço</th><th>Valor</th><th>Status</th><th>Pedido em</th><th></th></tr></thead><tbody>'+
-      d.ped.map(x=>{const s=st[x.status]||['sem',x.status];return '<tr><td data-l="Empresa">'+_esc((d.cmap[x.cliente_id]||{}).nome||'')+'</td><td data-l="Serviço"><b>'+_esc(x.servico_nome||x.servico_codigo)+'</b></td><td data-l="Valor">'+fmt(x.valor)+'</td>'+
+      d.ped.map(x=>{const s=st[x.status]||['sem',x.status];return '<tr><td data-l="Empresa">'+_esc((d.cmap[x.cliente_id]||{}).nome||'')+'</td><td data-l="Serviço"><b>'+_esc(x.servico_nome||x.servico_codigo)+'</b></td><td data-l="Valor">'+(Number(x.valor)>0?fmt(x.valor):'só taxas')+'</td>'+
         '<td data-l="Status"><span class="ctl-pill '+s[0]+'">'+s[1]+'</span></td><td data-l="Pedido em">'+_dtBR(x.created_at,true)+'</td><td><button type="button" class="btn btn-sm" onclick="pePedido(\''+x.id+'\')">Abrir</button></td></tr>';}).join('')+'</tbody></table></div>':_msgHtml('sucesso','Nenhum pedido','');
   }else if(_pe.aba==='fechamento'){
     const L=_peEmpresas().filter(r=>r.usr.length);
@@ -10767,7 +10767,7 @@ function pePedido(id){
   _peDlg('🛒 '+_esc(x.servico_nome||x.servico_codigo),
     '<div style="font-size:12.5px;color:#64748b;margin-bottom:.5rem">'+_esc((_pe.d.cmap[x.cliente_id]||{}).nome||'')+' · '+fmt(x.valor)+' · pedido em '+_dtBR(x.created_at,true)+'</div>'+(dd||'')+
     '<div class="fr" style="margin-top:.6rem"><div class="fg"><label for="pe-pd-st">Status</label><select id="pe-pd-st" class="si" style="width:100%">'+
-    [['aguardando_pagamento','Aguardando pagamento'],['pago','Pago — a fazer'],['em_andamento','Em andamento'],['concluido','Concluído'],['cancelado','Cancelado']].map(o=>'<option value="'+o[0]+'"'+(o[0]===x.status?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div></div>'+
+    [['solicitado','Solicitado (sem custo) — a fazer'],['aguardando_pagamento','Aguardando pagamento'],['pago','Pago — a fazer'],['em_andamento','Em andamento'],['concluido','Concluído'],['cancelado','Cancelado']].map(o=>'<option value="'+o[0]+'"'+(o[0]===x.status?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div></div>'+
     '<div class="fg"><label for="pe-pd-resp">Resposta ao empresário (aparece no portal)</label><textarea id="pe-pd-resp" class="si" style="width:100%;min-height:70px">'+_esc(x.resposta||'')+'</textarea></div>',
     '<button type="button" class="btn btn-primary btn-sm" onclick="pePedidoSalvar(\''+id+'\')">Salvar</button>');
 }

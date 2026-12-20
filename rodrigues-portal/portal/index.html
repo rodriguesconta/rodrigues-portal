@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Portal do Empresário — contabilidade digital para quem presta serviço | Rodrigues</title>
-<meta name="description" content="Contabilidade digital para empresas do Simples Nacional de serviço: DAS pronto, fechamento todo dia 10 e tudo pelo celular. R$ 119 por mês, com contador responsável registrado no CRC.">
+<meta name="description" content="Contabilidade digital para empresas do Simples Nacional de serviço: DAS pronto, fechamento todo dia 10, procuração conferida na Receita e tudo pelo celular. A partir de R$ 119 por mês.">
 <link rel="canonical" href="https://rodriguesconta.com.br/portal/">
-<meta name="theme-color" content="#0A1130">
+<meta name="theme-color" content="#050A1F">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Rodrigues Assessoria">
-<meta property="og:title" content="Portal do Empresário — sua contabilidade no celular, por R$ 119/mês">
+<meta property="og:title" content="Portal do Empresário — sua contabilidade no celular">
 <meta property="og:description" content="Para quem presta serviço no Simples Nacional. Você no comando; a Rodrigues fecha seu mês todo dia 10.">
 <meta property="og:url" content="https://rodriguesconta.com.br/portal/">
 <meta property="og:image" content="https://rodriguesconta.com.br/portal/og.png">
@@ -24,80 +24,237 @@
 <link rel="preconnect" href="https://xuzcczbdbgihkurcbepw.supabase.co">
 <style>
 @font-face{font-family:"Geist";src:url("/assets/fonts/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("/assets/fonts/GeistMono-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("/assets/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
-:root{--ink:#0A1130;--ink2:#141C3F;--ink3:#24305C;--paper:#F6F5F0;--paper2:#EFEDE5;--line:#E3E0D6;--muted:#5A6079;--muted2:#8A8FA6;
-  --blue:#3254E2;--green:#0E9F6E;--green2:#057A55;--mint:#7DF0A8;--orange:#FF7A1A;--red:#B91C1C;--wa:#25D366;
-  --r:18px;--rs:12px;--max:1120px;--sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Instrument Serif",Georgia,serif;
-  --sh:0 1px 0 rgba(10,17,48,.04),0 12px 32px -12px rgba(10,17,48,.18)}
+:root{--ink:#050A1F;--ink2:#0B1233;--ink3:#1A2350;--paper:#F6F7F4;--paper2:#EEF0EC;--line:#E4E6E1;--muted:#5B6178;--muted2:#8A8FA6;
+  --blue:#3254E2;--green:#10B981;--green2:#047857;--mint:#5EF2B5;--cyan:#38D7F0;--violet:#8B8CF8;--orange:#FF7A1A;--red:#B91C1C;--wa:#25D366;
+  --grad:linear-gradient(110deg,#5EF2B5 0%,#38D7F0 52%,#8B8CF8 100%);
+  --r:20px;--rs:12px;--max:1180px;--sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--serif:"Instrument Serif",Georgia,serif;
+  --sh:0 1px 0 rgba(5,10,31,.04),0 18px 40px -18px rgba(5,10,31,.22);--sh-lg:0 40px 90px -30px rgba(5,10,31,.45)}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;overflow-x:clip;font-family:var(--sans);font-size:16px;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;overflow-x:clip;font-family:var(--sans);font-size:16px;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
 img,svg{display:block;max-width:100%}
 a{color:var(--blue)}
 button,input,select,textarea{font:inherit;color:inherit}
-h1,h2,h3{line-height:1.15;margin:0 0 .5em;letter-spacing:-.02em}
+h1,h2,h3{line-height:1.12;margin:0 0 .5em;letter-spacing:-.025em}
 p{margin:0 0 1em}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sr:focus{position:fixed!important;left:8px;top:8px;width:auto;height:auto;clip:auto;background:#fff;padding:.5rem 1rem;z-index:999;border-radius:8px}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
-.serif{font-family:var(--serif);font-style:italic;font-weight:400}
 .hidden{display:none!important}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.serif{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
+.grad-t{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mono{font-family:var(--mono);font-size:13px;word-break:break-all}
 /* botões */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.6rem 1.1rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;line-height:1.2;text-align:center}
-.btn:hover{border-color:var(--ink3)}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.btn-p{background:var(--green);border-color:var(--green);color:#fff}.btn-p:hover{background:var(--green2);border-color:var(--green2)}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:46px;padding:.65rem 1.2rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;line-height:1.2;text-align:center;transition:transform .15s ease,box-shadow .2s ease,border-color .2s,background .2s}
+.btn:hover{border-color:var(--ink3);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn-p{background:var(--grad);border-color:transparent;color:#04121F;box-shadow:0 10px 30px -10px rgba(56,215,240,.65)}
+.btn-p:hover{border-color:transparent;box-shadow:0 14px 36px -10px rgba(56,215,240,.85)}
+.btn-p::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);background-size:250% 100%;background-position:120% 0;transition:background-position .7s ease;pointer-events:none}
+.btn-p:hover::after{background-position:-20% 0}
 .btn-ink{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.2);backdrop-filter:blur(8px)}
+.btn-ghost:hover{border-color:rgba(255,255,255,.45)}
 .btn-wa{background:var(--wa);border-color:var(--wa);color:#073b1d}
-.btn-sm{min-height:40px;padding:.45rem .85rem;font-size:14px}
+.btn-sm{min-height:40px;padding:.45rem .9rem;font-size:14px}
 .btn-link{background:none;border:none;color:var(--blue);padding:.4rem .2rem;min-height:44px;cursor:pointer;font-weight:600;text-decoration:underline}
 .btn-bl{width:100%}
 /* topo */
-#topo{position:sticky;top:0;z-index:50;background:rgba(10,17,48,.96);backdrop-filter:saturate(1.4) blur(8px);color:#fff}
-#topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:64px}
-.marca{display:flex;align-items:center;gap:.6rem;color:#fff;text-decoration:none}
+#topo{position:sticky;top:0;z-index:50;color:#fff;background:rgba(5,10,31,.72);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid rgba(255,255,255,.06);transition:background .3s}
+#topo.sol{background:rgba(5,10,31,.92)}
+#topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:66px}
+.marca{display:flex;align-items:center;gap:.65rem;color:#fff;text-decoration:none}
 .marca img{height:26px;width:auto}
-.marca b{font-size:15px;letter-spacing:-.01em;white-space:nowrap}.marca small{display:block;font-size:11px;color:#AEB4CC;font-weight:500;white-space:nowrap}
-@media(max-width:520px){.marca small{display:none}.marca img{height:20px;width:auto}.marca b{font-size:14px}}
+.marca b{font-size:15px;letter-spacing:-.01em;white-space:nowrap}.marca small{display:block;font-size:11px;color:#9AA3C7;font-weight:500;white-space:nowrap}
+.marca .sep{width:1px;height:26px;background:rgba(255,255,255,.18)}
+@media(max-width:520px){.marca small,.marca .sep{display:none}.marca img{height:20px}.marca b{font-size:14px}}
+@media(max-width:430px){.marca span:last-child{display:none}}
+.nav{display:flex;align-items:center;gap:.2rem}
+.nav a.l{color:#CBD2EE;text-decoration:none;font-size:14px;padding:.6rem .75rem;border-radius:999px;transition:background .2s,color .2s}
+.nav a.l:hover{background:rgba(255,255,255,.08);color:#fff}
+@media(max-width:820px){.nav a.l.dk{display:none}}
 @media(max-width:760px){#nav-nome{display:none}}
 body.modo-app #topo .wrap{max-width:none}
-.nav{display:flex;align-items:center;gap:.25rem}
-.nav a.l{color:#D9DCEA;text-decoration:none;font-size:14px;padding:.6rem .7rem;border-radius:999px}
-.nav a.l:hover{background:rgba(255,255,255,.08)}
-@media(max-width:760px){.nav a.l.dk{display:none}}
-/* landing */
-.hero{background:radial-gradient(1200px 500px at 85% -10%,rgba(125,240,168,.22),transparent 60%),linear-gradient(180deg,var(--ink),var(--ink2));color:#fff;padding:56px 0 64px}
-.hero h1{font-size:clamp(32px,6.2vw,58px);font-weight:700;max-width:16ch}
-.hero h1 .serif{color:var(--mint)}
-.hero p.lead{font-size:clamp(17px,2.2vw,20px);color:#D3D7E8;max-width:56ch}
-.chip{display:inline-flex;align-items:center;gap:.4rem;font-size:13px;font-weight:600;padding:.35rem .75rem;border-radius:999px;background:rgba(125,240,168,.14);color:var(--mint);margin-bottom:1rem}
-.hero .cta{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.4rem 0 1rem}
-.hero .selo{font-size:13px;color:#AEB4CC}
-section.s{display:block;padding:56px 0}
-section.s h2{font-size:clamp(26px,4vw,38px)}
-.sub{color:var(--muted);max-width:60ch}
-.grid{display:grid;gap:14px}
+/* ======== LANDING ======== */
+.l-dark{background:var(--ink);color:#E8ECFA;position:relative;overflow:hidden;isolation:isolate}
+.l-hero{padding:54px 0 0}
+.aurora{position:absolute;inset:-20% -10% auto -10%;height:120%;z-index:-2;pointer-events:none;filter:blur(70px);opacity:.75}
+.aurora i{position:absolute;border-radius:50%;mix-blend-mode:screen;animation:flutua 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:46vw;height:46vw;left:48%;top:-6%;background:radial-gradient(circle,rgba(56,215,240,.55),transparent 62%)}
+.aurora i:nth-child(2){width:40vw;height:40vw;left:66%;top:22%;background:radial-gradient(circle,rgba(139,140,248,.55),transparent 62%);animation-duration:22s}
+.aurora i:nth-child(3){width:36vw;height:36vw;left:30%;top:30%;background:radial-gradient(circle,rgba(94,242,181,.35),transparent 62%);animation-duration:26s}
+@keyframes flutua{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-6%,5%) scale(1.08)}100%{transform:translate(4%,-4%) scale(.96)}}
+.grade{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 60% 30%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 80% 70% at 60% 30%,#000 30%,transparent 75%)}
+.hero-g{display:grid;gap:40px;align-items:center}
+@media(min-width:980px){.hero-g{grid-template-columns:1.08fr .92fr;gap:24px}}
+.selo-vivo{display:inline-flex;align-items:center;gap:.55rem;font-size:13px;font-weight:600;padding:.4rem .85rem .4rem .6rem;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#D7DDF5;margin-bottom:1.3rem;backdrop-filter:blur(6px)}
+.pulso{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 rgba(94,242,181,.7);animation:pulso 2s infinite}
+@keyframes pulso{70%{box-shadow:0 0 0 10px rgba(94,242,181,0)}100%{box-shadow:0 0 0 0 rgba(94,242,181,0)}}
+.l-hero h1{font-size:clamp(38px,6.4vw,70px);font-weight:700;color:#fff;letter-spacing:-.035em;line-height:1.02;margin-bottom:.35em}
+.l-hero h1 .serif{font-size:1.08em;display:inline-block;padding-right:.08em}
+.l-hero .lead{font-size:clamp(17px,2.1vw,20px);color:#B9C1E0;max-width:54ch;margin-bottom:1.6rem}
+.cta{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+.mini-ok{display:flex;gap:1.1rem;flex-wrap:wrap;margin-top:1.3rem;font-size:13.5px;color:#9AA3C7}
+.mini-ok span::before{content:"✓";color:var(--mint);font-weight:800;margin-right:.35rem}
+.selo-crc{margin-top:1rem;font-size:12.5px;color:#7F88AE;max-width:62ch}
+/* celular */
+.palco{position:relative;display:flex;justify-content:center;padding:10px 0 40px;perspective:1400px}
+.cel{position:relative;width:300px;height:612px;border-radius:46px;padding:11px;background:linear-gradient(160deg,#2A3366,#0B1233 40%,#1A2350);box-shadow:var(--sh-lg),0 0 0 1px rgba(255,255,255,.08) inset,0 0 80px -10px rgba(56,215,240,.35);transform:rotateY(-10deg) rotateX(4deg);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.palco:hover .cel{transform:rotateY(-3deg) rotateX(1deg)}
+.tela{width:100%;height:100%;border-radius:36px;background:#F4F6F2;overflow:hidden;position:relative;color:var(--ink);font-size:12px}
+.notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#050A1F;z-index:2}
+.t-top{display:flex;justify-content:space-between;padding:12px 22px 0;font-size:11px;font-weight:700}
+.t-in{padding:26px 14px 14px}
+.t-ola{font-size:17px;font-weight:700;letter-spacing:-.02em}.t-emp{font-size:11px;color:var(--muted);margin-bottom:10px}
+.t-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin-bottom:9px;box-shadow:0 6px 16px -10px rgba(5,10,31,.25)}
+.t-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.t-card h4{margin:0;font-size:12.5px;letter-spacing:-.01em}.t-card small{color:var(--muted);font-size:10.5px}
+.anel{width:46px;height:46px;flex:none}
+.anel circle{fill:none;stroke-width:5}
+.anel .bg{stroke:#E8EBE6}.anel .fg{stroke:url(#gAnel);stroke-linecap:round;stroke-dasharray:113;stroke-dashoffset:113;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)}
+.vis .anel .fg{stroke-dashoffset:28}
+.t-ck{display:flex;align-items:center;gap:7px;font-size:11px;padding:4px 0;border-top:1px dashed #EEF0EC;opacity:.35;transition:opacity .4s}
+.t-ck i{width:15px;height:15px;border-radius:5px;border:1.5px solid #CBD0C8;display:grid;place-items:center;font-style:normal;font-size:9px;color:#fff;transition:background .3s,border-color .3s}
+.vis .t-ck{opacity:1}.vis .t-ck.ok i{background:var(--green);border-color:var(--green)}
+.vis .t-ck:nth-child(2){transition-delay:.3s}.vis .t-ck:nth-child(3){transition-delay:.6s}.vis .t-ck:nth-child(4){transition-delay:.9s}.vis .t-ck:nth-child(5){transition-delay:1.2s}
+.t-das b{font-size:16px;letter-spacing:-.02em}
+.t-btn{display:inline-block;margin-top:7px;padding:6px 10px;border-radius:999px;background:var(--grad);font-weight:700;font-size:10.5px;color:#04121F}
+.spark{width:100%;height:46px;margin-top:4px}
+.spark path.l{fill:none;stroke:url(#gSpark);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset 2s ease .4s}
+.vis .spark path.l{stroke-dashoffset:0}
+.t-tab{position:absolute;bottom:0;left:0;right:0;height:52px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:16px}
+.chipf{position:absolute;display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:14px;background:rgba(11,18,51,.8);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-size:13px;font-weight:600;box-shadow:0 20px 40px -20px rgba(0,0,0,.6);animation:boia 6s ease-in-out infinite;white-space:nowrap}
+.chipf small{display:block;font-weight:500;color:#AAB3D6;font-size:11.5px}
+.chipf .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--grad);color:#04121F;font-size:15px}
+.chipf.c1{left:-4%;top:14%}.chipf.c2{right:-6%;top:44%;animation-delay:-2s}.chipf.c3{left:2%;bottom:16%;animation-delay:-4s}
+@media(min-width:980px){.palco{justify-content:flex-end;padding-right:10px}.chipf.c1{left:0;top:12%}.chipf.c2{left:-6%;right:auto;top:43%}.chipf.c3{left:2%;bottom:14%}}
+@keyframes boia{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(max-width:980px){.chipf.c1{left:0}.chipf.c2{right:0}}
+@media(max-width:520px){.cel{transform:none;width:270px;height:560px}.chipf{font-size:12px;padding:.5rem .7rem}.chipf.c2{display:none}}
+/* faixa de números */
+.faixa{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid rgba(255,255,255,.08);margin-top:10px}
+@media(min-width:820px){.faixa{grid-template-columns:repeat(4,1fr)}}
+.faixa div{padding:22px 18px;border-right:1px solid rgba(255,255,255,.08)}
+.faixa div:last-child{border-right:0}
+.faixa b{display:block;font-size:clamp(24px,3vw,32px);color:#fff;letter-spacing:-.03em}
+.faixa span{font-size:13px;color:#8F98BE}
+/* seções */
+.sec{padding:84px 0;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--green2);font-weight:600;margin-bottom:.9rem}
+.l-dark .eyebrow{color:var(--mint)}
+.eyebrow::before{content:"";width:18px;height:1.5px;background:currentColor}
+.sec h2{font-size:clamp(30px,4.4vw,48px);letter-spacing:-.035em}
+.sub{color:var(--muted);max-width:60ch;font-size:17px}
+.l-dark .sub{color:#AAB3D6}
+.grid{display:grid;gap:16px}
 @media(min-width:760px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}}
+/* passos */
+.passos3{display:grid;gap:16px;margin-top:36px;position:relative}
+@media(min-width:860px){.passos3{grid-template-columns:repeat(3,1fr)}.passos3::before{content:"";position:absolute;top:36px;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,#5EF2B5,#38D7F0,#8B8CF8,transparent);opacity:.6}}
+.passo{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--sh)}
+.passo .n{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:16px;color:#04121F;background:var(--grad);margin-bottom:16px;box-shadow:0 12px 26px -12px rgba(56,215,240,.8)}
+.passo h3{font-size:20px}.passo p{color:var(--muted);margin:0}
+/* bento */
+.bento{display:grid;gap:16px;margin-top:36px}
+@media(min-width:860px){.bento{grid-template-columns:repeat(6,1fr)}.b-a{grid-column:span 4}.b-b{grid-column:span 2}.b-c,.b-d,.b-e{grid-column:span 2}.b-f{grid-column:span 6}}
+.bc{position:relative;overflow:hidden;border-radius:var(--r);padding:26px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh);transition:transform .25s ease,box-shadow .25s ease}
+.bc:hover{transform:translateY(-3px);box-shadow:0 26px 50px -24px rgba(5,10,31,.35)}
+.bc h3{font-size:20px;margin-top:14px}.bc p{color:var(--muted);margin:0}
+.bc .ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#E6FFF5,#E3F7FD);color:var(--green2)}
+.bc.esc{background:radial-gradient(500px 240px at 90% 0%,rgba(56,215,240,.22),transparent 60%),var(--ink);color:#E8ECFA;border-color:#121A40}
+.bc.esc p{color:#AAB3D6}.bc.esc .ico{background:rgba(255,255,255,.08);color:var(--mint)}
+.code{margin-top:16px;font-family:var(--mono);font-size:12.5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;color:#CFE9FF;line-height:1.7;overflow:hidden}
+.code .ok{color:var(--mint)}.code .k{color:#8B8CF8}
+.lgpd{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.lgpd span{font-size:12.5px;padding:.35rem .7rem;border-radius:999px;background:var(--paper2);color:var(--ink3);font-weight:600}
+/* dia 10 */
+.d10{display:grid;gap:28px;align-items:center}
+@media(min-width:900px){.d10{grid-template-columns:1fr 1fr}}
+.relogio{display:flex;gap:12px;margin:24px 0 8px}
+.relogio div{flex:1;max-width:110px;text-align:center;padding:16px 8px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.relogio b{display:block;font-family:var(--mono);font-size:clamp(28px,4vw,40px);color:#fff;font-variant-numeric:tabular-nums}
+.relogio span{font-size:12px;color:#8F98BE}
+.lista-d10{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:8px 22px}
+.lista-d10 div{display:flex;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.lista-d10 div:last-child{border-bottom:0}
+.lista-d10 i{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-style:normal;background:var(--grad);color:#04121F;font-weight:800}
+.lista-d10 b{color:#fff;display:block}.lista-d10 span{color:#9AA3C7;font-size:14px}
+/* simulador */
+.sim{display:grid;gap:20px;margin-top:32px}
+@media(min-width:900px){.sim{grid-template-columns:1fr 1fr}}
+.sim-in,.sim-out{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:var(--sh)}
+.sim-out{background:var(--ink);color:#E8ECFA;border-color:#121A40;background-image:radial-gradient(500px 260px at 100% 0%,rgba(139,140,248,.25),transparent 60%)}
+.faixa-in{margin-bottom:24px}
+.faixa-in label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:15px;margin-bottom:10px}
+.faixa-in label output{font-family:var(--mono);font-size:18px;color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;background:linear-gradient(90deg,#5EF2B5,#38D7F0) 0/var(--p,50%) 100% no-repeat,#E6E9E4;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #38D7F0;box-shadow:0 4px 12px rgba(5,10,31,.25);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #38D7F0;cursor:pointer}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.presets button{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:.5rem .9rem;font-size:13.5px;font-weight:600;cursor:pointer;min-height:40px;transition:border-color .2s,background .2s}
+.presets button:hover{border-color:#38D7F0;background:#EFFBFD}
+.sim-big{font-size:clamp(36px,5vw,52px);font-weight:800;letter-spacing:-.04em;color:#fff;line-height:1}
+.sim-l{font-size:13px;color:#8F98BE;margin-top:4px}
+.sim-kv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.sim-kv div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px}
+.sim-kv b{display:block;color:#fff;font-size:18px}.sim-kv span{font-size:12px;color:#8F98BE}
+.sim-dica{font-size:14px;color:#CFE9FF;background:rgba(94,242,181,.08);border:1px solid rgba(94,242,181,.25);border-radius:14px;padding:12px 14px}
+.sim-nota{font-size:12px;color:#7F88AE;margin:12px 0 0}
+/* incluso e serviços */
+.ok-l{list-style:none;padding:0;margin:0}.ok-l li{padding:.5rem 0 .5rem 2rem;position:relative;border-bottom:1px solid var(--line)}
+.ok-l li:last-child{border-bottom:0}
+.ok-l li::before{content:"✓";position:absolute;left:0;top:.55rem;width:1.35rem;height:1.35rem;border-radius:7px;background:var(--grad);color:#04121F;font-size:12px;font-weight:800;display:grid;place-items:center}
+.tab{width:100%;border-collapse:collapse;font-size:15px}.tab td{padding:.8rem 0;border-bottom:1px solid var(--line)}.tab td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.tab tr:last-child td{border-bottom:0}
+.tab .gratis{color:var(--green2)}
+.cx{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:var(--sh)}
+/* planos */
+.planos{display:grid;gap:20px;margin:36px auto 0;max-width:900px;align-items:stretch}
+@media(min-width:760px){.planos{grid-template-columns:1fr 1fr}}
+.pl{position:relative;border-radius:24px;padding:30px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh);display:flex;flex-direction:column}
+.pl .nome{font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.pl .preco{font-size:54px;font-weight:800;letter-spacing:-.045em;line-height:1;margin:14px 0 6px}
+.pl .preco small{font-size:17px;font-weight:600;color:var(--muted);letter-spacing:0}
+.pl .det{color:var(--muted);font-size:14.5px;min-height:44px}
+.pl ul{list-style:none;padding:0;margin:18px 0 24px;flex:1}
+.pl li{padding:.4rem 0 .4rem 1.7rem;position:relative;font-size:15px}
+.pl li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+.pl.top{background:var(--ink);color:#E8ECFA;border:0;box-shadow:0 40px 80px -30px rgba(56,215,240,.45)}
+.pl.top::before{content:"";position:absolute;inset:-2px;border-radius:26px;padding:2px;background:conic-gradient(from var(--ang,0deg),#5EF2B5,#38D7F0,#8B8CF8,#5EF2B5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gira 6s linear infinite;pointer-events:none}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes gira{to{--ang:360deg}}
+.pl.top .nome,.pl.top .preco small,.pl.top .det{color:#AAB3D6}.pl.top .preco{color:#fff}.pl.top li::before{color:var(--mint)}
+.pl .tag{position:absolute;top:-13px;left:30px;background:var(--grad);color:#04121F;font-size:12px;font-weight:800;padding:.3rem .75rem;border-radius:999px}
+.pl .eco{display:inline-block;align-self:flex-start;font-size:12.5px;font-weight:700;padding:.25rem .6rem;border-radius:999px;background:rgba(94,242,181,.14);color:var(--mint);margin-top:4px}
+/* faq */
+.faq-w{max-width:860px;margin:32px auto 0}
+details.faq{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 20px;margin-bottom:10px;transition:box-shadow .2s,border-color .2s}
+details.faq[open]{box-shadow:var(--sh);border-color:#D6DAD3}
+details.faq summary{cursor:pointer;font-weight:600;font-size:16.5px;min-height:62px;display:flex;align-items:center;gap:1rem;list-style:none}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:"";flex:none;margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--paper2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1 6h10' stroke='%23050A1F' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat;transition:transform .25s}
+details.faq[open] summary::after{transform:rotate(45deg)}
+details.faq p{color:var(--muted);margin:0 0 18px}
+/* cta final e rodapé */
+.cta-f{padding:80px 0;text-align:center}
+.cta-f h2{color:#fff;font-size:clamp(32px,5vw,54px);max-width:18ch;margin:0 auto .4em}
+.cta-f .cta{justify-content:center;margin-top:26px}
+footer.rod{background:#03071A;color:#8F98BE;padding:40px 0 100px;font-size:14px;border-top:1px solid rgba(255,255,255,.06)}
+footer.rod b{color:#fff}
+footer.rod a{color:#CBD2EE}
+/* revelar ao rolar */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.rv.vis{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}.rv.d4{transition-delay:.32s}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}.anel .fg{stroke-dashoffset:28}.spark path.l{stroke-dashoffset:0}.t-ck{opacity:1}}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
 .card h3{font-size:18px}
-.num{font-size:13px;font-weight:700;color:var(--green2);letter-spacing:.04em;text-transform:uppercase}
-.dia10{background:var(--ink);color:#fff;border-radius:var(--r);padding:24px}
-.dia10 .d{font-size:64px;font-weight:800;line-height:1;color:var(--mint)}
-.ok-l{list-style:none;padding:0;margin:0}.ok-l li{padding:.35rem 0 .35rem 1.7rem;position:relative}
-.ok-l li::before{content:"✓";position:absolute;left:0;top:.3rem;width:1.2rem;height:1.2rem;border-radius:50%;background:#DCFCE7;color:var(--green2);font-size:12px;font-weight:800;display:grid;place-items:center}
-.tab{width:100%;border-collapse:collapse;font-size:15px}.tab td{padding:.65rem 0;border-bottom:1px solid var(--line)}.tab td:last-child{text-align:right;font-weight:700;white-space:nowrap}
-.plano{position:relative}.plano.dest{border:2px solid var(--green)}
-.plano .tag{position:absolute;top:-12px;right:16px;background:var(--green);color:#fff;font-size:12px;font-weight:700;padding:.2rem .6rem;border-radius:999px}
-.preco{font-size:40px;font-weight:800;letter-spacing:-.03em}.preco small{font-size:16px;font-weight:600;color:var(--muted)}
-details.faq{background:#fff;border:1px solid var(--line);border-radius:var(--rs);padding:0 16px;margin-bottom:10px}
-details.faq summary{cursor:pointer;font-weight:600;min-height:52px;display:flex;align-items:center;list-style:none}
-details.faq summary::-webkit-details-marker{display:none}
-details.faq summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--muted)}
-details.faq[open] summary::after{content:"−"}
-details.faq p{color:var(--muted)}
-footer.rod{background:var(--ink);color:#AEB4CC;padding:36px 0 90px;font-size:14px}
-footer.rod b{color:#fff}
+.num{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--green2);letter-spacing:.1em;text-transform:uppercase}
+.preco{font-size:40px;font-weight:800;letter-spacing:-.03em}
 /* formulários */
 .fg{margin-bottom:14px}
 .fg label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
@@ -182,6 +339,7 @@ footer.rod b{color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}
 .login-box{max-width:420px;margin:40px auto 120px;padding:0 16px}
+
 </style>
 </head>
 <body>
@@ -189,19 +347,21 @@ footer.rod b{color:#fff}
 <header id="topo">
   <div class="wrap">
     <a class="marca" href="#" onclick="ir('');return false" aria-label="Portal do Empresário — início">
-      <img src="/assets/logo-light.png" alt="" width="122" height="26">
-      <span><b>Portal do Empresário</b><small>contabilidade digital Rodrigues</small></span>
+      <img src="/assets/logo-light.png" alt="Rodrigues" width="122" height="26">
+      <span class="sep" aria-hidden="true"></span>
+      <span><b>Portal do Empresário</b><small>contabilidade digital</small></span>
     </a>
     <nav class="nav" id="nav-pub" aria-label="Principal">
       <a class="l dk" href="#como">Como funciona</a>
+      <a class="l dk" href="#simulador">Simulador</a>
       <a class="l dk" href="#planos">Planos</a>
       <a class="l dk" href="#duvidas">Dúvidas</a>
       <a class="l" href="#entrar">Entrar</a>
       <a class="btn btn-p btn-sm" href="#contratar">Contratar</a>
     </nav>
     <nav class="nav hidden" id="nav-app" aria-label="Conta">
-      <span id="nav-nome" style="font-size:13px;color:#D9DCEA;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-      <button class="btn btn-sm" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" onclick="sair()">Sair</button>
+      <span id="nav-nome" style="font-size:13px;color:#CBD2EE;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button class="btn btn-sm btn-ghost" onclick="sair()">Sair</button>
     </nav>
   </div>
 </header>
@@ -209,62 +369,186 @@ footer.rod b{color:#fff}
 <main id="main">
 <!-- ===================== LANDING ===================== -->
 <div id="v-landing">
-  <section class="hero">
+  <section class="l-dark l-hero">
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="grade" aria-hidden="true"></div>
     <div class="wrap">
-      <span class="chip">● Para quem presta serviço no Simples Nacional</span>
-      <h1>Sua contabilidade no celular. <span class="serif">Você no comando.</span></h1>
-      <p class="lead">Você emite, acompanha e paga pelo portal. Todo dia 10 a Rodrigues fecha o seu mês: fiscal, pró-labore e contábil, com contador responsável registrado no CRC.</p>
-      <div class="cta">
-        <a class="btn btn-p" href="#contratar">Contratar por R$ 119/mês</a>
-        <a class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)" href="#como">Como funciona</a>
+      <div class="hero-g">
+        <div>
+          <span class="selo-vivo rv"><span class="pulso" aria-hidden="true"></span>Conectado à Receita Federal pelo e-CAC</span>
+          <h1 class="rv d1">Sua contabilidade no celular. <span class="serif grad-t">Você no comando.</span></h1>
+          <p class="lead rv d2">Para quem presta serviço no Simples Nacional. Você acompanha, envia e paga pelo portal; todo dia 10 a Rodrigues fecha o seu mês: fiscal, pró-labore e contábil.</p>
+          <div class="cta rv d3">
+            <a class="btn btn-p" href="#contratar">Começar agora →</a>
+            <a class="btn btn-ghost" href="#simulador">Simular meu imposto</a>
+          </div>
+          <div class="mini-ok rv d4"><span>Contador registrado no CRC</span><span>Sem papelada</span><span>Pronto em minutos</span></div>
+          <div class="selo-crc rv d4" id="selo-crc">Contabilidade responsável: Rodrigues Assessoria Empresarial · CNPJ 55.650.943/0001-51</div>
+        </div>
+        <div class="palco" id="palco">
+          <div class="cel" aria-hidden="true">
+            <div class="tela">
+              <div class="notch"></div>
+              <div class="t-top"><span>9:41</span><span>● ● ●</span></div>
+              <div class="t-in">
+                <div class="t-ola">Olá, Ana 👋</div>
+                <div class="t-emp">ANA SERVIÇOS MÉDICOS LTDA</div>
+                <div class="t-card">
+                  <div class="t-row"><div><h4>Fechamento de novembro</h4><small>prazo: dia 10 · 3 de 4 itens</small></div>
+                    <svg class="anel" viewBox="0 0 46 46"><defs><linearGradient id="gAnel" x1="0" x2="1"><stop offset="0" stop-color="#5EF2B5"/><stop offset="1" stop-color="#38D7F0"/></linearGradient></defs><circle class="bg" cx="23" cy="23" r="18"/><circle class="fg" cx="23" cy="23" r="18" transform="rotate(-90 23 23)"/></svg></div>
+                  <div class="t-ck ok"><i>✓</i>Notas conferidas</div>
+                  <div class="t-ck ok"><i>✓</i>Pró-labore confirmado</div>
+                  <div class="t-ck ok"><i>✓</i>Extrato anexado</div>
+                  <div class="t-ck"><i></i>Despesas anexadas</div>
+                </div>
+                <div class="t-card t-das"><small>DAS de novembro · vence 20/12</small><div class="t-row"><b>R$ 1.110,00</b><span style="font-size:10px;color:#047857;font-weight:700">● em aberto</span></div><span class="t-btn">Copiar código</span></div>
+                <div class="t-card"><div class="t-row"><small>Faturamento · 12 meses</small><b style="font-size:12px">R$ 214 mil</b></div>
+                  <svg class="spark" viewBox="0 0 260 46" preserveAspectRatio="none"><defs><linearGradient id="gSpark" x1="0" x2="1"><stop offset="0" stop-color="#5EF2B5"/><stop offset=".5" stop-color="#38D7F0"/><stop offset="1" stop-color="#8B8CF8"/></linearGradient></defs><path class="l" d="M2 38 L24 34 L46 36 L68 28 L90 30 L112 22 L134 25 L156 18 L178 20 L200 12 L222 15 L244 8 L258 6"/></svg></div>
+              </div>
+              <div class="t-tab"><span>🏠</span><span>🧾</span><span>🗓</span><span>💬</span><span>👤</span></div>
+            </div>
+          </div>
+          <div class="chipf c1"><span class="ic">✓</span><span>Procuração verificada<small>e-CAC · agora</small></span></div>
+          <div class="chipf c2"><span class="ic">📄</span><span>DAS gerado<small>R$ 1.110,00 · nov/2026</small></span></div>
+          <div class="chipf c3"><span class="ic">⏱</span><span id="chip-d10">Faltam poucos dias<small>para o fechamento do dia 10</small></span></div>
+        </div>
       </div>
-      <div class="selo" id="selo-crc">Contabilidade responsável: Rodrigues Assessoria Empresarial · CNPJ 55.650.943/0001-51</div>
+    </div>
+    <div class="wrap">
+      <div class="faixa rv">
+        <div><b>dia 10</b><span>seu mês fechado, todo mês</span></div>
+        <div><b>3 min</b><span>para contratar, pelo celular</span></div>
+        <div><b>100%</b><span>online, sem papel nem ligação</span></div>
+        <div><b>e-CAC</b><span>procuração conferida em segundos</span></div>
+      </div>
     </div>
   </section>
 
-  <section class="s" id="como">
+  <section class="sec" id="como">
     <div class="wrap">
-      <h2>Como funciona</h2>
-      <p class="sub">Sem papelada e sem ligação. Durante o mês você cuida do seu negócio; no dia 10 a gente fecha tudo.</p>
-      <div class="grid g3" style="margin-top:20px">
-        <div class="card"><div class="num">1 · Contrata</div><h3>Em 3 minutos</h3><p>Escolha o plano, aceite o contrato online e pague no cartão (parcelado) ou no Pix/boleto mensal.</p></div>
-        <div class="card"><div class="num">2 · Configura</div><h3>Onboarding guiado</h3><p>Confirme os dados da empresa, as atividades e libere a procuração no e-CAC. O portal confere sozinho.</p></div>
-        <div class="card"><div class="num">3 · Pronto</div><h3>Tudo pelo portal</h3><p>DAS pronto para pagar, documentos, certidões e atendimento por chamado, com prazo.</p></div>
+      <span class="eyebrow rv">Como funciona</span>
+      <h2 class="rv">Do contrato ao primeiro DAS, <span class="serif">sem sair do celular.</span></h2>
+      <p class="sub rv">Você cuida do seu negócio durante o mês. O portal organiza o que a contabilidade precisa e a equipe fecha tudo no dia 10.</p>
+      <div class="passos3">
+        <div class="passo rv d1"><div class="n">01</div><h3>Contrate em 3 minutos</h3><p>Escolha o plano, aceite o contrato online e pague no cartão, Pix ou boleto.</p></div>
+        <div class="passo rv d2"><div class="n">02</div><h3>Onboarding guiado</h3><p>O portal puxa os dados da empresa na Receita, você confirma as atividades e libera a procuração. A verificação é automática.</p></div>
+        <div class="passo rv d3"><div class="n">03</div><h3>Tudo pelo portal</h3><p>DAS pronto para pagar, fechamento do mês, documentos, certidões e atendimento com prazo.</p></div>
       </div>
-      <div class="grid g2" style="margin-top:14px">
-        <div class="dia10">
-          <div class="d">dia 10</div>
-          <h3 style="color:#fff;margin-top:.6rem">O fechamento do seu mês</h3>
-          <p style="color:#D3D7E8;margin:0">Até o dia 10 você anexa o extrato e as despesas e confirma o pró-labore. A gente apura o Simples, gera o DAS, faz o recibo de pró-labore e lança a contabilidade.</p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow rv">O que você ganha</span>
+      <h2 class="rv">Tecnologia por trás. <span class="serif">Gente de verdade do lado.</span></h2>
+      <div class="bento">
+        <div class="bc esc b-a rv">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg></div>
+          <h3>Integrado à Receita, sem você abrir o e-CAC</h3>
+          <p>A procuração é conferida direto na Receita, a situação fiscal e as certidões são acompanhadas pela equipe e o DAS chega pronto.</p>
+          <div class="code" aria-hidden="true"><span class="k">→</span> verificando procuração… <span class="ok">✓ ativa até 2031</span><br><span class="k">→</span> situação fiscal… <span class="ok">✓ regular</span><br><span class="k">→</span> DAS novembro… <span class="ok">✓ R$ 1.110,00 publicado</span></div>
         </div>
-        <div class="card">
-          <h3>O que você faz até o dia 10</h3>
-          <ul class="ok-l"><li>Confere as notas emitidas no mês</li><li>Confirma o valor do pró-labore</li><li>Anexa o extrato do banco (PDF ou OFX)</li><li>Fotografa e anexa as despesas</li></ul>
-          <p style="margin:.6rem 0 0;color:var(--muted);font-size:14px">Lembretes automáticos nos dias 1, 5 e 8.</p>
+        <div class="bc b-b rv d1">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></div>
+          <h3>Fechamento do dia 10</h3>
+          <p>Checklist simples: notas, pró-labore, extrato e despesas. Lembretes nos dias 1, 5 e 8.</p>
+        </div>
+        <div class="bc b-c rv">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></div>
+          <h3>DAS na palma da mão</h3>
+          <p>Valor, vencimento, código de barras para copiar e histórico de pagos.</p>
+        </div>
+        <div class="bc b-d rv d1">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v5h5M6 3h8l5 5v13H6z"/></svg></div>
+          <h3>Documentos sempre à mão</h3>
+          <p>Certidões, situação fiscal, recibos e contrato para baixar quando precisar.</p>
+        </div>
+        <div class="bc b-e rv d2">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.7A8 8 0 1 1 21 12z"/></svg></div>
+          <h3>Atendimento com prazo</h3>
+          <p>Abra um chamado e acompanhe a resposta da equipe pelo próprio portal.</p>
+        </div>
+        <div class="bc b-f rv">
+          <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+            <div style="max-width:620px"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+              <h3>Seguro de ponta a ponta</h3><p>Cada empresa só enxerga os próprios dados, todo acesso fica registrado e o portal não guarda número de cartão: o pagamento é feito no Mercado Pago.</p></div>
+            <div class="lgpd"><span>LGPD</span><span>Criptografia em trânsito</span><span>Isolamento por empresa</span><span>Log de acessos</span></div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="s" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
-    <div class="wrap grid g2" style="align-items:start">
+  <section class="l-dark sec" id="dia10">
+    <div class="aurora" aria-hidden="true" style="opacity:.45"><i></i><i></i><i></i></div>
+    <div class="wrap d10">
       <div>
-        <h2>Incluso nos R$ 119</h2>
+        <span class="eyebrow rv">O coração do portal</span>
+        <h2 class="rv" style="color:#fff">Todo dia 10, <span class="serif grad-t">seu mês fechado.</span></h2>
+        <p class="sub rv">Até o dia 10 você confere e envia. A gente apura o Simples, gera o DAS, faz o recibo de pró-labore e lança a contabilidade.</p>
+        <div class="relogio rv" aria-live="off" aria-label="Tempo até o próximo fechamento">
+          <div><b id="cd-d">--</b><span>dias</span></div><div><b id="cd-h">--</b><span>horas</span></div><div><b id="cd-m">--</b><span>min</span></div><div><b id="cd-s">--</b><span>seg</span></div>
+        </div>
+        <p class="rv" style="font-size:13.5px;color:#8F98BE;margin:0" id="cd-txt">até o próximo fechamento</p>
+      </div>
+      <div class="lista-d10 rv d2">
+        <div><i>1</i><span><b>Confira as notas</b><span>As notas do mês aparecem sozinhas no portal.</span></span></div>
+        <div><i>2</i><span><b>Confirme o pró-labore</b><span>Um toque para confirmar o valor do mês.</span></span></div>
+        <div><i>3</i><span><b>Anexe o extrato</b><span>PDF ou OFX do banco, direto do celular.</span></span></div>
+        <div><i>4</i><span><b>Fotografe as despesas</b><span>Recibos e boletos viram lançamento contábil.</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="simulador">
+    <div class="wrap">
+      <span class="eyebrow rv">Simulador</span>
+      <h2 class="rv">Quanto de imposto <span class="serif">sua empresa pagaria?</span></h2>
+      <p class="sub rv">Mova as barras. O cálculo usa as tabelas do Simples Nacional para serviços (Anexos III e V) e o fator R.</p>
+      <div class="sim">
+        <div class="sim-in rv">
+          <div class="faixa-in"><label for="sim-fat">Faturamento por mês <output id="sim-fat-v">R$ 15.000</output></label><input type="range" id="sim-fat" min="2000" max="150000" step="500" value="15000"></div>
+          <div class="faixa-in"><label for="sim-pl">Pró-labore por mês <output id="sim-pl-v">R$ 1.500</output></label><input type="range" id="sim-pl" min="0" max="40000" step="100" value="1500"></div>
+          <p style="font-size:14px;color:var(--muted);margin:0">O fator R é a folha (aqui, o pró-labore) dividida pelo faturamento. A partir de 28%, muitas atividades de serviço saem do Anexo V e vão para o Anexo III, que é bem mais barato.</p>
+          <div class="presets" aria-label="Exemplos prontos"><button type="button" data-f="25000" data-p="2000">🩺 Médico · R$ 25 mil</button><button type="button" data-f="12000" data-p="3400">💻 TI · R$ 12 mil</button><button type="button" data-f="8000" data-p="1500">📊 Consultor · R$ 8 mil</button><button type="button" data-f="40000" data-p="11200">🏗 Engenharia · R$ 40 mil</button></div>
+        </div>
+        <div class="sim-out rv d1" aria-live="polite">
+          <div class="sim-l" style="margin:0 0 6px">DAS estimado por mês</div>
+          <div class="sim-big" id="sim-das">R$ 0</div>
+          <div class="sim-kv">
+            <div><b id="sim-anexo">Anexo V</b><span>enquadramento</span></div>
+            <div><b id="sim-aliq">0%</b><span>alíquota efetiva</span></div>
+            <div><b id="sim-fr">0%</b><span>fator R</span></div>
+            <div><b id="sim-ano">R$ 0</b><span>no ano</span></div>
+          </div>
+          <div class="sim-dica" id="sim-dica"></div>
+          <p class="sim-nota">Estimativa para empresa com 12 meses de faturamento igual ao informado. Algumas atividades vão direto para o Anexo III ou IV. No onboarding, a equipe confere o enquadramento certo da sua atividade.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap grid g2" style="align-items:stretch">
+      <div class="cx rv">
+        <span class="eyebrow">Incluso no plano</span>
+        <h2 style="font-size:30px">Tudo o que a empresa precisa, todo mês</h2>
         <ul class="ok-l">
           <li>Apuração do Simples Nacional e DAS todo mês</li>
           <li>Fechamento mensal: fiscal, pró-labore e contábil</li>
           <li>Escrituração contábil e obrigações da empresa</li>
           <li>Emissão de nota fiscal, proposta e pró-labore pelo portal <span style="color:var(--muted)">(liberação em fases)</span></li>
-          <li>Onboarding com configuração das atividades, treinamento e procuração</li>
+          <li>Onboarding com atividades, treinamento e procuração</li>
           <li>Certidões e situação fiscal acompanhadas pela equipe</li>
           <li>Atendimento por chamado, com prazo</li>
         </ul>
       </div>
-      <div>
-        <h2>Serviços à parte</h2>
-        <p class="sub">Você pede e paga dentro do portal, só quando precisar.</p>
+      <div class="cx rv d1">
+        <span class="eyebrow">Serviços à parte</span>
+        <h2 style="font-size:30px">Só quando você precisar</h2>
+        <p class="sub" style="font-size:15px">Você pede e paga dentro do portal.</p>
         <table class="tab" id="tab-servicos"><tbody>
-          <tr><td>Alteração contratual</td><td>R$ 650 + taxas</td></tr>
+          <tr><td>Alteração contratual</td><td class="gratis">somente as taxas</td></tr>
           <tr><td>Reunião de alinhamento</td><td>R$ 85</td></tr>
           <tr><td>Consultoria</td><td>R$ 110</td></tr>
           <tr><td>Relação de faturamento anual</td><td>R$ 10</td></tr>
@@ -274,37 +558,56 @@ footer.rod b{color:#fff}
     </div>
   </section>
 
-  <section class="s" id="planos">
-    <div class="wrap">
-      <h2>Planos</h2>
-      <p class="sub">Sem plano mensal: o fechamento contábil precisa de continuidade. No cartão, dá para parcelar.</p>
-      <div class="grid g2" style="margin-top:20px;max-width:820px">
-        <div class="card plano">
-          <div class="num">Semestral</div>
-          <div class="preco">R$ 119<small>/mês</small></div>
-          <p style="color:var(--muted)" id="pl-sem">6 × R$ 119 = R$ 714 · cartão em até 6x ou Pix/boleto mensal</p>
-          <a class="btn btn-ink btn-bl" href="#contratar" onclick="planoEscolhido='semestral'">Quero o semestral</a>
+  <section class="sec" id="planos" style="background:linear-gradient(180deg,var(--paper),#EAF7F3)">
+    <div class="wrap" style="text-align:center">
+      <span class="eyebrow rv">Planos</span>
+      <h2 class="rv">Simples como deve ser.</h2>
+      <p class="sub rv" style="margin:0 auto">Mesmo serviço completo nos dois planos. No semestral, você paga menos por mês.</p>
+      <div class="planos" style="text-align:left">
+        <div class="pl rv">
+          <div class="nome">Mensal</div>
+          <div class="preco" id="pl-men-v">R$ 147<small>/mês</small></div>
+          <div class="det">Sem fidelidade. Cartão, Pix ou boleto, mês a mês.</div>
+          <ul><li>Tudo incluso</li><li>Fechamento todo dia 10</li><li>Cancele quando quiser</li></ul>
+          <a class="btn btn-ink btn-bl" href="#contratar" onclick="planoEscolhido='mensal'">Quero o mensal</a>
         </div>
-        <div class="card plano dest">
+        <div class="pl top rv d1">
           <span class="tag">Mais escolhido</span>
-          <div class="num">Anual</div>
-          <div class="preco">R$ 119<small>/mês</small></div>
-          <p style="color:var(--muted)" id="pl-anu">12 × R$ 119 = R$ 1.428 · cartão em até 12x ou Pix/boleto mensal</p>
-          <a class="btn btn-p btn-bl" href="#contratar" onclick="planoEscolhido='anual'">Quero o anual</a>
+          <div class="nome">Semestral</div>
+          <div class="preco" id="pl-sem-v">R$ 119<small>/mês</small></div>
+          <div class="det" id="pl-sem">R$ 714 no semestre · cartão em até 6x ou Pix/boleto único</div>
+          <span class="eco" id="pl-eco">Economize R$ 168 no semestre</span>
+          <ul><li>Tudo incluso</li><li>Fechamento todo dia 10</li><li>Menor valor por mês</li></ul>
+          <a class="btn btn-p btn-bl" href="#contratar" onclick="planoEscolhido='semestral'">Quero o semestral</a>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="s" id="duvidas" style="padding-top:0">
-    <div class="wrap" style="max-width:820px">
-      <h2>Perguntas frequentes</h2>
-      <details class="faq"><summary>Para quem é o Portal do Empresário?</summary><p>Para empresas do Simples Nacional que prestam serviço (saúde, TI, consultoria, engenharia e outras), sem funcionários ou com até 2. Comércio, MEI, Lucro Presumido e Real ficam na contabilidade convencional da Rodrigues.</p></details>
-      <details class="faq"><summary>Já tenho contador. Como fica a troca?</summary><p>A gente cuida da troca: pede os documentos ao contador atual e você não precisa fazer nada além do onboarding.</p></details>
-      <details class="faq"><summary>É seguro?</summary><p>Sim. O contador responsável é registrado no CRC, a procuração é a oficial da Receita (você pode revogar quando quiser) e cada empresa só enxerga os próprios dados. O portal não guarda número de cartão: o pagamento é feito no Mercado Pago.</p></details>
-      <details class="faq"><summary>Tem plano mensal?</summary><p>Não. Trabalhamos com semestral ou anual, porque o fechamento contábil precisa de continuidade. No cartão, você parcela; no Pix ou boleto, paga mês a mês.</p></details>
-      <details class="faq"><summary>E se eu atrasar a mensalidade?</summary><p>Avisamos antes. Com 30 dias de atraso o portal fica bloqueado para novas ações, mas os documentos já entregues continuam disponíveis. Pagou, libera na hora.</p></details>
-      <details class="faq"><summary>Ainda não tenho CNPJ.</summary><p>A gente abre para você. Chame no WhatsApp que encaminhamos para a abertura.</p></details>
+  <section class="sec" id="duvidas">
+    <div class="wrap">
+      <div style="text-align:center"><span class="eyebrow rv">Dúvidas</span><h2 class="rv">Perguntas frequentes</h2></div>
+      <div class="faq-w">
+        <details class="faq"><summary>O que eu resolvo pelo portal?</summary><p>Tudo do dia a dia da contabilidade: acompanha e paga o DAS, envia extrato e despesas, confirma o pró-labore, baixa certidões e documentos e fala com a equipe por chamado. A emissão de nota fiscal, proposta e recibo de pró-labore pelo portal chega nas próximas fases, já incluída no plano.</p></details>
+        <details class="faq"><summary>Como funciona o fechamento do dia 10?</summary><p>Até o dia 10 você confere as notas do mês anterior, confirma o pró-labore e anexa o extrato e as despesas. No dia 10 a equipe fecha o fiscal (DAS), o pró-labore e o contábil. Se faltar algo, o portal avisa nos dias 1, 5 e 8.</p></details>
+        <details class="faq"><summary>Como recebo e pago o DAS?</summary><p>O DAS aparece na área Impostos com valor, vencimento e código de barras para copiar no app do banco. O histórico mostra o que já foi pago.</p></details>
+        <details class="faq"><summary>Em quanto tempo começo a usar?</summary><p>No mesmo dia. Depois do pagamento, você entra no portal e faz o onboarding guiado: dados da empresa, atividades, procuração e treinamentos curtos. Leva uns 15 minutos.</p></details>
+        <details class="faq"><summary>Como funciona a procuração no e-CAC?</summary><p>O portal mostra o passo a passo. Você cadastra a procuração para a Rodrigues no e-CAC e toca em “Já fiz, verificar”: o portal confere direto na Receita. Você pode revogar quando quiser.</p></details>
+        <details class="faq"><summary>Qual a diferença entre o plano mensal e o semestral?</summary><p>O serviço é o mesmo. No mensal você paga mês a mês, sem fidelidade. No semestral você paga os 6 meses de uma vez (cartão em até 6x ou Pix/boleto único) e o valor por mês fica menor.</p></details>
+        <details class="faq"><summary>Quem é o contador responsável?</summary><p id="faq-crc">A Rodrigues Assessoria Empresarial, com contador responsável registrado no CRC. O registro aparece no rodapé e no contrato.</p></details>
+        <details class="faq"><summary>Para quem é o Portal do Empresário?</summary><p>Para empresas do Simples Nacional que prestam serviço (saúde, tecnologia, consultoria, engenharia e outras), sem funcionários ou com até 2. Para outros perfis, a Rodrigues tem a contabilidade completa: fale com a gente.</p></details>
+        <details class="faq"><summary>Ainda não tenho CNPJ. E agora?</summary><p>A gente abre para você. Chame no WhatsApp que encaminhamos a abertura e, com o CNPJ pronto, você entra no portal.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="l-dark cta-f">
+    <div class="aurora" aria-hidden="true" style="opacity:.6"><i></i><i></i><i></i></div>
+    <div class="grade" aria-hidden="true"></div>
+    <div class="wrap">
+      <h2 class="rv">Sua empresa organizada <span class="serif grad-t">a partir de hoje.</span></h2>
+      <p class="sub rv" style="margin:0 auto">Contrate em 3 minutos e faça o onboarding ainda hoje.</p>
+      <div class="cta rv"><a class="btn btn-p" href="#contratar">Começar agora →</a><a class="btn btn-ghost" id="cta-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">Falar no WhatsApp</a></div>
     </div>
   </section>
 
@@ -312,7 +615,7 @@ footer.rod b{color:#fff}
     <div class="wrap">
       <p><b>Portal do Empresário</b> · contabilidade digital da Rodrigues Assessoria.</p>
       <p id="rod-crc">Contabilidade responsável: Rodrigues Assessoria Empresarial RJ Ltda · CNPJ 55.650.943/0001-51.</p>
-      <p><a href="#privacidade" onclick="verPrivacidade();return false" style="color:#D9DCEA">Política de privacidade</a> · <a href="/" style="color:#D9DCEA">rodriguesconta.com.br</a> · <a id="rod-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" style="color:#D9DCEA" rel="noopener">WhatsApp</a></p>
+      <p><a href="#privacidade" onclick="verPrivacidade();return false">Política de privacidade</a> · <a href="/">rodriguesconta.com.br</a> · <a id="rod-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">WhatsApp</a></p>
     </div>
   </footer>
 </div>
@@ -388,18 +691,62 @@ async function fn(nome,body,auth){
 function wa(texto){return 'https://wa.me/'+so(CFG.whatsapp_atendimento||'5524999667693')+'?text='+encodeURIComponent(texto||'Olá! Vim pelo Portal do Empresário.');}
 
 // ---------- configuração pública + rastreio ----------
+const crcOk=()=>CFG.crc_responsavel&&!/preencher|000000/i.test(CFG.crc_responsavel);
+const PLANO_NOME={mensal:'Mensal',semestral:'Semestral',anual:'Anual'};
+function planosAtivos(){const a=String(CFG.planos_ativos||'mensal,semestral').replace(/\s/g,'').split(',').filter(p=>PLANO_NOME[p]);return a.length?a:['mensal','semestral'];}
+function valorPlano(p){const sem=Number(CFG.honorario_mensal)||119;
+  if(p==='mensal'){const m=Number(CFG.valor_plano_mensal)||147;return{m,meses:1,tot:m,parc:1,prep:false};}
+  const meses=p==='anual'?12:6,da=p==='anual'?(Number(CFG.desconto_anual_pct)||0):0;
+  return{m:sem,meses,tot:Math.round(meses*sem*(1-da/100)*100)/100,parc:Number(CFG['parcelas_max_'+p])||1,prep:true};}
+const brl0=v=>brl(v).replace(/,00$/,'');
 async function carregarConfig(){
   try{const {data}=await db.from('config_portal_empresario').select('chave,valor');(data||[]).forEach(x=>CFG[x.chave]=x.valor);}catch(e){}
-  const crc=(CFG.contador_responsavel?' · Responsável técnico: '+CFG.contador_responsavel:'')+(CFG.crc_responsavel&&!/preencher/i.test(CFG.crc_responsavel)?', '+CFG.crc_responsavel:'');
+  const crc=(CFG.contador_responsavel?' · Responsável técnico: '+CFG.contador_responsavel:'')+(crcOk()?', '+CFG.crc_responsavel:'');
   $('selo-crc').textContent='Contabilidade responsável: Rodrigues Assessoria Empresarial'+crc;
   $('rod-crc').textContent='Contabilidade responsável: Rodrigues Assessoria Empresarial RJ Ltda · CNPJ 55.650.943/0001-51'+crc+'.';
-  $('rod-wa').href=wa('Quero saber do Portal do Empresário');
-  const m=Number(CFG.honorario_mensal)||119,da=Number(CFG.desconto_anual_pct)||0;
-  $('pl-sem').textContent='6 × '+brl(m)+' = '+brl(6*m)+' · cartão em até '+(CFG.parcelas_max_semestral||6)+'x ou Pix/boleto mensal';
-  $('pl-anu').textContent='12 × '+brl(m)+' = '+brl(12*m*(1-da/100))+(da?' ('+da+'% de desconto)':'')+' · cartão em até '+(CFG.parcelas_max_anual||12)+'x ou Pix/boleto mensal';
+  if(CFG.contador_responsavel)$('faq-crc').textContent='A Rodrigues Assessoria Empresarial, com responsável técnico '+CFG.contador_responsavel+(crcOk()?' ('+CFG.crc_responsavel+')':', registrado no CRC')+'. O registro aparece também no rodapé e no contrato.';
+  $('rod-wa').href=wa('Quero saber do Portal do Empresário');$('cta-wa').href=wa('Quero saber do Portal do Empresário');
+  const vm=valorPlano('mensal'),vs=valorPlano('semestral');
+  $('pl-men-v').innerHTML=esc(brl0(vm.m))+'<small>/mês</small>';
+  $('pl-sem-v').innerHTML=esc(brl0(vs.m))+'<small>/mês</small>';
+  $('pl-sem').textContent=brl0(vs.tot)+' no semestre · cartão em até '+vs.parc+'x ou Pix/boleto único';
+  const eco=Math.round((vm.m-vs.m)*6);$('pl-eco').textContent='Economize '+brl0(eco)+' no semestre';$('pl-eco').classList.toggle('hidden',eco<=0);
   try{const {data}=await db.from('servicos_avulsos').select('nome,valor,mais_taxas').eq('ativo',true).order('ordem');
-    if(data&&data.length)$('tab-servicos').innerHTML='<tbody>'+data.map(s=>'<tr><td>'+esc(s.nome)+'</td><td>'+brl(s.valor).replace(',00','')+(s.mais_taxas?' + taxas':'')+'</td></tr>').join('')+'</tbody>';}catch(e){}
+    if(data&&data.length)$('tab-servicos').innerHTML='<tbody>'+data.map(s=>'<tr><td>'+esc(s.nome)+'</td>'+(Number(s.valor)===0?'<td class="gratis">'+(s.mais_taxas?'somente as taxas':'sem custo')+'</td>':'<td>'+brl0(s.valor)+(s.mais_taxas?' + taxas':'')+'</td>')+'</tr>').join('')+'</tbody>';}catch(e){}
   rastreio();
+}
+// ---------- landing: animações, contagem do dia 10 e simulador ----------
+function initLanding(){
+  const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');io.unobserve(e.target);}}),{threshold:.12,rootMargin:'0px 0px -30px 0px'}):null;
+  document.querySelectorAll('.rv,#palco').forEach(el=>io?io.observe(el):el.classList.add('vis'));
+  const topo=$('topo');addEventListener('scroll',()=>topo.classList.toggle('sol',scrollY>20),{passive:true});
+  const dia=Number(CFG.dia_fechamento)||10;
+  const alvo=()=>{const n=new Date();let a=new Date(n.getFullYear(),n.getMonth(),dia,23,59,59);if(a<n)a=new Date(n.getFullYear(),n.getMonth()+1,dia,23,59,59);return a;};
+  const pad=x=>String(x).padStart(2,'0');
+  const tick=()=>{const a=alvo(),ms=a-new Date();const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s2=Math.floor(ms/1e3)%60;
+    $('cd-d').textContent=pad(d);$('cd-h').textContent=pad(h);$('cd-m').textContent=pad(m);$('cd-s').textContent=pad(s2);
+    $('cd-txt').textContent='até o fechamento de '+a.toLocaleDateString('pt-BR',{day:'2-digit',month:'long'});
+    const c=$('chip-d10');if(c&&c.firstChild)c.firstChild.textContent=d<1?'Fechamento hoje':'Faltam '+d+' dia'+(d>1?'s':'');};
+  tick();setInterval(tick,1000);
+  // simulador do Simples (Anexos III e V, fator R) — tabelas da LC 123/2006
+  const T3=[[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1800e3,.16,35640],[3600e3,.21,125640],[4800e3,.33,648e3]];
+  const T5=[[180e3,.155,0],[360e3,.18,4500],[720e3,.195,9900],[1800e3,.205,17100],[3600e3,.23,62100],[4800e3,.305,540e3]];
+  const efet=(rbt,T)=>{const f=T.find(x=>rbt<=x[0])||T[T.length-1];return rbt?Math.max(0,(rbt*f[1]-f[2])/rbt):0;};
+  const sf=$('sim-fat'),sp=$('sim-pl');
+  const calc=()=>{const fat=+sf.value,pl=+sp.value,rbt=fat*12,fr=fat?pl/fat:0;
+    [sf,sp].forEach(el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%'));
+    $('sim-fat-v').textContent=brl0(fat);$('sim-pl-v').textContent=brl0(pl);
+    const anexo=fr>=.28?'III':'V',al=efet(rbt,anexo==='III'?T3:T5),das=fat*al;
+    $('sim-das').textContent=brl(das);$('sim-anexo').textContent='Anexo '+anexo;$('sim-aliq').textContent=(al*100).toFixed(2).replace('.',',')+'%';
+    $('sim-fr').textContent=(fr*100).toFixed(1).replace('.',',')+'%';$('sim-ano').textContent=brl0(Math.round(das*12));
+    let dica;
+    if(rbt>4.8e6)dica='Acima de R$ 4,8 milhões por ano a empresa sai do Simples. Fale com a gente sobre o Lucro Presumido.';
+    else if(anexo==='V'){const pl28=Math.ceil(fat*.28/100)*100,das3=fat*efet(rbt,T3),eco=das-das3-(pl28-pl)*.11;
+      dica=eco>50?'💡 Com pró-labore de '+brl0(pl28)+' (28% do faturamento), a empresa iria para o Anexo III: DAS de '+brl(das3)+'. Mesmo somando o INSS do pró-labore, sobram cerca de <b>'+brl0(Math.round(eco))+' por mês</b>.':'Neste faturamento, o Anexo V fica perto do III. A equipe confere o melhor caminho para a sua atividade.';}
+    else dica='✅ Com fator R de '+(fr*100).toFixed(0)+'%, a empresa fica no Anexo III, o mais barato para serviços.';
+    $('sim-dica').innerHTML=dica;};
+  sf.addEventListener('input',calc);sp.addEventListener('input',calc);calc();
+  document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{sf.value=b.dataset.f;sp.value=b.dataset.p;calc();}));
 }
 function rastreio(){
   try{
@@ -439,30 +786,34 @@ async function rota(){
 // =====================================================================
 // CHECKOUT  (Plano → Dados → Contrato → Pagamento)
 // =====================================================================
-const CK=Object.assign({passo:1,plano:'anual',forma:'cartao'},ss('pe_ck')||{});
+const CK=Object.assign({passo:1,plano:'semestral',forma:'cartao'},ss('pe_ck')||{});
 function ckSalvar(){const c=Object.assign({},CK);delete c.senha;delete c.senha2;ss('pe_ck',c);}
-function ckValor(){const m=Number(CFG.honorario_mensal)||119,meses=CK.plano==='anual'?12:6,da=CK.plano==='anual'?(Number(CFG.desconto_anual_pct)||0):0;
-  const tot=Math.round(meses*m*(1-da/100)*100)/100;return{m,meses,tot,parc:Number(CK.plano==='anual'?CFG.parcelas_max_anual:CFG.parcelas_max_semestral)||1};}
+function ckValor(){return valorPlano(CK.plano);}
+function ckAgora(){const v=ckValor();return v.prep?v.tot:v.m;}
+function ckFormaTxt(){const v=ckValor();return !v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão em até '+v.parc+'x':'Pix ou boleto único';}
 function ckResumo(){const v=ckValor();
-  return '<div class="card resumo"><div class="num">Resumo</div><h3 style="margin:.3rem 0">Portal do Empresário · '+(CK.plano==='anual'?'Anual':'Semestral')+'</h3>'+
-  '<table class="tab"><tbody><tr><td>Mensalidade</td><td>'+brl(v.m)+'</td></tr><tr><td>Prazo</td><td>'+v.meses+' meses</td></tr><tr><td>Total do contrato</td><td>'+brl(v.tot)+'</td></tr>'+
-  '<tr><td>Pagamento</td><td>'+(CK.forma==='cartao'?'cartão até '+v.parc+'x':'Pix/boleto mensal')+'</td></tr>'+
-  '<tr><td><b>Pagar agora</b></td><td style="font-size:18px">'+brl(CK.forma==='cartao'?v.tot:v.m)+'</td></tr></tbody></table>'+
-  '<p style="font-size:13px;color:var(--muted);margin:.7rem 0 0">Contabilidade responsável: Rodrigues Assessoria'+(CFG.crc_responsavel&&!/preencher/i.test(CFG.crc_responsavel)?' · '+esc(CFG.crc_responsavel):'')+'. Sem multa de cancelamento'+(Number(CFG.multa_cancelamento_pct)?'':' por enquanto')+'.</p></div>';}
+  return '<div class="card resumo"><div class="num">Resumo</div><h3 style="margin:.3rem 0">Portal do Empresário · '+PLANO_NOME[CK.plano]+'</h3>'+
+  '<table class="tab"><tbody><tr><td>Valor por mês</td><td>'+brl(v.m)+'</td></tr><tr><td>Prazo</td><td>'+(v.prep?v.meses+' meses':'mês a mês')+'</td></tr>'+(v.prep?'<tr><td>Total do período</td><td>'+brl(v.tot)+'</td></tr>':'')+
+  '<tr><td>Pagamento</td><td>'+ckFormaTxt()+'</td></tr>'+
+  '<tr><td><b>Pagar agora</b></td><td style="font-size:18px">'+brl(ckAgora())+'</td></tr></tbody></table>'+
+  '<p style="font-size:13px;color:var(--muted);margin:.7rem 0 0">Contabilidade responsável: Rodrigues Assessoria'+(crcOk()?' · '+esc(CFG.crc_responsavel):'')+'.</p></div>';}
 function ckRender(){
   const box=$('ck');
   if(CFG.checkout_aberto!=='1'){
     box.innerHTML='<div style="max-width:620px;margin:40px auto 120px">'+msg('info','As vendas online abrem em breve','Estamos terminando o piloto com os primeiros clientes. Quer garantir sua vaga? Fale com a gente pelo WhatsApp.')+
       '<a class="btn btn-wa" href="'+wa('Quero contratar o Portal do Empresário')+'" rel="noopener">Falar no WhatsApp</a> <a class="btn" href="#entrar">Já sou cliente — entrar</a></div>';return;}
-  if(CK.plano!=='anual'&&CK.plano!=='semestral')CK.plano='anual';
-  if(planoEscolhido&&CK.passo===1)CK.plano=planoEscolhido;
+  if(!planosAtivos().includes(CK.plano))CK.plano=planosAtivos().includes('semestral')?'semestral':planosAtivos()[0];
+  if(!ckValor().prep)CK.forma='pix_boleto';else if(CK.forma!=='cartao'&&CK.forma!=='pix_boleto')CK.forma='cartao';
+  if(planoEscolhido&&CK.passo===1&&planosAtivos().includes(planoEscolhido)){CK.plano=planoEscolhido;if(!ckValor().prep)CK.forma='pix_boleto';else if(CK.forma==='pix_boleto'&&!CK._formaEscolhida)CK.forma='cartao';}
   const P=['Plano','Dados','Contrato','Pagamento'];
   let corpo='';
   if(CK.passo===1){
+    const ord=['semestral','mensal','anual'].filter(p=>planosAtivos().includes(p));
     corpo='<h1 style="font-size:26px">Escolha o plano</h1>'+
-      ['anual','semestral'].map(p=>{const m=Number(CFG.honorario_mensal)||119,n=p==='anual'?12:6;return '<label class="opc"><input type="radio" name="ck-plano" value="'+p+'"'+(CK.plano===p?' checked':'')+' onchange="CK.plano=this.value;planoEscolhido=null;ckSalvar();ckRender()">'+
-        '<span><b>'+(p==='anual'?'Anual':'Semestral')+' — '+brl(m)+'/mês</b><br><span style="color:var(--muted);font-size:14px">'+n+' meses · cartão em até '+(p==='anual'?CFG.parcelas_max_anual:CFG.parcelas_max_semestral)+'x ou Pix/boleto mensal</span></span></label>';}).join('')+
-      '<div class="card" style="margin-top:6px"><b>Incluso:</b> DAS todo mês, fechamento do dia 10 (fiscal, pró-labore e contábil), escrituração, documentos e atendimento por chamado.</div>';
+      ord.map(p=>{const v=valorPlano(p);return '<label class="opc"><input type="radio" name="ck-plano" value="'+p+'"'+(CK.plano===p?' checked':'')+' onchange="CK.plano=this.value;planoEscolhido=null;CK.forma=valorPlano(this.value).prep?\'cartao\':\'pix_boleto\';ckSalvar();ckRender()">'+
+        '<span><b>'+PLANO_NOME[p]+' — '+brl(v.m)+'/mês</b>'+(p==='semestral'?' <span class="pill ok" style="margin-left:.3rem">mais escolhido</span>':'')+'<br><span style="color:var(--muted);font-size:14px">'+
+        (v.prep?brl(v.tot)+' por '+v.meses+' meses · cartão em até '+v.parc+'x ou Pix/boleto único':'sem fidelidade · cartão, Pix ou boleto, mês a mês')+'</span></span></label>';}).join('')+
+      '<div class="card" style="margin-top:6px"><b>Incluso em todos:</b> DAS todo mês, fechamento do dia 10 (fiscal, pró-labore e contábil), escrituração, documentos e atendimento por chamado.</div>';
   }else if(CK.passo===2){
     const v=k=>esc(CK[k]||'');
     corpo='<h1 style="font-size:26px">Seus dados</h1>'+
@@ -481,21 +832,25 @@ function ckRender(){
       '<label class="opc" style="margin-top:12px"><input type="checkbox" id="ck-aceite"'+(CK.aceite?' checked':'')+' onchange="CK.aceite=this.checked;ckSalvar()"><span>Li e aceito o contrato e a <a href="#" onclick="verPrivacidade();return false">política de privacidade</a>.</span></label><div class="fe" id="e-aceite"></div>';
   }else{
     const v=ckValor();
-    corpo='<h1 style="font-size:26px">Pagamento</h1>'+
-      '<label class="opc"><input type="radio" name="ck-forma" value="cartao"'+(CK.forma==='cartao'?' checked':'')+' onchange="CK.forma=this.value;ckSalvar();ckRender()"><span><b>Cartão de crédito</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' à vista ou em até '+v.parc+'x · acesso liberado na hora</span></span></label>'+
-      '<label class="opc"><input type="radio" name="ck-forma" value="pix_boleto"'+(CK.forma==='pix_boleto'?' checked':'')+' onchange="CK.forma=this.value;ckSalvar();ckRender()"><span><b>Pix ou boleto mensal</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.m)+' agora e '+brl(v.m)+' por mês até completar '+v.meses+' meses · Pix libera na hora, boleto em até 2 dias úteis</span></span></label>'+
+    corpo='<h1 style="font-size:26px">Pagamento</h1>'+(v.prep?
+      '<label class="opc"><input type="radio" name="ck-forma" value="cartao"'+(CK.forma==='cartao'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Cartão de crédito</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' à vista ou em até '+v.parc+'x · acesso liberado na hora</span></span></label>'+
+      '<label class="opc"><input type="radio" name="ck-forma" value="pix_boleto"'+(CK.forma==='pix_boleto'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix ou boleto único</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' de uma vez · Pix libera na hora, boleto em até 2 dias úteis</span></span></label>':
+      '<div class="opc" style="cursor:default"><span><b>1ª mensalidade: '+brl(v.m)+'</b><br><span style="color:var(--muted);font-size:14px">Cartão, Pix ou boleto, à sua escolha na tela do Mercado Pago. As próximas mensalidades chegam pelo portal, com Pix.</span></span></div>')+
       msg('info','Pagamento seguro no Mercado Pago','Você vai para a página do Mercado Pago e volta para o portal. Não guardamos o número do seu cartão.')+'<div id="ck-pg-err"></div>';
   }
   const nav='<div style="display:flex;gap:.6rem;justify-content:space-between;margin-top:18px;flex-wrap:wrap">'+(CK.passo>1?'<button type="button" class="btn" onclick="ckVoltar()">← Voltar</button>':'<a class="btn" href="#">← Início</a>')+
     '<button type="button" class="btn btn-p" id="ck-prox" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Ir para o pagamento')+'</button></div>';
   box.innerHTML='<div class="ck-wrap"><div><ol class="passos" aria-label="Etapas">'+P.map((t,i)=>'<li class="'+(i+1<CK.passo?'ok':i+1===CK.passo?'on':'')+'"'+(i+1===CK.passo?' aria-current="step"':'')+'>'+(i+1)+'. '+t+'</li>').join('')+'</ol>'+corpo+nav+'</div><div>'+ckResumo()+'</div></div>'+
-    '<div class="barra-pagar"><div class="v">'+(CK.forma==='cartao'?'Total':'Agora')+'<b>'+brl(CK.forma==='cartao'?ckValor().tot:ckValor().m)+'</b></div><button type="button" class="btn btn-p" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Pagar')+'</button></div>';
+    '<div class="barra-pagar"><div class="v">Pagar agora<b>'+brl(ckAgora())+'</b></div><button type="button" class="btn btn-p" onclick="ckAvancar()">'+(CK.passo<4?'Continuar →':'Pagar')+'</button></div>';
   if(CK.passo===2){['nome','cpf','whatsapp','email','senha','senha2','cnpj'].forEach(k=>{const el=$('ck-'+k);if(el)el.addEventListener('input',()=>{CK[k]=el.value;ckSalvar();});});if(CK.cnpj&&so(CK.cnpj).length===14)ckCnpjInfo();}
 }
 function ckContratoTexto(){
   const v=ckValor();const t=String(CFG.contrato_texto||'(contrato indisponível — recarregue a página)');
-  const m={nome:CK.nome,cpf:CK.cpf,email:CK.email,razao:CK.razao||'',cnpj:CK.cnpj,plano:CK.plano==='anual'?'Anual':'Semestral',meses:v.meses,valor_mensal:brl(v.m),valor_total:brl(v.tot),
-    forma:CK.forma==='cartao'?'cartão de crédito':'Pix ou boleto mensal',multa:(CFG.multa_cancelamento_pct||'0')+'%',dia_fechamento:CFG.dia_fechamento||'10',contador:CFG.contador_responsavel||'',crc:CFG.crc_responsavel||'',versao:CFG.contrato_versao||'',data:new Date().toLocaleString('pt-BR').slice(0,16)};
+  const cond=!v.prep?'Plano Mensal: '+brl(v.m)+' por mês, sem prazo mínimo, a partir da confirmação do primeiro pagamento.':
+    'Plano '+PLANO_NOME[CK.plano]+': '+v.meses+' meses a partir da confirmação do pagamento, equivalentes a '+brl(v.m)+' por mês, total de '+brl(v.tot)+' pago de uma vez.';
+  const m={nome:CK.nome,cpf:CK.cpf,email:CK.email,razao:CK.razao||'',cnpj:CK.cnpj,plano:PLANO_NOME[CK.plano],meses:v.meses,valor_mensal:brl(v.m),valor_total:brl(v.tot),condicoes:cond,
+    forma:!v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão de crédito, em até '+v.parc+'x':'Pix ou boleto, pagamento único',
+    multa:(CFG.multa_cancelamento_pct||'0')+'%',dia_fechamento:CFG.dia_fechamento||'10',contador:CFG.contador_responsavel||'',crc:CFG.crc_responsavel||'',versao:CFG.contrato_versao||'',data:new Date().toLocaleString('pt-BR').slice(0,16)};
   return t.replace(/\{\{(\w+)\}\}/g,(a,k)=>m[k]!=null?String(m[k]):a);
 }
 let _cnpjT=null;
@@ -970,30 +1325,33 @@ async function responderChamado(id){const t=$('ch-txt').value.trim();if(!t){dlgE
 async function telaServicos(){
   const [sv,pd]=await Promise.all([db.from('servicos_avulsos').select('*').eq('ativo',true).order('ordem'),db.from('pedidos_avulsos').select('*').order('created_at',{ascending:false})]);
   S.cache.sv=sv.data||[];S.cache.pd=pd.data||[];
-  const st={aguardando_pagamento:['av','aguardando pagamento'],pago:['inf','pago — na fila'],em_andamento:['inf','em andamento'],concluido:['ok','concluído'],cancelado:['ne','cancelado']};
+  const st={solicitado:['inf','enviado à equipe'],aguardando_pagamento:['av','aguardando pagamento'],pago:['inf','pago — na fila'],em_andamento:['inf','em andamento'],concluido:['ok','concluído'],cancelado:['ne','cancelado']};
   const cob=Object.fromEntries((S.p.cobrancas||[]).map(c=>[c.id,c]));
   return '<h1>Serviços à parte</h1><p style="color:var(--muted)">Peça e pague aqui. A equipe começa assim que o pagamento confirmar.</p>'+
-    '<div class="grid g2">'+S.cache.sv.map(s=>'<div class="card"><h3>'+esc(s.nome)+'</h3><div class="kpi" style="font-size:22px">'+brl(s.valor)+(s.mais_taxas?' <small style="font-size:14px;color:var(--muted)">+ taxas</small>':'')+'</div><p style="color:var(--muted);font-size:14px;margin:.4rem 0 .8rem">'+esc(s.descricao||'')+'</p>'+
+    '<div class="grid g2">'+S.cache.sv.map(s=>'<div class="card"><h3>'+esc(s.nome)+'</h3><div class="kpi" style="font-size:22px">'+(Number(s.valor)===0?(s.mais_taxas?'Somente as taxas':'Sem custo'):brl(s.valor)+(s.mais_taxas?' <small style="font-size:14px;color:var(--muted)">+ taxas</small>':''))+'</div><p style="color:var(--muted);font-size:14px;margin:.4rem 0 .8rem">'+esc(s.descricao||'')+'</p>'+
       '<button type="button" class="btn btn-p btn-sm" onclick="pedirServico(\''+s.codigo+'\')"'+(S.p.liberado?'':' disabled')+'>Pedir</button></div>').join('')+'</div>'+
     '<h2 style="font-size:20px;margin-top:28px">Meus pedidos</h2>'+(S.cache.pd.length?'<div class="lista">'+S.cache.pd.map(x=>{const s=st[x.status]||['ne',x.status];
-      return '<div class="item"><div class="t"><b>'+esc(x.servico_nome||x.servico_codigo)+' · '+brl(x.valor)+'</b><span>Pedido em '+dth(x.created_at)+(x.resposta?' · '+esc(x.resposta):'')+'</span></div><span class="pill '+s[0]+'">'+s[1]+'</span>'+
-        (x.status==='aguardando_pagamento'&&cob[x.cobranca_id]?'<button type="button" class="btn btn-p btn-sm" onclick="pagarPix(\''+x.cobranca_id+'\')">Pagar com Pix</button><button type="button" class="btn btn-sm" onclick="cancelarPedido(\''+x.id+'\')">Cancelar</button>':'')+'</div>';}).join('')+'</div>':'<div class="vazio">Nenhum pedido ainda.</div>');
+      return '<div class="item"><div class="t"><b>'+esc(x.servico_nome||x.servico_codigo)+(Number(x.valor)>0?' · '+brl(x.valor):'')+'</b><span>Pedido em '+dth(x.created_at)+(x.resposta?' · '+esc(x.resposta):'')+'</span></div><span class="pill '+s[0]+'">'+s[1]+'</span>'+
+        (x.status==='aguardando_pagamento'&&cob[x.cobranca_id]?'<button type="button" class="btn btn-p btn-sm" onclick="pagarPix(\''+x.cobranca_id+'\')">Pagar com Pix</button>':'')+(['aguardando_pagamento','solicitado'].includes(x.status)?'<button type="button" class="btn btn-sm" onclick="cancelarPedido(\''+x.id+'\')">Cancelar</button>':'')+'</div>';}).join('')+'</div>':'<div class="vazio">Nenhum pedido ainda.</div>');
 }
 async function pedirServico(cod,pre){
   if(!S.cache.sv){const {data}=await db.from('servicos_avulsos').select('*').eq('ativo',true);S.cache.sv=data||[];}
   const s=S.cache.sv.find(x=>x.codigo===cod);if(!s){notificar('erro','Serviço indisponível','');return;}
   const campos=(s.pede_campos||[]);
-  dlg(esc(s.nome)+' · '+brl(s.valor)+(s.mais_taxas?' + taxas':''),'<p style="color:var(--muted);font-size:14.5px">'+esc(s.descricao||'')+'</p>'+campos.map(c=>'<div class="fg"><label for="ps-'+c.k+'">'+esc(c.t)+'</label>'+
+  const gratis=Number(s.valor)===0;
+  dlg(esc(s.nome)+' · '+(gratis?(s.mais_taxas?'somente as taxas':'sem custo'):brl(s.valor)+(s.mais_taxas?' + taxas':'')),'<p style="color:var(--muted);font-size:14.5px">'+esc(s.descricao||'')+'</p>'+campos.map(c=>'<div class="fg"><label for="ps-'+c.k+'">'+esc(c.t)+'</label>'+
       (c.tipo==='ano'?'<select class="in" id="ps-'+c.k+'">'+[0,1,2,3].map(i=>{const a=new Date().getFullYear()-i;return '<option>'+a+'</option>';}).join('')+'</select>':'<textarea class="in" id="ps-'+c.k+'" rows="3">'+esc((pre||{})[c.k]||'')+'</textarea>')+'</div>').join('')+
-    msg('info','Como funciona','Ao confirmar, geramos o Pix de '+brl(s.valor)+'. A equipe recebe o pedido e começa depois do pagamento.'),
+    (gratis?msg('info','Como funciona','A Rodrigues não cobra por este serviço. Você paga só as taxas dos órgãos: a equipe manda as guias pelo portal.'):msg('info','Como funciona','Ao confirmar, geramos o Pix de '+brl(s.valor)+'. A equipe recebe o pedido e começa depois do pagamento.')),
     '<button type="button" class="btn btn-p" id="ps-btn">Confirmar pedido</button>');
   $('ps-btn').onclick=async()=>{const dados={};for(const c of campos){const v=($('ps-'+c.k)||{}).value||'';if(!v.trim()){dlgErr('Preencha: '+c.t);return;}dados[c.k]=v.trim();}
     $('ps-btn').disabled=true;const {data,error}=await db.rpc('pe_pedir_servico',{p_codigo:cod,p_dados:dados});
     if(error){dlgErr(error.message);$('ps-btn').disabled=false;return;}
-    notificar('sucesso','Pedido registrado','Agora é só pagar o Pix.');await carregarPainel();pagarPix(data.cobranca_id);if(S.tab==='servicos')appRender();};
+    await carregarPainel();
+    if(data.cobranca_id){notificar('sucesso','Pedido registrado','Agora é só pagar o Pix.');pagarPix(data.cobranca_id);}else{fecharDlg();notificar('sucesso','Pedido enviado à equipe','Você acompanha em Serviços › Meus pedidos.');}
+    if(S.tab==='servicos')appRender();};
 }
 function cancelarPedido(id){
-  dlg('Cancelar pedido?','<p>Tem certeza? A cobrança deste pedido também é cancelada.</p>','<button type="button" class="btn" style="background:#B91C1C;border-color:#B91C1C;color:#fff" id="cp-ok">Sim, cancelar</button>');
+  dlg('Cancelar pedido?','<p>Tem certeza? Se houver cobrança deste pedido, ela também é cancelada.</p>','<button type="button" class="btn" style="background:#B91C1C;border-color:#B91C1C;color:#fff" id="cp-ok">Sim, cancelar</button>');
   $('cp-ok').onclick=async()=>{const {error}=await db.rpc('pe_cancelar_pedido',{p_pedido:id});if(error){dlgErr(error.message);return;}fecharDlg();notificar('sucesso','Pedido cancelado','');await carregarPainel();appRender();};
 }
 
@@ -1002,7 +1360,7 @@ async function telaConta(){
   const a=S.p.assinatura,c=S.p.cliente||{};
   const st={ativa:['ok','ativa'],aguardando_pagamento:['av','aguardando pagamento'],inadimplente:['av','em atraso'],bloqueada:['er','bloqueada'],cancelada:['ne','cancelada']};
   return '<h1>Minha conta</h1><div class="grid g2"><div class="card"><h3>Empresa</h3><p style="margin:0">'+esc(c.nome||'')+'<br><span style="color:var(--muted)">'+esc(c.documento||'')+'</span></p></div>'+
-    '<div class="card"><h3>Plano</h3>'+(a?'<p style="margin:0">'+(a.plano==='anual'?'Anual':'Semestral')+' · '+brl(a.valor_mensal)+'/mês <span class="pill '+(st[a.status]||['ne'])[0]+'">'+(st[a.status]||['',a.status])[1]+'</span><br><span style="color:var(--muted)">'+(a.inicio?dt(a.inicio)+' a '+dt(a.fim):'')+' · '+(a.forma==='cartao'?'cartão':'Pix/boleto')+'</span></p>':'<p style="margin:0;color:var(--muted)">Cliente do piloto: a cobrança segue a de hoje.</p>')+'</div>'+
+    '<div class="card"><h3>Plano</h3>'+(a?'<p style="margin:0">'+(PLANO_NOME[a.plano]||a.plano)+' · '+brl(a.valor_mensal)+'/mês <span class="pill '+(st[a.status]||['ne'])[0]+'">'+(st[a.status]||['',a.status])[1]+'</span><br><span style="color:var(--muted)">'+(a.inicio?dt(a.inicio)+' a '+dt(a.fim):'')+' · '+(a.forma==='cartao'?'cartão':'Pix/boleto')+'</span></p>':'<p style="margin:0;color:var(--muted)">Cliente do piloto: a cobrança segue a de hoje.</p>')+'</div>'+
     '<div class="card"><h3>Acesso</h3><p style="margin:0 0 .6rem">'+esc(S.sess.user.email)+'</p><button type="button" class="btn btn-sm" onclick="trocarSenha()">Trocar senha</button> <button type="button" class="btn btn-sm" onclick="sair()">Sair</button></div>'+
     '<div class="card"><h3>Mais</h3><div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-sm" href="#app/documentos">📁 Documentos</a><a class="btn btn-sm" href="#app/servicos">🛒 Serviços à parte</a><button type="button" class="btn btn-sm" onclick="verContrato()">📜 Contrato</button><button type="button" class="btn btn-sm" onclick="verPrivacidade()">🔒 Privacidade</button></div></div></div>';
 }
@@ -1016,6 +1374,7 @@ function trocarSenha(){
 db.auth.onAuthStateChange((ev,session)=>{S.sess=session;if(ev==='PASSWORD_RECOVERY'){mostrar('v-login');lgRender('senha');}});
 (async function boot(){
   await carregarConfig();
+  try{initLanding();}catch(e){console.warn(e);}
   const q=new URLSearchParams(location.search);
   const {data:{session}}=await db.auth.getSession();S.sess=session;
   if(q.get('senha')&&session){mostrar('v-login');lgRender('senha');return;}

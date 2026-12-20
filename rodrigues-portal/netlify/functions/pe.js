@@ -110,7 +110,9 @@ async function checkout(b, event) {
   if (so(b.whatsapp).length < 10) throw new Erro('WhatsApp inválido (com DDD).');
   if (!cnpjOk(b.cnpj)) throw new Erro('CNPJ inválido.');
   if (senha.length < 8) throw new Erro('A senha precisa ter pelo menos 8 caracteres.');
-  if (!['semestral', 'anual'].includes(b.plano)) throw new Erro('Escolha o plano.');
+  const ativos = String(cfg.planos_ativos || 'mensal,semestral').replace(/\s/g, '').split(',');
+  if (!['mensal', 'semestral', 'anual'].includes(b.plano) || !ativos.includes(b.plano)) throw new Erro('Escolha o plano.');
+  if (b.plano === 'mensal') b.forma = 'pix_boleto';
   if (!['cartao', 'pix_boleto'].includes(b.forma)) throw new Erro('Escolha a forma de pagamento.');
   if (b.aceite !== true) throw new Erro('É preciso aceitar o contrato e a política de privacidade.');
   if (b.versao && cfg.contrato_versao && b.versao !== cfg.contrato_versao) throw new Erro('O contrato foi atualizado. Recarregue a página e leia a nova versão.', 409);
@@ -153,12 +155,14 @@ async function checkout(b, event) {
   }
 
   const pref = await mp('/checkout/preferences', { method: 'POST', body: JSON.stringify({
-    items: [{ id: 'portal-' + b.plano, title: 'Portal do Empresário — plano ' + (b.plano === 'anual' ? 'anual' : 'semestral') + (b.forma === 'cartao' ? '' : ' (1ª mensalidade)'),
+    items: [{ id: 'portal-' + r.plano, title: 'Portal do Empresário — plano ' + r.plano + (!r.prepago ? ' (1ª mensalidade)' : r.forma === 'cartao' ? '' : ' (pagamento único)'),
               quantity: 1, unit_price: Number(r.cobrar), currency_id: 'BRL' }],
     payer: { name: nome.split(' ')[0], surname: nome.split(' ').slice(1).join(' '), email, identification: { type: 'CPF', number: so(b.cpf) } },
-    payment_methods: b.forma === 'cartao'
-      ? { excluded_payment_types: [{ id: 'ticket' }, { id: 'bank_transfer' }, { id: 'atm' }, { id: 'debit_card' }], installments: Number(r.parcelas_max) || 1 }
-      : { excluded_payment_types: [{ id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }], installments: 1 },
+    payment_methods: !r.prepago
+      ? { excluded_payment_types: [{ id: 'atm' }], installments: 1 }                       // mensal: cartão (1x), Pix ou boleto
+      : r.forma === 'cartao'
+        ? { excluded_payment_types: [{ id: 'ticket' }, { id: 'bank_transfer' }, { id: 'atm' }, { id: 'debit_card' }], installments: Number(r.parcelas_max) || 1 }
+        : { excluded_payment_types: [{ id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }], installments: 1 },
     back_urls: { success: BASE() + '/portal/?checkout=ok', pending: BASE() + '/portal/?checkout=pendente', failure: BASE() + '/portal/?checkout=erro' },
     auto_return: 'approved',
     external_reference: 'pe:' + r.assinatura_id,
