@@ -492,6 +492,15 @@ tr:hover td{background:#f8fafc}
 .int-bars i{display:block;width:100%;max-width:34px;background:#c7d2fe;border-radius:5px 5px 0 0}.int-bars span{font-size:10.5px;color:#94a3b8}
 .int-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}.int-t{font-size:12.5px;font-weight:700;color:#334155;margin-bottom:.4rem}
 .cdt-tbl td a{text-decoration:none}
+.fech-top{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:.75rem 1rem;margin-bottom:1rem}
+.fech-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:1rem}
+.fech-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:.7rem .9rem;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:.2rem;min-height:64px;font-family:inherit}
+.fech-kpi span{font-size:12px;color:#64748b}.fech-kpi b{font-size:22px}
+.fech-fil{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem}.fech-fil .si{min-height:40px}.fech-fil input{flex:1;min-width:200px}
+.fech-dots{display:inline-flex;gap:4px;margin-bottom:3px}.fech-dots i{width:11px;height:11px;border-radius:50%;background:#e2e8f0;display:block}
+.fech-dots i.ok{background:#16a34a}.fech-dots i.cur{background:#f59e0b;box-shadow:0 0 0 3px #fef3c7}.fech-dots i.na{background:transparent;border:1.5px dashed #cbd5e1}
+.fech-sec{border:1px solid #e2e8f0;border-radius:12px;padding:.8rem .9rem;margin-bottom:.7rem;background:#fff}.fech-sec.cur{border-color:#f59e0b;box-shadow:0 0 0 3px #fef3c7}
+.fech-sec-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.55rem;font-size:13.5px;color:#0f172a}
 @media(max-width:700px){
   .cdt-tbl thead{display:none}.cdt-tbl,.cdt-tbl tbody,.cdt-tbl tr,.cdt-tbl td{display:block;width:100%}
   .cdt-tbl tr{border:1px solid #e2e8f0;border-radius:12px;margin-bottom:.7rem;padding:.4rem .2rem;background:#fff}
@@ -1492,7 +1501,7 @@ tr:hover td{background:#f8fafc}
       </div>
 
       <!-- FILTROS PRINCIPAIS -->
-      <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;background:#fff;padding:.75rem 1rem;border-radius:10px;border:1px solid #e2e8f0">
+      <div id="tar-filtros-bar" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;background:#fff;padding:.75rem 1rem;border-radius:10px;border:1px solid #e2e8f0">
         <div style="display:flex;align-items:center;gap:6px">
           <label style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap">📅 Competência</label>
           <input type="month" id="fil-tar-comp" class="si" style="width:160px;font-weight:600" onchange="carregarTarefas()">
@@ -1526,6 +1535,7 @@ tr:hover td{background:#f8fafc}
         <div style="display:flex;gap:0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
           <button class="tar-tab" data-tab="dashboard" onclick="trocarAbaTar('dashboard')" style="display:none">📊 Dashboard do mês</button>
           <button class="tar-tab active" data-tab="obrigacoes" onclick="trocarAbaTar('obrigacoes')">📋 Obrigações do mês</button>
+          <button class="tar-tab" data-tab="fechamento" onclick="trocarAbaTar('fechamento')">🧮 Fechamento do mês</button>
           <button class="tar-tab" data-tab="vencimentos" onclick="trocarAbaTar('vencimentos')">📆 Vencimentos</button>
           <button class="tar-tab" data-tab="demandas" onclick="trocarAbaTar('demandas')">📌 Demandas avulsas</button>
           <button class="tar-tab" data-tab="catalogo" onclick="trocarAbaTar('catalogo')">⚙ Catálogo de obrigações</button>
@@ -1544,6 +1554,7 @@ tr:hover td{background:#f8fafc}
       <div id="tar-hero"></div>
 
       <div id="tar-dash-container" class="hidden"></div>
+      <div id="tar-fech-container" class="hidden"></div>
 
       <div id="alert-tar"></div>
 
@@ -5717,6 +5728,7 @@ function _abrirCtl(tit,sub,corpo,salvarTxt){
   document.getElementById('m-ctl-titulo').textContent=tit;
   document.getElementById('m-ctl-sub').innerHTML=sub||'';
   document.getElementById('m-ctl-corpo').innerHTML=corpo;
+  document.querySelector('#m-ctl .modal').style.maxWidth='600px';
   document.getElementById('m-ctl-err').classList.add('hidden');
   const b=document.getElementById('m-ctl-salvar');b.textContent=salvarTxt||'Salvar';b.disabled=false;b.style.display='';
   document.getElementById('m-ctl').classList.remove('hidden');
@@ -6768,6 +6780,9 @@ function trocarAbaTar(aba){
   }else if(aba==='dashboard'){
     aplicarLayoutTar();
     carregarDashTar();
+  }else if(aba==='fechamento'){
+    aplicarLayoutTar();
+    carregarFechamento();
   }else{
     carregarTarefas();
   }
@@ -6897,7 +6912,8 @@ function trocarViewTar(view){
 
 // Mostra/esconde os grandes blocos conforme aba + modo
 function aplicarLayoutTar(){
-  const isDash=tarAbaAtiva==='dashboard';
+  const isFech=tarAbaAtiva==='fechamento';
+  const isDash=tarAbaAtiva==='dashboard'||isFech;
   const isCat=tarAbaAtiva==='catalogo';
   const isVenc=tarAbaAtiva==='vencimentos';
   const isPainel=(!isCat&&!isVenc&&!isDash&&tarModo==='painel');
@@ -6906,7 +6922,9 @@ function aplicarLayoutTar(){
   { const heroEl=document.getElementById('tar-hero'); if(heroEl)heroEl.style.display=(isCat||isVenc||isDash)?'none':'block'; }
   document.getElementById('alert-tar').style.display=(isCat||isDash)?'none':'block';
   if(isCat||isDash)document.getElementById('tar-filtros-extra').classList.add('hidden');
-  set('tar-dash-container',isDash);
+  set('tar-dash-container',isDash&&!isFech);
+  set('tar-fech-container',isFech);
+  { const fb=document.getElementById('tar-filtros-bar'); if(fb)fb.style.display=isFech?'none':'flex'; }
   document.getElementById('tar-viewtoggle').style.display=isLista?'flex':'none';
   set('tar-painel-header',isPainel);
   set('tar-painel-container',isPainel);
@@ -7023,6 +7041,7 @@ function limparFiltrosTar(){ tarFiltroResp='todos'; tarFiltroDemanda=''; carrega
 async function carregarTarefas(){
   { const bd=document.querySelector('.tar-tab[data-tab="dashboard"]'); if(bd)bd.style.display=(userRole==='admin')?'':'none'; }
   if(tarAbaAtiva==='dashboard'){aplicarLayoutTar();carregarDashTar();return;}
+  if(tarAbaAtiva==='fechamento'){aplicarLayoutTar();carregarFechamento();return;}
   const compInput=document.getElementById('fil-tar-comp');
   if(!compInput.value) compInput.value=mesAtual();
   const comp=compInput.value; // YYYY-MM
@@ -9522,6 +9541,7 @@ function ctlIntegraPrecos(){
     '<div class="fr"><div class="fg"><label>Declaração (R$)</label><input type="number" step="0.01" min="0" id="ip-decl" value="'+(P.declaracao??0.40)+'"></div><div class="fg"><label>Emissão (R$)</label><input type="number" step="0.01" min="0" id="ip-emis" value="'+(P.emissao??0.32)+'"></div><div class="fg"><label>Consulta (R$)</label><input type="number" step="0.01" min="0" id="ip-cons" value="'+(P.consulta??0.24)+'"></div></div>');
 }
 async function _ctlSalvarE1(e,v,quem){
+  if(typeof _fechSalvarCtl==='function'&&await _fechSalvarCtl(e,v,quem))return true;
   if(e.tipo==='certidao'){
     const f=document.getElementById('cd-arq')&&document.getElementById('cd-arq').files[0];
     const d={situacao:v('cd-sit'),emissao:v('cd-emi'),validade:v('cd-val'),observacao:v('cd-obs')};
@@ -9590,6 +9610,325 @@ function _cliFiltroCat(lista){
   if(!f)return lista;
   if(f==='piloto')return lista.filter(c=>c.piloto_fechamento);
   return lista.filter(c=>(c.categoria_cliente||'convencional')===f);
+}
+
+// ============================================================
+// E2 — FECHAMENTO DO MÊS (Tarefas): Simples Nacional e MEI
+// Modo manual agora; as etapas de prévia/transmissão/DAS ficam automáticas na E5 (Integra)
+// ============================================================
+let _fech={comp:null,rows:[],eleg:[],lib:{},filtro:'todos',falta:false};
+const FECH_ETAPA_LBL={receita:'Conferir receita',previa:'Prévia do DAS',aprovacao:'Aguardando aprovação',transmissao:'Transmitir',das:'Anexar DAS',envio:'Enviar ao cliente',pagamento:'Aguardando pagamento',concluido:'Concluído'};
+// Tabelas do Simples Nacional (LC 123/2006, redação LC 155/2016): [limite RBT12, alíquota nominal, parcela a deduzir]
+const SIMPLES_TAB={
+  I:[[180000,.04,0],[360000,.073,5940],[720000,.095,13860],[1800000,.107,22500],[3600000,.143,87300],[4800000,.19,378000]],
+  II:[[180000,.045,0],[360000,.078,5940],[720000,.10,13860],[1800000,.112,22500],[3600000,.147,85500],[4800000,.30,720000]],
+  III:[[180000,.06,0],[360000,.112,9360],[720000,.135,17640],[1800000,.16,35640],[3600000,.21,125640],[4800000,.33,648000]],
+  IV:[[180000,.045,0],[360000,.09,8100],[720000,.102,12420],[1800000,.14,39780],[3600000,.22,183780],[4800000,.33,828000]],
+  V:[[180000,.155,0],[360000,.18,4500],[720000,.195,9900],[1800000,.205,17100],[3600000,.23,62100],[4800000,.305,540000]]
+};
+function _fechAnexoEfetivo(anexo,fatorR){if(anexo==='V/III')return fatorR!=null&&fatorR>=0.28?'III':'V';return anexo||'';}
+function _simplesEstimativa(receita,rbt12,anexo,fatorR){
+  const an=_fechAnexoEfetivo(anexo,fatorR);const tab=SIMPLES_TAB[an];
+  receita=Number(receita)||0;if(!tab||receita<=0)return null;
+  let base=Number(rbt12)||0;if(base<=0)base=receita*12; // início de atividade: proporcionaliza
+  const f=tab.find(x=>base<=x[0])||tab[tab.length-1];
+  const aliq=Math.max(0,(base*f[1]-f[2])/base);
+  return{anexo:an,aliq,valor:Math.round(receita*aliq*100)/100};
+}
+function _fechCompData(c){return c+'-01';}
+function _fechVencPadrao(comp){return _fisMesAnt(comp,-1)+'-20';}
+function _fechEtapas(r){
+  const tarEnv=r._tar&&r._tar.status==='enviado';
+  const pagoOk=['pago','pago_atraso'].includes(r.status_pagamento);
+  const semDas=r.valor_das!=null&&Number(r.valor_das)===0;
+  const dasOk=r.valor_das!=null&&(semDas||!!r.das_path||!!r.codigo_barras);
+  if(r.regime==='mei')return[
+    {k:'das',lbl:'DAS-MEI',ok:dasOk},{k:'envio',lbl:'Envio',ok:!!r.enviado_em||tarEnv},{k:'pagamento',lbl:'Pagamento',ok:pagoOk,na:semDas}];
+  return[
+    {k:'receita',lbl:'Receita',ok:!!r.receita_conferida_em},
+    {k:'previa',lbl:'Prévia',ok:r.valor_previa!=null},
+    {k:'aprovacao',lbl:'Aprovação',ok:!!r.aprovado_em,na:r.das_origem!=='portal'},
+    {k:'transmissao',lbl:'Transmissão',ok:!!r.transmitido_em},
+    {k:'das',lbl:'DAS',ok:dasOk},
+    {k:'envio',lbl:'Envio',ok:!!r.enviado_em||tarEnv},
+    {k:'pagamento',lbl:'Pagamento',ok:pagoOk,na:semDas}];
+}
+function _fechEtapa(r){const e=_fechEtapas(r).find(x=>!x.ok&&!x.na);return e?e.k:'concluido';}
+function _fechAtraso(r){
+  if(['pago','pago_atraso'].includes(r.status_pagamento)||!r.vencimento||!(Number(r.valor_das)>0))return 0;
+  const d=Math.round((new Date()-new Date(r.vencimento+'T23:59:59'))/864e5);return d>0?d:0;
+}
+function _fechReceitaFiscal(f){return f?(Number(f.servico_total)||0)+(Number(f.mercadoria_total)||0):null;}
+function _fechTarefaDe(tars,cliId,regime){
+  const L=(tars||[]).filter(t=>t.cliente_id===cliId);
+  const nm=t=>((t.obrigacao_nome||t.titulo||'')+'').toLowerCase();
+  if(regime==='mei')return L.find(t=>/das/.test(nm(t))&&/mei/.test(nm(t)))||L.find(t=>/pgmei/.test(nm(t)))||null;
+  return L.find(t=>/das/.test(nm(t))&&/simples/.test(nm(t)))||L.find(t=>/pgdas/.test(nm(t)))||L.find(t=>/das/.test(nm(t))&&!/mei/.test(nm(t)))||null;
+}
+async function carregarFechamento(){
+  const box=document.getElementById('tar-fech-container');if(!box)return;
+  if(!_fech.comp)_fech.comp=_fisMesAnt(mesAtual(),1);
+  const comp=_fech.comp,compD=_fechCompData(comp),compTar=_fisMesAnt(comp,-1),antD=_fechCompData(_fisMesAnt(comp,1));
+  box.innerHTML='<div class="card" style="padding:1.5rem;text-align:center;color:#94a3b8">Carregando o fechamento de '+nomeMes(comp)+'...</div>';
+  const res=await Promise.all([
+    db.from('fechamento_mensal').select('*').eq('competencia',compD),
+    db.from('fechamento_mensal').select('cliente_id,regime,valor_das').eq('competencia',antD),
+    db.from('clientes').select('*').eq('status','ativo').limit(2000),
+    db.from('fiscal_competencias').select('cnpj,cliente_id,servico_total,mercadoria_total,iss_retido,qtd_emitidas').eq('competencia',compD),
+    db.from('tarefas_completas').select('*').eq('competencia',compTar).eq('tipo','recorrente').eq('arquivada',false).limit(5000),
+    db.from('primeira_transmissao_liberada').select('*')
+  ]);
+  _fech.falta=!!(res[0].error&&/relation|does not exist|schema cache/i.test(res[0].error.message||''));
+  if(_fech.falta){box.innerHTML='<div class="alert alert-e">⚠️ Falta rodar o <b>e2-fechamento.sql</b> no Supabase (SQL Editor). Depois clique na aba de novo.</div>';return;}
+  if(res[0].error){box.innerHTML='<div class="alert alert-e">Erro: '+_esc(res[0].error.message)+'</div>';return;}
+  const clis=res[2].data||[],cliMap={};clis.forEach(c=>cliMap[c.id]=c);_fech.clis=cliMap;
+  const fisc={};(res[3].data||[]).forEach(f=>{if(f.cliente_id)fisc[f.cliente_id]=f;fisc['d'+soDigitos(f.cnpj)]=f;});
+  const ant={};(res[1].data||[]).forEach(a=>ant[a.cliente_id+'|'+a.regime]=a);
+  const tars=res[4].data||[];
+  _fech.lib={};(res[5].data||[]).forEach(l=>_fech.lib[l.tipo]=l);
+  const meu=c=>!userClienteIds||userClienteIds.includes(c);
+  _fech.rows=(res[0].data||[]).filter(r=>meu(r.cliente_id)).map(r=>{
+    const c=cliMap[r.cliente_id]||{id:r.cliente_id,nome:'(cliente inativo)',documento:''};
+    r._c=c;r._f=fisc[c.id]||fisc['d'+soDigitos(c.documento)]||null;r._recFiscal=_fechReceitaFiscal(r._f);
+    r._ant=ant[r.cliente_id+'|'+r.regime]||null;r._tar=_fechTarefaDe(tars,r.cliente_id,r.regime);
+    r._etapa=_fechEtapa(r);r._atraso=_fechAtraso(r);return r;
+  });
+  // envio feito pela tarefa → grava no fechamento (silencioso)
+  _fech.rows.filter(r=>r._tar&&r._tar.status==='enviado'&&!r.enviado_em).forEach(r=>{
+    r.enviado_em=r._tar.enviado_em||new Date().toISOString();
+    db.from('fechamento_mensal').update({enviado_em:r.enviado_em,enviado_por:r._tar.enviado_por||'tarefa',tarefa_id:r._tar.id,etapa:_fechEtapa(r)}).eq('id',r.id).then(()=>{},()=>{});
+  });
+  // quem ainda não tem linha neste mês
+  const tem=new Set(_fech.rows.map(r=>r.cliente_id+'|'+r.regime));
+  _fech.eleg=clis.filter(c=>meu(c.id)&&['simples_nacional','mei'].includes(String(c.regime||''))&&(!c.inicio_obrigacoes||String(c.inicio_obrigacoes).slice(0,7)<=compTar))
+    .filter(c=>!tem.has(c.id+'|'+(c.regime==='mei'?'mei':'simples')));
+  _fech.tars=tars;_fech.fisc=fisc;
+  renderFechamento();
+}
+function _fechFiltrar(){
+  const q=((document.getElementById('fech-busca')||{}).value||'').toLowerCase().trim(),qd=soDigitos(q);
+  const rg=(document.getElementById('fech-regime')||{}).value||'',og=(document.getElementById('fech-origem')||{}).value||'',ct=(document.getElementById('fech-cat')||{}).value||'';
+  return _fech.rows.filter(r=>(!q||(r._c.nome||'').toLowerCase().includes(q)||(qd.length>=3&&soDigitos(r._c.documento).includes(qd)))&&(!rg||r.regime===rg)&&(!og||r.das_origem===og)&&
+    (!ct||(ct==='piloto'?r._c.piloto_fechamento:(r._c.categoria_cliente||'convencional')===ct)));
+}
+function _fechNk(r,k){
+  if(k==='todos')return true;if(k==='apurar')return['receita','previa'].includes(r._etapa);
+  if(k==='atraso')return r._atraso>0;return r._etapa===k;
+}
+function renderFechamento(){
+  const box=document.getElementById('tar-fech-container');if(!box)return;
+  const comp=_fech.comp,R=_fech.rows;
+  const cnt={apurar:R.filter(r=>['receita','previa'].includes(r._etapa)).length,aprov:R.filter(r=>r._etapa==='aprovacao').length,
+    trans:R.filter(r=>r.transmitido_em).length,env:R.filter(r=>_fechEtapas(r).find(e=>e.k==='envio').ok).length,
+    pagos:R.filter(r=>['pago','pago_atraso'].includes(r.status_pagamento)).length,aberto:R.filter(r=>r._atraso>0).length};
+  const kpi=(ic,t,n,cor,f)=>'<button class="fech-kpi" onclick="_fech.filtro=\''+f+'\';renderFechamento()"'+(_fech.filtro===f?' style="outline:2px solid '+cor+'"':'')+'><span>'+ic+' '+t+'</span><b style="color:'+cor+'">'+n+'</b></button>';
+  const pgd=_fech.lib.pgdasd||{};
+  const vals={b:(document.getElementById('fech-busca')||{}).value||'',rg:(document.getElementById('fech-regime')||{}).value||'',og:(document.getElementById('fech-origem')||{}).value||'',ct:(document.getElementById('fech-cat')||{}).value||''};
+  let h='<div class="fech-top"><div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap"><label for="fech-comp" style="font-size:12.5px;font-weight:700;color:#334155">🧮 Fechamento da competência</label>'+
+    '<input type="month" id="fech-comp" class="si" style="width:170px;font-weight:600" value="'+comp+'" onchange="_fech.comp=this.value;carregarFechamento()">'+
+    '<span style="font-size:12px;color:#64748b">DAS vence em '+fmtDt(_fechVencPadrao(comp))+'</span></div>'+
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+(_fech.eleg.length?'<button class="btn btn-sm btn-primary" onclick="fechAbrirMes()">➕ Abrir fechamento ('+_fech.eleg.length+' empresa'+(_fech.eleg.length>1?'s':'')+')</button>':'')+
+    '<button class="btn btn-sm" disabled title="Liga na E5, com o Integra Contador">⚡ Rodar prévia de todos</button>'+
+    (userRole==='admin'?'<button class="btn btn-sm" onclick="fechLiberacoes()">🔓 Primeiras transmissões</button>':'')+'</div></div>';
+  if(!pgd.liberado&&R.some(r=>r.das_origem==='portal'))h+='<div class="alert" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px">🔒 A <b>primeira transmissão do PGDAS-D pelo portal</b> ainda não foi liberada: toda aprovação passa pelo Ezequiel.</div>';
+  h+='<div class="fech-kpis">'+kpi('🧾','A apurar',cnt.apurar,'#4A6BD4','apurar')+kpi('✋','Aguardando aprovação',cnt.aprov,'#d97706','aprovacao')+kpi('📤','Transmitidos',cnt.trans,'#0e7490','transmissao')+
+    kpi('📧','DAS enviados',cnt.env,'#7c3aed','envio')+kpi('✅','Pagos',cnt.pagos,'#16a34a','concluido')+kpi('⚠️','Em aberto (vencidos)',cnt.aberto,'#dc2626','atraso')+'</div>';
+  const opts=[['todos','Todos'],['receita','Conferir receita'],['previa','Prévia'],['aprovacao','Aprovação'],['transmissao','Transmitir'],['das','Anexar DAS'],['envio','Enviar'],['pagamento','Pagamento'],['atraso','Vencidos'],['concluido','Concluídos']];
+  const base=_fechFiltrar();
+  h+='<div class="ctl-chips">'+opts.map(o=>'<button class="'+(_fech.filtro===o[0]?'active':'')+'" onclick="_fech.filtro=\''+o[0]+'\';renderFechamento()">'+o[1]+' <b>'+base.filter(r=>_fechNk(r,o[0])).length+'</b></button>').join('')+'</div>';
+  h+='<div class="fech-fil"><input id="fech-busca" class="si" placeholder="🔎 Empresa ou CNPJ..." value="'+_esc(vals.b)+'" oninput="renderFechamento();this.focus();this.setSelectionRange(this.value.length,this.value.length)" aria-label="Buscar empresa">'+
+    '<select id="fech-regime" class="si" onchange="renderFechamento()" aria-label="Regime"><option value="">Regime: todos</option><option value="simples"'+(vals.rg==='simples'?' selected':'')+'>Simples Nacional</option><option value="mei"'+(vals.rg==='mei'?' selected':'')+'>MEI</option></select>'+
+    '<select id="fech-origem" class="si" onchange="renderFechamento()" aria-label="DAS sai pelo"><option value="">DAS: Domínio e portal</option><option value="dominio"'+(vals.og==='dominio'?' selected':'')+'>DAS pelo Domínio</option><option value="portal"'+(vals.og==='portal'?' selected':'')+'>DAS pelo portal</option></select>'+
+    '<select id="fech-cat" class="si" onchange="renderFechamento()" aria-label="Categoria"><option value="">Categoria: todas</option><option value="convencional"'+(vals.ct==='convencional'?' selected':'')+'>Convencional</option><option value="digital"'+(vals.ct==='digital'?' selected':'')+'>Portal do Empresário</option><option value="piloto"'+(vals.ct==='piloto'?' selected':'')+'>🧪 Pilotos</option></select></div>';
+  const ordem=['receita','previa','aprovacao','transmissao','das','envio','pagamento','concluido'];
+  const L=base.filter(r=>_fechNk(r,_fech.filtro)).sort((a,b)=>(b._c.piloto_fechamento?1:0)-(a._c.piloto_fechamento?1:0)||(b._atraso>0)-(a._atraso>0)||ordem.indexOf(a._etapa)-ordem.indexOf(b._etapa)||(a._c.nome||'').localeCompare(b._c.nome||''));
+  if(!R.length){
+    h+='<div class="card" style="text-align:center;padding:2rem 1rem"><div style="font-size:34px">🧮</div><h2 style="font-size:16px;margin:.4rem 0">Fechamento de '+nomeMes(comp)+' ainda não foi aberto</h2>'+
+      '<p style="font-size:13px;color:#64748b;margin-bottom:1rem">'+(_fech.eleg.length?_fech.eleg.length+' empresa(s) do Simples e MEI entram neste fechamento.':'Nenhuma empresa do Simples ou MEI ativa encontrada.')+'</p>'+
+      (_fech.eleg.length?'<button class="btn btn-primary" style="min-height:44px" onclick="fechAbrirMes()">➕ Abrir fechamento de '+nomeMes(comp)+'</button>':'')+'</div>';
+    box.innerHTML=h;return;
+  }
+  h+='<div class="card"><div class="tbl-wrap"><table class="cdt-tbl fech-tbl"><thead><tr><th>Empresa</th><th>Regime</th><th>Receita</th><th>DAS</th><th>Etapa</th><th>Pagamento</th><th></th></tr></thead><tbody>'+
+    (L.map(r=>{
+      const c=r._c,et=_fechEtapas(r);
+      const rec=r.receita_conferida_em?Number(r.receita_mes)||0:r._recFiscal;
+      const dots='<span class="fech-dots">'+et.map(e=>'<i class="'+(e.na?'na':e.ok?'ok':(e.k===r._etapa?'cur':''))+'" title="'+e.lbl+(e.na?' (não se aplica)':e.ok?' ✓':'')+'"></i>').join('')+'</span>';
+      const pg=r._atraso>0?_pill('vencido','Em aberto há '+r._atraso+'d'):r.status_pagamento==='pago'?_pill('ok','Pago'+(r.pago_em?' '+fmtDt(r.pago_em).slice(0,5):'')):r.status_pagamento==='pago_atraso'?_pill('atencao','Pago em atraso'):(r.valor_das!=null&&Number(r.valor_das)===0)?_pill('sem','Sem DAS'):_pill('sem','—');
+      return '<tr><td class="cdt-emp"><div style="font-weight:600;color:#1e293b">'+_esc(c.nome)+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0">'+(c.piloto_fechamento?'<span class="ctl-pill atencao">🧪 piloto</span>':'')+(r.das_origem==='portal'?'<span class="ctl-pill" style="background:#eef2ff;color:#4338ca">DAS pelo portal</span>':'')+(c.categoria_cliente==='digital'?'<span class="ctl-pill" style="background:#ecfeff;color:#0e7490">💻 digital</span>':'')+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(c.documento)+'</div></td>'+
+        '<td data-l="Regime">'+(r.regime==='mei'?'MEI':'Simples'+(r.anexo||c.anexo_simples?' · '+_esc(r.anexo||c.anexo_simples):''))+'</td>'+
+        '<td data-l="Receita">'+(r.regime==='mei'?'<span style="color:#94a3b8">—</span>':(rec==null?'<span style="color:#94a3b8;font-size:12px">sem notas</span>':fmt(rec))+(r.receita_conferida_em?' <span title="Conferida" style="color:#16a34a">✓</span>':''))+'</td>'+
+        '<td data-l="DAS">'+(r.valor_das!=null?'<b>'+fmt(r.valor_das)+'</b>'+(r.vencimento?'<div style="font-size:11px;color:#64748b">vence '+fmtDt(r.vencimento).slice(0,5)+'</div>':''):(r.valor_previa!=null?'<span style="color:#64748b">prévia '+fmt(r.valor_previa)+'</span>':'—'))+'</td>'+
+        '<td data-l="Etapa">'+dots+'<div style="font-size:11.5px;font-weight:600;color:'+(r._etapa==='concluido'?'#16a34a':'#334155')+'">'+FECH_ETAPA_LBL[r._etapa]+'</div></td>'+
+        '<td data-l="Pagamento">'+pg+'</td>'+
+        '<td><button class="btn btn-sm btn-primary" style="min-height:36px" onclick="fechAbrir(\''+r.id+'\')">'+(r._etapa==='concluido'?'Ver':'Abrir')+'</button></td></tr>';
+    }).join('')||'<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:1.25rem">Nenhuma empresa neste filtro</td></tr>')+
+    '</tbody></table></div></div>'+
+    '<div style="font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:.8rem 1rem">💡 Etapas do Simples: receita → prévia → aprovação (só DAS pelo portal) → transmissão → DAS → envio → pagamento. MEI: DAS → envio → pagamento. O envio usa o fluxo da tarefa <b>DAS</b> do mês (e-mail + WhatsApp) e volta marcado aqui sozinho.</div>';
+  box.innerHTML=h;
+}
+async function fechAbrirMes(){
+  const comp=_fech.comp,compD=_fechCompData(comp),quem=userNome||userEmail||'';
+  const ins=_fech.eleg.map(c=>{const f=_fech.fisc[c.id]||_fech.fisc['d'+soDigitos(c.documento)];return{cliente_id:c.id,competencia:compD,regime:c.regime==='mei'?'mei':'simples',das_origem:c.das_origem||'dominio',anexo:c.regime==='mei'?null:(c.anexo_simples||null),receita_fiscal:_fechReceitaFiscal(f),etapa:c.regime==='mei'?'das':'receita',historico:[{acao:'Fechamento aberto',por:quem,em:new Date().toISOString()}]};});
+  for(let i=0;i<ins.length;i+=200){const {error}=await db.from('fechamento_mensal').upsert(ins.slice(i,i+200),{onConflict:'cliente_id,competencia,regime',ignoreDuplicates:true});if(error){toastRC('✗ '+error.message);return;}}
+  toastRC('✓ Fechamento de '+nomeMes(comp)+' aberto para '+ins.length+' empresa(s)');carregarFechamento();
+}
+function fechLiberacoes(){
+  const L=Object.values(_fech.lib);
+  _ctlEdit={tipo:'fechlib'};
+  _abrirCtl('🔓 Primeiras transmissões pelo portal','Regra do briefing: a primeira transmissão de cada tipo de declaração é aprovada pelo Ezequiel. Depois de conferida, libere aqui para a equipe aprovar sozinha.',
+    L.map(l=>'<label style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;min-height:44px;cursor:pointer"><span><b>'+_esc(l.nome)+'</b>'+(l.liberado?'<div style="font-size:11.5px;color:#16a34a">liberada'+(l.liberado_por?' por '+_esc(l.liberado_por):'')+(l.liberado_em?' em '+_dtBR(l.liberado_em,true):'')+'</div>':'<div style="font-size:11.5px;color:#d97706">não liberada — só o Ezequiel aprova</div>')+'</span><input type="checkbox" class="fl-cb" value="'+l.tipo+'"'+(l.liberado?' checked':'')+' style="width:20px;height:20px"></label>').join('')||'<p style="color:#94a3b8">Rode o e2-fechamento.sql.</p>');
+}
+function _fechRow(id){return _fech.rows.find(r=>r.id===id);}
+function fechAbrir(id){
+  const r=_fechRow(id);if(!r)return;const c=r._c,comp=_fech.comp;
+  _ctlEdit={tipo:'fech',id};
+  const n=x=>x==null?'':String(x);
+  const sec=(k,num,tit,corpo)=>{const e=_fechEtapas(r).find(x=>x.k===k);const st=!e?'':e.na?'<span class="ctl-pill sem">não se aplica</span>':e.ok?'<span class="ctl-pill ok">✓ feito</span>':(r._etapa===k?'<span class="ctl-pill atencao">próxima</span>':'<span class="ctl-pill sem">pendente</span>');
+    return '<div class="fech-sec'+(r._etapa===k?' cur':'')+'"><div class="fech-sec-h"><b>'+num+'. '+tit+'</b>'+st+'</div>'+corpo+'</div>';};
+  const f=r._f,recF=r._recFiscal;
+  const est=_simplesEstimativa(r.receita_conferida_em?r.receita_mes:(recF||0)+(Number(r.receita_ajuste)||0),r.rbt12,r.anexo||c.anexo_simples,r.fator_r);
+  const antV=r._ant&&r._ant.valor_das!=null?Number(r._ant.valor_das):null;
+  const podeAprovar=userRole==='admin'||((_fech.lib[r.regime==='mei'?'pgmei':'pgdasd']||{}).liberado);
+  let h='';
+  if(r.regime!=='mei'){
+    h+=sec('receita',1,'Receita do mês',
+      '<div style="font-size:12.5px;color:#334155;margin-bottom:.5rem">Aba Fiscal: <b>'+(recF==null?'sem notas importadas':fmt(recF))+'</b>'+(f?' · '+(f.qtd_emitidas||0)+' nota(s) emitida(s) · ISS retido '+fmt(f.iss_retido||0):'')+'</div>'+
+      '<div class="fr"><div class="fg"><label for="fm-aj">Ajuste manual (R$)</label><input type="number" step="0.01" id="fm-aj" value="'+n(r.receita_ajuste||0)+'" oninput="fechRecalc()"></div><div class="fg"><label for="fm-just">Justificativa do ajuste</label><input id="fm-just" value="'+_esc(r.receita_justificativa||'')+'" placeholder="Ex.: receita sem nota (recibo)"></div></div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap"><span style="font-size:13px">Receita a declarar: <b id="fm-rec-tot">'+fmt((recF||0)+(Number(r.receita_ajuste)||0))+'</b>'+(r.receita_conferida_em?' <span style="font-size:11.5px;color:#16a34a">✓ conferida por '+_esc(r.receita_conferida_por||'')+' em '+_dtBR(r.receita_conferida_em,true)+'</span>':'')+'</span>'+
+      '<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'receita\')">✓ Conferir receita</button></div>');
+    h+=sec('previa',2,'RBT12, fator R e prévia do DAS',
+      '<div class="fr"><div class="fg"><label for="fm-rbt">RBT12 (R$)</label><input type="number" step="0.01" id="fm-rbt" value="'+n(r.rbt12)+'" oninput="fechRecalc()"></div><div class="fg"><label for="fm-folha">Folha 12 meses (R$) <span style="font-weight:400;color:#94a3b8">fator R</span></label><input type="number" step="0.01" id="fm-folha" value="'+n(r.folha_12m)+'" oninput="fechRecalc()"></div>'+
+      '<div class="fg"><label for="fm-anexo">Anexo</label><select id="fm-anexo" class="si" style="width:100%" onchange="fechRecalc()">'+['','I','II','III','IV','V','V/III'].map(a=>'<option value="'+a+'"'+((r.anexo||c.anexo_simples||'')===a?' selected':'')+'>'+(a===''?'—':a==='V/III'?'V ou III (fator R)':a)+'</option>').join('')+'</select></div></div>'+
+      '<div id="fm-est" style="font-size:12.5px;color:#334155;background:#f8fafc;border-radius:8px;padding:.55rem .7rem;margin-bottom:.6rem"></div>'+
+      '<div class="fr"><div class="fg"><label for="fm-previa">Valor da prévia (R$) <span style="font-weight:400;color:#94a3b8">Domínio/PGDAS</span></label><input type="number" step="0.01" id="fm-previa" value="'+n(r.valor_previa)+'" oninput="fechRecalc()"></div>'+
+      '<div class="fg"><label>Mês anterior</label><div style="padding:.55rem 0;font-size:13px">'+(antV==null?'—':fmt(antV))+'</div></div></div><div id="fm-var" style="font-size:12.5px"></div>');
+    h+=sec('aprovacao',3,'Aprovação'+(r.das_origem!=='portal'?' (só quando o DAS sai pelo portal)':''),
+      r.das_origem!=='portal'?'<div style="font-size:12.5px;color:#64748b">Este cliente transmite pelo Domínio — sem aprovação no portal.</div>':
+      (r.aprovado_em?'<div style="font-size:12.5px;color:#16a34a">✓ Aprovado por '+_esc(r.aprovado_por||'')+' em '+_dtBR(r.aprovado_em,true)+'</div>'+(userRole==='admin'&&!r.transmitido_em?'<button type="button" class="btn btn-sm" style="margin-top:.4rem" onclick="fechAcao(\'desaprovar\')">Desfazer aprovação</button>':''):
+      (podeAprovar?'<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'aprovar\')">✋ Aprovar prévia de '+(r.valor_previa!=null?fmt(r.valor_previa):'—')+'</button>':'<div style="font-size:12.5px;color:#d97706">🔒 Aguardando o Ezequiel aprovar (primeira transmissão do PGDAS-D ainda não liberada).</div>')));
+    h+=sec('transmissao',4,'Transmissão'+(r.das_origem==='portal'?' (PGDAS-D)':' (Domínio)'),
+      (r.transmitido_em?'<div style="font-size:12.5px;color:#16a34a">✓ Transmitido por '+_esc(r.transmitido_por||'')+' em '+_dtBR(r.transmitido_em,true)+'</div>':
+        '<button type="button" class="btn btn-sm btn-primary" '+(r.das_origem==='portal'&&!r.aprovado_em?'disabled title="Precisa de aprovação"':'')+' onclick="fechAcao(\'transmitido\')">📤 Marcar como transmitido</button>')+
+      '<div class="fg" style="margin:.6rem 0 0"><label for="fm-recibo">Recibo da declaração (PDF, opcional)'+(r.recibo_path?' — <a href="#" onclick="event.preventDefault();fechBaixar(\''+r.recibo_path.replace(/'/g,"\\'")+'\')">ver atual</a>':'')+'</label><input type="file" id="fm-recibo" accept="application/pdf,.pdf"></div>');
+  }
+  h+=sec('das',r.regime==='mei'?1:5,r.regime==='mei'?'DAS-MEI':'DAS',
+    '<div class="fr"><div class="fg"><label for="fm-das">Valor do DAS (R$) <span style="font-weight:400;color:#94a3b8">0 = sem movimento</span></label><input type="number" step="0.01" id="fm-das" value="'+n(r.valor_das)+'"></div><div class="fg"><label for="fm-venc">Vencimento</label><input type="date" id="fm-venc" value="'+(r.vencimento||_fechVencPadrao(comp))+'"></div></div>'+
+    '<div class="fg"><label for="fm-cb">Código de barras / linha digitável</label><input id="fm-cb" value="'+_esc(r.codigo_barras||'')+'" inputmode="numeric"></div>'+
+    '<div class="fg"><label for="fm-daspdf">PDF do DAS'+(r.das_path?' — <a href="#" onclick="event.preventDefault();fechBaixar(\''+r.das_path.replace(/'/g,"\\'")+'\')">ver atual</a>':'')+'</label><input type="file" id="fm-daspdf" accept="application/pdf,.pdf">'+
+    '<div style="font-size:11.5px;color:#64748b;margin-top:3px">'+(r._tar?'O PDF também é anexado na tarefa <b>'+_esc(r._tar.obrigacao_nome||r._tar.titulo||'DAS')+'</b> de '+nomeMes(_fisMesAnt(comp,-1))+', para o envio.':'⚠ Não achei a tarefa DAS de '+nomeMes(_fisMesAnt(comp,-1))+' deste cliente — o PDF fica guardado só aqui.')+'</div></div>');
+  h+=sec('envio',r.regime==='mei'?2:6,'Envio ao cliente',
+    (r.enviado_em||(r._tar&&r._tar.status==='enviado')?'<div style="font-size:12.5px;color:#16a34a">✓ Enviado'+(r.enviado_por?' por '+_esc(r.enviado_por):'')+(r.enviado_em?' em '+_dtBR(r.enviado_em,true):'')+'</div>':
+      '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(r._tar?'<button type="button" class="btn btn-sm btn-primary" onclick="fechEnviar(\''+r.id+'\')">📧 Enviar ao cliente (e-mail + WhatsApp)</button>':'')+
+      '<button type="button" class="btn btn-sm" onclick="fechAcao(\'enviado\')">Marcar como enviado (fora do portal)</button></div>'+
+      '<div style="font-size:11.5px;color:#64748b;margin-top:.35rem">Texto padrão: "Sua guia do '+(r.regime==='mei'?'DAS-MEI':'Simples')+' de '+nomeMesS(comp)+' está disponível. Vencimento '+fmtDt(r.vencimento||_fechVencPadrao(comp))+'. Valor '+(r.valor_das!=null?fmt(r.valor_das):'R$ —')+'."</div>'));
+  h+=sec('pagamento',r.regime==='mei'?3:7,'Pagamento',
+    '<div class="fr"><div class="fg"><label for="fm-pg">Situação</label><select id="fm-pg" class="si" style="width:100%"><option value="">—</option><option value="em_aberto"'+(r.status_pagamento==='em_aberto'?' selected':'')+'>Em aberto</option><option value="pago"'+(r.status_pagamento==='pago'?' selected':'')+'>Pago</option><option value="pago_atraso"'+(r.status_pagamento==='pago_atraso'?' selected':'')+'>Pago em atraso</option></select></div>'+
+    '<div class="fg"><label for="fm-pgem">Pago em</label><input type="date" id="fm-pgem" value="'+(r.pago_em||'')+'"></div></div>'+
+    (r._atraso>0?'<div style="font-size:12.5px;color:#dc2626;font-weight:600">⚠ Em aberto há '+r._atraso+' dia(s). A partir da E5 o portal consulta o pagamento no Integra e cria a tarefa de cobrança sozinho.</div>':''));
+  if(c.categoria_cliente==='digital'){
+    const sel=(id,v)=>'<select id="'+id+'" class="si" style="width:100%"><option value="">—</option>'+[['pendente_cliente','Pendente do cliente'],['em_fechamento','Em fechamento'],['fechado','Fechado']].map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+    h+='<div class="fech-sec"><div class="fech-sec-h"><b>💻 Portal do Empresário: fechamento do dia 10</b></div><div class="fr"><div class="fg"><label for="fm-sf">Fiscal</label>'+sel('fm-sf',r.status_fiscal)+'</div><div class="fg"><label for="fm-sd">DP</label>'+sel('fm-sd',r.status_dp)+'</div><div class="fg"><label for="fm-sc">Contábil</label>'+sel('fm-sc',r.status_contabil)+'</div></div></div>';
+  }
+  h+='<div class="fg"><label for="fm-obs">Observação</label><input id="fm-obs" value="'+_esc(r.observacao||'')+'"></div>';
+  const hist=(r.historico||[]).slice().reverse();
+  if(hist.length)h+='<details style="font-size:12px;color:#64748b"><summary style="cursor:pointer;min-height:32px">Histórico ('+hist.length+')</summary>'+hist.map(x=>'<div style="padding:.2rem 0;border-bottom:1px solid #f1f5f9">'+_dtBR(x.em,true)+' · <b>'+_esc(x.acao)+'</b>'+(x.por?' · '+_esc(x.por):'')+'</div>').join('')+'</details>';
+  _abrirCtl('🧮 '+(r.regime==='mei'?'DAS-MEI':'Simples Nacional')+' · '+nomeMes(comp),_esc(c.nome)+' · '+docHtml(c.documento)+(r._tar?' · tarefa: '+_esc(r._tar.status||''):''),h,'Salvar alterações');
+  document.querySelector('#m-ctl .modal').style.maxWidth='760px';
+  fechRecalc();
+}
+function fechRecalc(){
+  const e=_ctlEdit;if(!e||e.tipo!=='fech')return;const r=_fechRow(e.id);if(!r)return;
+  const g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const rec=(r._recFiscal||0)+(parseFloat(g('fm-aj'))||0);
+  const tot=document.getElementById('fm-rec-tot');if(tot)tot.textContent=fmt(rec);
+  const estBox=document.getElementById('fm-est');if(!estBox)return;
+  const rbt=parseFloat(g('fm-rbt'))||0,folha=parseFloat(g('fm-folha'))||0,an=g('fm-anexo');
+  const fr=rbt>0&&folha>0?folha/rbt:null;
+  const est=_simplesEstimativa(rec,rbt,an,fr);
+  estBox.innerHTML=(fr!=null?'Fator R: <b>'+(fr*100).toFixed(1).replace('.',',')+'%</b>'+(an==='V/III'?' → Anexo <b>'+(fr>=0.28?'III':'V')+'</b>':'')+' · ':'')+
+    (est?'Estimativa do portal: <b>'+fmt(est.valor)+'</b> (alíquota efetiva '+(est.aliq*100).toFixed(2).replace('.',',')+'%, Anexo '+est.anexo+(rbt>0?'':', RBT12 proporcional')+') <span style="color:#94a3b8">— sem segregar ISS retido/ST; confira com o Domínio</span>':'<span style="color:#94a3b8">Informe a receita e o anexo para ver a estimativa.</span>');
+  const pv=parseFloat(g('fm-previa')),antV=r._ant&&r._ant.valor_das!=null?Number(r._ant.valor_das):null,vb=document.getElementById('fm-var');
+  if(vb){let t='';
+    if(!isNaN(pv)&&antV>0){const v=(pv-antV)/antV;t=Math.abs(v)>0.3?'<span style="color:#dc2626;font-weight:600">⚠ Variação de '+(v*100).toFixed(0)+'% em relação ao mês anterior (acima de 30%). Confira antes de seguir.</span>':'<span style="color:#16a34a">Variação de '+(v*100).toFixed(0)+'% em relação ao mês anterior.</span>';}
+    if(!isNaN(pv)&&est&&est.valor>0&&Math.abs(pv-est.valor)/est.valor>0.15)t+=(t?'<br>':'')+'<span style="color:#d97706">A prévia difere da estimativa do portal em mais de 15%. Pode ser retenção, segregação ou RBT12 — vale conferir.</span>';
+    vb.innerHTML=t;}
+}
+function _fechBucket(p){const i=String(p||'').indexOf(':');return i>0?{b:p.slice(0,i),p:p.slice(i+1)}:{b:'controle-docs',p:p};}
+async function fechBaixar(path){const x=_fechBucket(path);const {data,error}=await db.storage.from(x.b).createSignedUrl(x.p,120);if(error||!data){toastRC('✗ Não foi possível abrir o arquivo');return;}window.open(data.signedUrl,'_blank','noopener');}
+function _fechHist(r,acao,quem){return (r.historico||[]).concat([{acao,por:quem,em:new Date().toISOString()}]);}
+async function _fechUpdate(r,p){
+  const tmp=Object.assign({},r,p);p.etapa=_fechEtapa(tmp);
+  const {error}=await db.from('fechamento_mensal').update(p).eq('id',r.id);
+  if(error)throw new Error(error.message);
+}
+async function fechAcao(acao){
+  const e=_ctlEdit;const r=_fechRow(e.id);if(!r)return;const quem=userNome||userEmail||'';const agora=new Date().toISOString();
+  const g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  try{
+    if(acao==='receita'){
+      const aj=parseFloat(g('fm-aj'))||0,just=g('fm-just').trim();
+      if(aj!==0&&!just)throw new Error('Explique o ajuste da receita (justificativa).');
+      const rec=(r._recFiscal||0)+aj;
+      await _fechUpdate(r,{receita_fiscal:r._recFiscal,receita_ajuste:aj,receita_justificativa:just||null,receita_mes:rec,receita_conferida_em:agora,receita_conferida_por:quem,historico:_fechHist(r,'Receita conferida: '+fmt(rec)+(aj?' (ajuste '+fmt(aj)+')':''),quem)});
+    }else if(acao==='aprovar'){
+      if(r.valor_previa==null)throw new Error('Salve o valor da prévia antes de aprovar.');
+      await _fechUpdate(r,{aprovado_em:agora,aprovado_por:quem,historico:_fechHist(r,'Prévia aprovada: '+fmt(r.valor_previa),quem)});
+    }else if(acao==='desaprovar'){
+      await _fechUpdate(r,{aprovado_em:null,aprovado_por:null,historico:_fechHist(r,'Aprovação desfeita',quem)});
+    }else if(acao==='transmitido'){
+      await _fechUpdate(r,{transmitido_em:agora,transmitido_por:quem,historico:_fechHist(r,'Transmitido ('+(r.das_origem==='portal'?'portal':'Domínio')+')',quem)});
+    }else if(acao==='enviado'){
+      await _fechUpdate(r,{enviado_em:agora,enviado_por:quem,historico:_fechHist(r,'Enviado ao cliente (fora do portal)',quem)});
+    }
+    toastRC('✓ Feito');await carregarFechamento();fechAbrir(r.id);
+  }catch(err){_ctlErr(err.message);}
+}
+async function fechEnviar(id){
+  const r=_fechRow(id);if(!r||!r._tar)return;
+  if(!r.das_path&&!(r._tar.qtd_anexos>0)&&!confirm('A tarefa ainda não tem o PDF do DAS anexado. Enviar mesmo assim?'))return;
+  if(!todasTarefas.find(t=>t.id===r._tar.id))todasTarefas.push(r._tar);
+  fecharModal('m-ctl');
+  await prepararEnvio(r._tar.id);
+}
+async function _fechSalvarCtl(e,v,quem){
+  if(e.tipo==='fechlib'){
+    const agora=new Date().toISOString();
+    const ups=[...document.querySelectorAll('.fl-cb')].map(cb=>{const l=_fech.lib[cb.value]||{};const mud=!!l.liberado!==cb.checked;return mud?{tipo:cb.value,nome:l.nome,liberado:cb.checked,liberado_por:cb.checked?quem:null,liberado_em:cb.checked?agora:null}:null;}).filter(Boolean);
+    if(ups.length){const {error}=await db.from('primeira_transmissao_liberada').upsert(ups,{onConflict:'tipo'});if(error)throw error;}
+    fecharModal('m-ctl');toastRC('✓ Liberações salvas');carregarFechamento();return true;
+  }
+  if(e.tipo!=='fech')return false;
+  const r=_fechRow(e.id);if(!r)return true;
+  const num=id=>{const s=v(id);return s===''?null:parseFloat(s);};
+  const p={observacao:v('fm-obs')||null};const hist=[];
+  if(r.regime!=='mei'){
+    p.rbt12=num('fm-rbt');p.folha_12m=num('fm-folha');p.anexo=v('fm-anexo')||null;
+    p.fator_r=p.rbt12>0&&p.folha_12m>0?Math.round(p.folha_12m/p.rbt12*10000)/10000:null;
+    const rec=r.receita_conferida_em?Number(r.receita_mes)||0:(r._recFiscal||0)+(parseFloat(v('fm-aj'))||0);
+    const est=_simplesEstimativa(rec,p.rbt12,p.anexo,p.fator_r);p.valor_estimado=est?est.valor:null;
+    const pv=num('fm-previa');if(pv!==(r.valor_previa==null?null:Number(r.valor_previa))){p.valor_previa=pv;hist.push('Prévia: '+(pv==null?'apagada':fmt(pv)));
+      if(r.aprovado_em&&!r.transmitido_em){p.aprovado_em=null;p.aprovado_por=null;hist.push('Aprovação desfeita (prévia mudou)');}}
+    const rf=document.getElementById('fm-recibo')&&document.getElementById('fm-recibo').files[0];
+    if(rf){p.recibo_path='controle-docs:'+await _ctlUpload(r.cliente_id,'fechamento',rf);hist.push('Recibo anexado');}
+  }
+  const vd=num('fm-das');if(vd!==(r.valor_das==null?null:Number(r.valor_das))){p.valor_das=vd;hist.push('DAS: '+(vd==null?'apagado':fmt(vd)));}
+  p.vencimento=v('fm-venc')||null;p.codigo_barras=v('fm-cb')||null;
+  const df=document.getElementById('fm-daspdf')&&document.getElementById('fm-daspdf').files[0];
+  if(df){
+    if(r._tar){
+      const path='tarefas/'+r._tar.id+'/'+Date.now()+'_'+_sanKey(df.name);
+      const {error:eU}=await db.storage.from('tarefa-anexos').upload(path,df);if(eU)throw new Error('Upload: '+eU.message);
+      await db.from('tarefa_anexos').insert([{tarefa_id:r._tar.id,nome_arquivo:df.name,storage_path:path,tamanho_bytes:df.size,uploaded_por:userEmail||quem}]);
+      p.das_path='tarefa-anexos:'+path;p.tarefa_id=r._tar.id;r._tar.qtd_anexos=(r._tar.qtd_anexos||0)+1;
+    }else p.das_path='controle-docs:'+await _ctlUpload(r.cliente_id,'fechamento',df);
+    hist.push('PDF do DAS anexado');
+  }
+  const pg=v('fm-pg')||null;if(pg!==(r.status_pagamento||null)){p.status_pagamento=pg;hist.push('Pagamento: '+(pg||'—'));}
+  p.pago_em=v('fm-pgem')||null;if(['pago','pago_atraso'].includes(pg)&&!p.pago_em)p.pago_em=new Date().toISOString().slice(0,10);
+  if(document.getElementById('fm-sf')){p.status_fiscal=v('fm-sf')||null;p.status_dp=v('fm-sd')||null;p.status_contabil=v('fm-sc')||null;}
+  let h=r.historico||[];hist.forEach(x=>h=h.concat([{acao:x,por:quem,em:new Date().toISOString()}]));p.historico=h;
+  await _fechUpdate(r,p);
+  fecharModal('m-ctl');toastRC('✓ Fechamento salvo');carregarFechamento();return true;
 }
 
 </script>
