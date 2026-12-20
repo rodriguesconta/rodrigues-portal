@@ -551,6 +551,15 @@ tr:hover td{background:#f8fafc}
 .fg-nx>b{display:block;font-size:15px;color:#0F172A;margin:.1rem 0 .2rem}
 .fg-nx p{font-size:13px;color:#334155;line-height:1.5;margin:0}.fg-nx a{color:#2440C4;font-weight:600}
 
+.nc-box{border:1px solid #E2E8F0;background:#F8FAFC;border-radius:10px;padding:.55rem .7rem;margin-bottom:.6rem;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;justify-content:space-between}
+.nc-box.dif{border-color:#FCD34D;background:#FFFBEB}
+.nc-l{font-size:12.5px;color:#334155}.nc-l span{display:block;font-size:11.5px;color:#64748b;margin-top:2px}.nc-a{display:flex;gap:.35rem;flex-wrap:wrap}
+.nc-w{flex-basis:100%;font-size:12px;color:#92400e}
+.pg-fl{border:1px dashed #C9D4FB;border-radius:10px;padding:.6rem .7rem;margin-bottom:.6rem;background:#fff}
+.pg-fl-h b{display:block;font-size:13px}.pg-fl-h span{font-size:11.5px;color:#64748b}
+.pg-fl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:.4rem;margin-top:.5rem}
+.pg-fl-g label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#475569;font-weight:600}
+.pg-fl-g input{border:1px solid #DCE1EA;border-radius:8px;padding:.4rem .5rem;font-size:13px;min-height:34px}
 .pg-box{border:1px solid #C9D4FB;background:#F7F9FF;border-radius:12px;padding:.75rem .85rem;margin-bottom:.7rem}
 .pg-h{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem}.pg-h b{font-size:13.5px;color:#0F172A}.pg-h span{font-size:11.5px;color:#64748b}
 .pg-av{font-size:12px;color:#9a3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:.45rem .6rem;margin-bottom:.55rem}
@@ -9906,8 +9915,12 @@ async function carregarFechamento(){
     db.from('fiscal_competencias').select('cnpj,cliente_id,servico_total,mercadoria_total,iss_retido,qtd_emitidas').eq('competencia',compD),
     db.from('tarefas_completas').select('*').eq('competencia',compTar).eq('tipo','recorrente').eq('arquivada',false).limit(5000),
     db.from('primeira_transmissao_liberada').select('*'),
-    db.from('integra_config').select('*').eq('id',1).maybeSingle()
+    db.from('integra_config').select('*').eq('id',1).maybeSingle(),
+    db.from('fiscal_notas').select('cliente_id,cnpj_cliente,valor_total,cancelada,origem').eq('competencia',compD).eq('direcao','emitida').limit(20000),
+    db.from('nfse_captura_estado').select('*')
   ]);
+  const _nt={};((res[7]&&res[7].data)||[]).filter(n=>!n.cancelada).forEach(n=>{const k=n.cliente_id||('d'+soDigitos(n.cnpj_cliente));const o=_nt[k]=_nt[k]||{v:0,q:0,nac:0};o.v+=Number(n.valor_total)||0;o.q++;if(n.origem==='portal_nacional')o.nac++;});
+  const _cap={};((res[8]&&res[8].data)||[]).forEach(e=>_cap[e.cliente_id]=e);_fech.capOk=!(res[8]&&res[8].error);
   if(res[6]&&res[6].data)_ctl.integraCfg=res[6].data;
   _fech.falta=!!(res[0].error&&/relation|does not exist|schema cache/i.test(res[0].error.message||''));
   if(_fech.falta){box.innerHTML='<div class="alert alert-e">⚠️ Falta rodar o <b>e2-fechamento.sql</b> no Supabase (SQL Editor). Depois clique na aba de novo.</div>';return;}
@@ -9922,6 +9935,8 @@ async function carregarFechamento(){
     const c=cliMap[r.cliente_id]||{id:r.cliente_id,nome:'(cliente inativo)',documento:''};
     r._c=c;r._f=fisc[c.id]||fisc['d'+soDigitos(c.documento)]||null;r._recFiscal=_fechReceitaFiscal(r._f);
     r._ant=ant[r.cliente_id+'|'+r.regime]||null;r._tar=_fechTarefaDe(tars,r.cliente_id,r.regime);
+    const nt=_nt[c.id]||_nt['d'+soDigitos(c.documento)]||null;r._notas=nt?{v:Math.round(nt.v*100)/100,q:nt.q,nac:nt.nac}:{v:0,q:0,nac:0};r._cap=_cap[c.id]||null;
+    r._difNotas=r.regime!=='mei'&&Math.abs((r._notas.v||0)-(r._recFiscal||0))>0.01;
     r._etapa=_fechEtapa(r);r._atraso=_fechAtraso(r);return r;
   });
   // envio feito pela tarefa → grava no fechamento (silencioso)
@@ -9963,6 +9978,7 @@ function renderFechamento(){
     '<span style="font-size:12px;color:#64748b">DAS vence em '+fmtDt(_fechVencPadrao(comp))+'</span></div>'+
     '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+(_fech.eleg.length?'<button class="btn btn-sm btn-primary" onclick="fechAbrirMes()">➕ Abrir fechamento ('+_fech.eleg.length+' empresa'+(_fech.eleg.length>1?'s':'')+')</button>':'')+
     (userRole==='admin'&&_integraPronto()?'<button class="btn btn-sm btn-primary" onclick="fechIntegraTodos()" title="Confere a declaração, gera o DAS e confere o pagamento de quem estiver faltando">⚡ Buscar no Integra (todos)</button>':'')+
+    (userRole==='admin'&&_integraPronto()?'<button class="btn btn-sm" onclick="fechCapturarTodos(this)" title="Busca no Portal Nacional as NFS-e emitidas pelos clientes (roda sozinho todo dia de manhã)">📥 Notas do Portal Nacional</button>':'')+
     (userRole==='admin'?'<button class="btn btn-sm" onclick="fechLiberacoes()">🔓 Primeiras transmissões</button>':'')+'</div></div>';
   if(!pgd.liberado&&R.some(r=>r.das_origem==='portal'))h+='<div class="alert" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px">🔒 A <b>primeira transmissão do PGDAS-D pelo portal</b> ainda não foi liberada: toda aprovação passa pelo Ezequiel.</div>';
   h+='<div class="fech-kpis">'+kpi('🧾','A apurar',cnt.apurar,'#4A6BD4','apurar')+kpi('✋','Aguardando aprovação',cnt.aprov,'#d97706','aprovacao')+kpi('📤','Transmitidos',cnt.trans,'#0e7490','transmissao')+
@@ -9990,7 +10006,7 @@ function renderFechamento(){
       const pg=r._atraso>0?_pill('vencido','Em aberto há '+r._atraso+'d'):r.status_pagamento==='pago'?_pill('ok','Pago'+(r.pago_em?' '+fmtDt(r.pago_em).slice(0,5):'')):r.status_pagamento==='pago_atraso'?_pill('atencao','Pago em atraso'):(r.valor_das!=null&&Number(r.valor_das)===0)?_pill('sem','Sem DAS'):_pill('sem','—');
       return '<tr><td class="cdt-emp"><div style="font-weight:600;color:#1e293b">'+_esc(c.nome)+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0">'+(r.das_origem==='portal'?'<span class="ctl-pill" style="background:#eef2ff;color:#4338ca">DAS pelo portal</span>':'')+(c.categoria_cliente==='digital'?'<span class="ctl-pill" style="background:#ecfeff;color:#0e7490">💻 digital</span>':'')+'</div><div style="font-size:11.5px;color:#64748b;font-family:monospace">'+docHtml(c.documento)+'</div></td>'+
         '<td data-l="Regime">'+(r.regime==='mei'?'MEI':'Simples'+(r.anexo||c.anexo_simples?' · '+_esc(r.anexo||c.anexo_simples):''))+'</td>'+
-        '<td data-l="Receita">'+(r.regime==='mei'?'<span style="color:#94a3b8">—</span>':(rec==null?'<span style="color:#94a3b8;font-size:12px">sem notas</span>':fmt(rec))+(r.receita_conferida_em?' <span title="Conferida" style="color:#16a34a">✓</span>':''))+'</td>'+
+        '<td data-l="Receita">'+(r.regime==='mei'?'<span style="color:#94a3b8">—</span>':(rec==null?'<span style="color:#94a3b8;font-size:12px">sem notas</span>':fmt(rec))+(r.receita_conferida_em?' <span title="Conferida" style="color:#16a34a">✓</span>':'')+(r._difNotas&&!r.receita_conferida_em?' <span title="As notas captadas ('+fmt(r._notas.v)+') não batem com a aba Fiscal" style="color:#d97706;font-weight:700">⚠</span>':''))+'</td>'+
         '<td data-l="DAS">'+(r.valor_das!=null?'<b>'+fmt(r.valor_das)+'</b>'+(r.vencimento?'<div style="font-size:11px;color:#64748b">vence '+fmtDt(r.vencimento).slice(0,5)+'</div>':''):(r.valor_previa!=null?'<span style="color:#64748b">prévia '+fmt(r.valor_previa)+'</span>':'—'))+'</td>'+
         '<td data-l="Etapa">'+dots+'<div style="font-size:11.5px;font-weight:600;color:'+(r._etapa==='concluido'?'#16a34a':'#334155')+'">'+FECH_ETAPA_LBL[r._etapa]+'</div></td>'+
         '<td data-l="Pagamento">'+pg+'</td>'+
@@ -10013,6 +10029,33 @@ function fechLiberacoes(){
     L.map(l=>'<label style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;min-height:44px;cursor:pointer"><span><b>'+_esc(l.nome)+'</b>'+(l.liberado?'<div style="font-size:11.5px;color:#16a34a">liberada'+(l.liberado_por?' por '+_esc(l.liberado_por):'')+(l.liberado_em?' em '+_dtBR(l.liberado_em,true):'')+'</div>':'<div style="font-size:11.5px;color:#d97706">não liberada — só o Ezequiel aprova</div>')+'</span><input type="checkbox" class="fl-cb" value="'+l.tipo+'"'+(l.liberado?' checked':'')+' style="width:20px;height:20px"></label>').join('')||'<p style="color:#94a3b8">Rode o e2-fechamento.sql.</p>');
 }
 function _fechRow(id){return _fech.rows.find(r=>r.id===id);}
+// ---------- Captação diária das NFS-e no Portal Nacional (ADN) ----------
+function _fechNotasBox(r){
+  const n=r._notas||{v:0,q:0,nac:0},cap=r._cap,recF=r._recFiscal||0,dif=Math.round(((n.v||0)-recF)*100)/100;
+  const capTxt=!_fech.capOk?'captação diária ainda não ativada (rode o SQL do pacote 2f)':cap?('última busca '+_dtBR(cap.ult_execucao,true)+(cap.ult_erro?' · <span style="color:#dc2626">'+_esc(/procura|represent|autoriz|403/i.test(cap.ult_erro)?'sem procuração para NFS-e':cap.ult_erro.slice(0,120))+'</span>':'')):'ainda não buscado';
+  return '<div class="nc-box'+(Math.abs(dif)>0.01?' dif':'')+'"><div class="nc-l"><b>Notas emitidas no mês: '+fmt(n.v)+'</b> · '+n.q+' nota(s)'+(n.nac?' · '+n.nac+' captada(s) no Portal Nacional':'')+'<span>Portal Nacional: '+capTxt+'</span></div>'+
+    '<div class="nc-a">'+(Math.abs(dif)>0.01&&!r.receita_conferida_em?'<button type="button" class="btn btn-sm btn-primary" onclick="fechUsarNotas(\''+r.id+'\')">Usar '+fmt(n.v)+'</button>':'')+
+    (_integraPronto()?'<button type="button" class="btn btn-sm" onclick="fechCapturar(\''+r.cliente_id+'\',this)">📥 Buscar agora</button>':'')+'</div>'+
+    (Math.abs(dif)>0.01?'<div class="nc-w">⚠ As notas encontradas somam '+fmt(n.v)+' e a aba Fiscal mostra '+fmt(recF)+' (diferença de '+fmt(dif)+'). Pode ser nota emitida direto no Portal Nacional. Confira antes de declarar.</div>':'')+'</div>';
+}
+function fechUsarNotas(id){const r=_fechRow(id);if(!r)return;const dif=Math.round(((r._notas.v||0)-(r._recFiscal||0))*100)/100;
+  const aj=document.getElementById('fm-aj'),j=document.getElementById('fm-just');if(aj)aj.value=dif;if(j&&!j.value)j.value='Notas captadas no Portal Nacional (NFS-e)';fechRecalc();
+  notificar('info','Ajuste preenchido','Confira e clique em Conferir receita.');}
+async function fechCapturar(cliId,btn){
+  const t0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='⏳ Buscando...';}
+  try{const j=await _integraCall({acao:'nfse_captura',cliente_id:cliId});const f=(j.feitos||[])[0]||{};
+    if(f.erro)notificar('aviso','Portal Nacional',_esc(/procura|represent|autoriz|403/i.test(f.erro)?'Sem procuração para NFS-e: o cliente precisa autorizar a Rodrigues no serviço NFS-e (portal da Receita › Controle de acesso).':f.erro));
+    else notificar('sucesso','Notas atualizadas',(f.novas||0)+' nota(s) nova(s)'+(f.canceladas?' · '+f.canceladas+' cancelamento(s)':'')+(f.pendente?' · ainda há mais, clique de novo':'')+'.');
+    await carregarFechamento();const r=_fech.rows.find(x=>x.cliente_id===cliId);if(r&&document.getElementById('m-ctl')&&!document.getElementById('m-ctl').classList.contains('hidden'))fechAbrir(r.id);
+  }catch(e){notificar('erro','Portal Nacional — não deu certo',_esc(e.message));if(btn){btn.disabled=false;btn.textContent=t0;}}
+}
+async function fechCapturarTodos(btn){
+  const t0=btn.textContent;btn.disabled=true;let novas=0,erros=0,feitos=0;
+  try{for(let i=0;i<40;i++){btn.textContent='⏳ Buscando notas... '+feitos;const j=await _integraCall({acao:'nfse_captura'});(j.feitos||[]).forEach(f=>{feitos++;novas+=f.novas||0;if(f.erro)erros++;});if(!j.faltam||!(j.feitos||[]).length)break;}
+    notificar(erros?'aviso':'sucesso','Portal Nacional',feitos+' empresa(s) consultada(s) · '+novas+' nota(s) nova(s)'+(erros?' · '+erros+' sem acesso (procuração NFS-e)':'')+'.');
+  }catch(e){notificar('erro','Portal Nacional — não deu certo',_esc(e.message));}
+  btn.disabled=false;btn.textContent=t0;carregarFechamento();
+}
 // ---------- PGDAS-D: calcular e TRANSMITIR direto pelo portal (Integra · PGDASD.TRANSDECLARACAO11) ----------
 const PGDAS_ATIV=[[14,'Serviços · Anexo III · ISS do próprio município'],[15,'Serviços · Anexo III · com ISS retido'],[13,'Serviços · Anexo III · ISS de outro município'],
   [11,'Serviços · fator R (III/V) · ISS do próprio município'],[12,'Serviços · fator R (III/V) · com ISS retido'],[10,'Serviços · fator R (III/V) · ISS de outro município'],
@@ -10030,11 +10073,21 @@ function _fechPgdasBox(r){
     '<div class="fr"><div class="fg"><label for="fm-ativ">Atividade no PGDAS-D</label>'+(zero?'<div class="pg-zero">Sem movimento: declaração sem atividades (receita R$ 0,00)</div><input type="hidden" id="fm-ativ" value="0">':
       '<select id="fm-ativ" class="si" style="width:100%">'+PGDAS_ATIV.map(a=>'<option value="'+a[0]+'"'+(a[0]===_fechAtivPadrao(r)?' selected':'')+'>'+a[0]+' · '+a[1]+'</option>').join('')+'</select>')+'</div>'+
     '<div class="fg"><label for="fm-tipo">Tipo da declaração</label><select id="fm-tipo" class="si" style="width:100%"><option value="1">Original</option><option value="2"'+(r.recibo_path||r.pgdas_id_declaracao?' selected':'')+'>Retificadora</option></select></div></div>'+
+    (_pgdasFolhaReq(r)?_pgdasFolhaGrid(r,_pgdasFolhaReq(r)):'')+
     (calc&&!zero?'<div class="pg-calc">Cálculo da Receita em '+_dtBR(calc.em,true)+': <b>'+fmt(calc.total)+'</b> sobre receita de '+fmt(calc.receita)+' (atividade '+calc.ativ+')</div>':'')+
     (motivo?'<div class="pg-mot">'+motivo+'</div>':'')+
     '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(zero?'':'<button type="button" class="btn btn-sm" '+(rec==null?'disabled':'')+' onclick="fechPgdas(\'calcular\',\''+r.id+'\',this)">🧮 Calcular na Receita (sem transmitir)</button>')+
     '<button type="button" class="btn btn-sm btn-primary pg-tx" '+(motivo?'disabled title="'+_esc(motivo)+'"':'')+' onclick="fechPgdas(\'transmitir\',\''+r.id+'\',this)">📤 TRANSMITIR para a Receita</button></div></div>';
 }
+// folha de salários exigida pela Receita (fator R): períodos AAAAMM
+function _pgdasPeriodos(comp){const L=[];for(let i=12;i>=0;i--)L.push(Number(_PA(_fisMesAnt(comp,i))));return L;}
+function _pgdasFolhaReq(r){const f=r.pgdas_folhas||{};if(f.req&&f.req.length)return f.req;const a=Number((document.getElementById('fm-ativ')||{}).value||_fechAtivPadrao(r));return [10,11,12].includes(a)?_pgdasPeriodos(_fech.comp):null;}
+function _pgdasFolhaGrid(r,req){const f=(r.pgdas_folhas||{}).valores||{},med=Number(r.folha_12m)>0?Math.round(Number(r.folha_12m)/12*100)/100:null;
+  return '<div class="pg-fl"><div class="pg-fl-h"><b>Folha de salários (fator R)</b><span>Some pró-labore, salários, FGTS e INSS patronal de cada mês. Mês sem folha: 0.</span></div>'+
+    '<div class="pg-fl-g">'+req.map(pa=>{const v=f[pa]!=null?f[pa]:(med!=null?med:'');const k=String(pa);return '<label><span>'+k.slice(4)+'/'+k.slice(0,4)+'</span><input type="number" step="0.01" min="0" class="pg-fl-in" data-pa="'+pa+'" value="'+v+'"></label>';}).join('')+'</div>'+
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.45rem"><button type="button" class="btn btn-sm" onclick="document.querySelectorAll(\'.pg-fl-in\').forEach(i=>i.value=0)">Sem folha em todos (0)</button>'+(med!=null?'<button type="button" class="btn btn-sm" onclick="document.querySelectorAll(\'.pg-fl-in\').forEach(i=>i.value='+med+')">Usar média da folha 12m ('+fmt(med)+')</button>':'')+'</div></div>';}
+function _pgdasFolhaLer(){const L=[...document.querySelectorAll('.pg-fl-in')];if(!L.length)return {ok:true,lista:null};const vazio=L.find(i=>i.value===''||isNaN(parseFloat(i.value)));if(vazio)return {ok:false,erro:'Preencha a folha de todos os meses (use 0 se não houve).'};
+  const lista=L.map(i=>({pa:Number(i.dataset.pa),valor:Math.round(parseFloat(i.value)*100)/100}));return {ok:true,lista};}
 function _pgdasValores(d){const L=(function ach(o){if(!o||typeof o!=='object')return null;if(Array.isArray(o.valoresDevidos))return o.valoresDevidos;for(const v of Object.values(o)){const x=ach(v);if(x)return x;}return null;})(d)||[];
   return L.map(v=>({codigoTributo:Number(v.codigoTributo),valor:Math.round((Number(v.valor)||0)*100)/100}));}
 async function fechPgdas(modo,id,btn){
@@ -10049,6 +10102,8 @@ async function fechPgdas(modo,id,btn){
   if(tx&&!zero&&!(calc&&Number(calc.receita)===rec&&Number(calc.ativ)===ativ)){notificar('aviso','Calcule na Receita primeiro','Assim a transmissão só acontece se o valor for exatamente o calculado.');return;}
   const titulo=(tx?'TRANSMITIR PGDAS-D ':'Calcular PGDAS-D (sem transmitir) ')+nomeMes(_fech.comp)+' — '+r._c.nome;
   const obs=tx?'Envio definitivo para a Receita Federal: '+(tipo===2?'RETIFICADORA':'ORIGINAL')+', receita '+fmt(rec)+(zero?' (sem movimento)':', imposto '+fmt(calc.total))+'. Depois de transmitida, só uma retificadora corrige.':'Só calcula: nada é enviado à Receita.';
+  const folha=_pgdasFolhaLer();if(!folha.ok){notificar('aviso','Folha de salários',folha.erro);return;}
+  if(folha.lista){const v={};folha.lista.forEach(x=>v[x.pa]=x.valor);r.pgdas_folhas=Object.assign({},r.pgdas_folhas||{},{valores:v});db.from('fechamento_mensal').update({pgdas_folhas:r.pgdas_folhas}).eq('id',r.id).then(()=>{},()=>{});}
   if(!await confirmarCusto(titulo,[[tx?'Transmissão da declaração':'Cálculo da declaração',1,_preco('declaracao')]],obs))return;
   const quem=userNome||userEmail||'';const t0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent=tx?'⏳ Transmitindo...':'⏳ Calculando...';}
   try{
@@ -10056,9 +10111,14 @@ async function fechPgdas(modo,id,btn){
     const dados={cnpjCompleto:doc,pa,indicadorTransmissao:tx,indicadorComparacao:tx&&!zero&&!!(calc&&calc.valores&&calc.valores.length),
       declaracao:{tipoDeclaracao:tipo,receitaPaCompetenciaInterno:rec,receitaPaCompetenciaExterno:0,estabelecimentos:[est]}};
     if(dados.indicadorComparacao)dados.valoresParaComparacao=calc.valores;
+    if(folha.lista&&folha.lista.length)dados.declaracao.folhasSalario=folha.lista;
     const nome='PGDAS-D - '+r._c.nome+' - '+_fech.comp.slice(5)+'-'+_fech.comp.slice(0,4);
     const j=await _servico('PGDASD.TRANSDECLARACAO11',r.cliente_id,dados,tx?{pasta:'fechamento',nome_pdf:nome,anexar_tarefa_id:zero&&r._tar?r._tar.id:null,anexar_caminho:'recibo'}:{});
-    if(!j.ok){const l=_serproLer(j.mensagens||'');notificar('erro',tx?'Não transmitiu':'Não calculou',_esc(l.titulo+(l.texto?' — '+l.texto:'')));if(btn){btn.disabled=false;btn.textContent=t0;}return;}
+    if(!j.ok){const m=String(j.mensagens||'');
+      if(/ISN_029|folha de sal/i.test(m)){const req=[...m.matchAll(/(\d{2})\/(\d{4})/g)].map(x=>Number(x[2]+x[1]));
+        if(req.length){r.pgdas_folhas=Object.assign({},r.pgdas_folhas||{},{req});await db.from('fechamento_mensal').update({pgdas_folhas:r.pgdas_folhas}).eq('id',r.id).then(()=>{},()=>{});
+          notificar('aviso','A Receita pede a folha de salários','Preencha a folha de '+req.length+' meses no passo 4 (pode ser 0) e transmita de novo.');fechAbrir(id);return;}}
+      const l=_serproLer(m);notificar('erro',tx?'Não transmitiu':'Não calculou',_esc(l.titulo+(l.texto?' — '+l.texto:'')));if(btn){btn.disabled=false;btn.textContent=t0;}return;}
     const vals=_pgdasValores(j.dados),total=Math.round(vals.reduce((a,v)=>a+v.valor,0)*100)/100;
     if(!tx){
       await _fechUpdate(r,{valor_previa:total,pgdas_atividade:ativ,pgdas_calculo:{valores:vals,total,receita:rec,ativ,em:new Date().toISOString()},historico:_fechHist(r,'Calculado na Receita (sem transmitir): '+fmt(total),quem)});
@@ -10108,6 +10168,7 @@ function fechAbrir(id){
   if(r.regime!=='mei'){
     h+=sec('receita',1,'Receita do mês',
       '<div style="font-size:12.5px;color:#334155;margin-bottom:.5rem">Aba Fiscal: <b>'+(recF==null?'sem notas importadas':fmt(recF))+'</b>'+(f?' · '+(f.qtd_emitidas||0)+' nota(s) emitida(s) · ISS retido '+fmt(f.iss_retido||0):'')+'</div>'+
+      _fechNotasBox(r)+
       '<div class="fr"><div class="fg"><label for="fm-aj">Ajuste manual (R$)</label><input type="number" step="0.01" id="fm-aj" value="'+n(r.receita_ajuste||0)+'" oninput="fechRecalc()"></div><div class="fg"><label for="fm-just">Justificativa do ajuste</label><input id="fm-just" value="'+_esc(r.receita_justificativa||'')+'" placeholder="Ex.: receita sem nota (recibo)"></div></div>'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap"><span style="font-size:13px">Receita a declarar: <b id="fm-rec-tot">'+fmt((recF||0)+(Number(r.receita_ajuste)||0))+'</b>'+(r.receita_conferida_em?' <span style="font-size:11.5px;color:#16a34a">✓ conferida por '+_esc(r.receita_conferida_por||'')+' em '+_dtBR(r.receita_conferida_em,true)+'</span>':'')+'</span>'+
       '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(!r.receita_conferida_em&&!(r._recFiscal>0)?'<button type="button" class="btn btn-sm" onclick="fechAcao(\'zerada\')" title="Receita, prévia e DAS em R$ 0,00">Sem movimento (zerada)</button>':'')+'<button type="button" class="btn btn-sm btn-primary" onclick="fechAcao(\'receita\')">✓ Conferir receita</button></div></div>');
@@ -11091,6 +11152,9 @@ async function peConferir(tab,id,tipo,cliId){const {error}=await db.from(tab).up
 <script>
 // ===== VISUAL 2026 (Pacote 2e): animações e tabelas no celular. Só aparência. =====
 (function(){
+  // links para fora do portal sempre em nova aba
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
+    if(/^(https?:)?\/\//i.test(h)){try{const u=new URL(a.href);if(u.host!==location.host){a.target='_blank';a.rel='noopener';}}catch(x){}}},true);
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   // números que "sobem" quando o indicador aparece
   const parse=t=>{t=String(t||'').trim();let m=t.match(/^(R\$\s?)(-?[\d.]+),(\d{2})$/);if(m)return{pre:m[1],v:parseFloat(m[2].replace(/\./g,'')+'.'+m[3]),dec:2,suf:''};

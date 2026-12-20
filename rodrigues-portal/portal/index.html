@@ -957,6 +957,9 @@ function plValor(id){const s=PL[id];if(!s||!s.k)return {ok:false,erro:'Escolha u
   if(!(s.v>0))return {ok:false,erro:'Digite o valor do pró-labore.'};
   if(s.v<s.t.sm)return {ok:false,erro:'O pró-labore precisa ser de pelo menos '+brl(s.t.sm)+'.'};
   return {ok:true,v:s.v,k:s.k};}
+// ---------- links para fora do portal sempre em nova aba ----------
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
+  if(/^(https?:)?\/\//i.test(h)){try{const u=new URL(a.href);if(u.host!==location.host||!u.pathname.startsWith('/portal')){a.target='_blank';a.rel='noopener';}}catch(x){}}},true);
 // ---------- salvar como app (PWA) ----------
 let _instPrompt=null;
 const appInstalado=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -974,7 +977,11 @@ async function instalarApp(){
   if(_instPrompt){const p=_instPrompt;_instPrompt=null;p.prompt();try{const r=await p.userChoice;if(r&&r.outcome==='dismissed')notificar('info','Instalação cancelada','Quando quiser, toque de novo em “Salvar como app”.');}catch(e){}return;}
   const passo=(n,t)=>'<div class="app-passo"><span class="n">'+n+'</span><span>'+t+'</span></div>';
   let h;
-  if(ehIOS())h='<p class="dica" style="margin:0 0 12px">No iPhone e no iPad, a instalação é feita pelo Safari:</p>'+passo(1,'Abra rodriguesconta.com.br/portal no <b>Safari</b>.')+passo(2,'Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).')+passo(3,'Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.');
+  if(ehIOS())h='<p class="dica" style="margin:0 0 12px">A Apple não deixa o site instalar sozinho no iPhone: são 4 toques, uma vez só.</p>'+
+    passo(1,'Toque em <b>Compartilhar</b> '+ic('enviar',16)+' (o quadrado com a seta para cima, no topo ou embaixo da tela; no Safari novo ele fica no menu <b>•••</b>).')+
+    passo(2,'Role a lista e toque em <b>Ver mais</b> '+ic('baixo',16)+'.')+
+    passo(3,'Toque em <b>Adicionar à Tela de Início</b>.')+
+    passo(4,'Confira o nome <b>Rodrigues</b> e toque em <b>Adicionar</b>. Pronto: o ícone aparece na tela do iPhone.');
   else if(/android/i.test(navigator.userAgent))h=passo(1,'No Chrome, toque no menu <b>⋮</b> (canto de cima).')+passo(2,'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.')+passo(3,'Confirme em <b>Instalar</b>. O ícone aparece na tela do celular.');
   else h=passo(1,'No Chrome ou no Edge, clique no ícone de instalar na barra de endereço (o monitor com a seta), ou no menu <b>⋮</b>.')+passo(2,'Escolha <b>Instalar Portal do Empresário</b> (no Chrome: Transmitir, salvar e compartilhar › Instalar página como app).')+passo(3,'Pronto: o atalho fica na área de trabalho e no menu Iniciar.');
   dlg('Salvar como app',h+'<p class="dica" style="margin-top:12px">O app usa o mesmo login e os mesmos dados do site. Em breve também na Play Store e na App Store.</p>');}

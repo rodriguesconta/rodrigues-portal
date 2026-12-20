@@ -7,7 +7,7 @@
 //  • Env vars (já existentes): SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY
 //  • Chamada pelo portal: POST {acao, cliente_id?}  + Authorization: Bearer <token do usuário>
 //  • Chamada pelo cron (Supabase pg_cron): POST {acao} + header x-cron-token
-//  • Ações: teste | procuracoes | sitfis
+//  • Ações: teste | procuracoes | sitfis | servico | caixapostal | nfse_captura
 //  • Toda chamada ao SERPRO é registrada em integra_chamadas (custo).
 // =====================================================================
 const https = require('https');
@@ -398,6 +398,116 @@ async function rodarCaixa(b, ctx, t0) {
   return { feitos, faltam: Math.max(0, clis.length - feitos.length) };
 }
 
+// ---------- NFS-e NACIONAL: captação diária das notas (ADN · distribuição por NSU, sem custo) ----------
+// Com a procuração do cliente, o certificado da Rodrigues consulta as NFS-e emitidas e recebidas pelo CNPJ dele
+// (inclusive as emitidas direto no Emissor Nacional). As notas entram em fiscal_notas (mesmo formato da aba Fiscal).
+const zlib = require('zlib');
+const ADN = 'https://adn.nfse.gov.br';
+function getMtls(url, tlsOpt) {
+  return new Promise((ok, er) => {
+    const u = new URL(url);
+    let req;
+    try {
+      req = https.request({ method: 'GET', hostname: u.hostname, path: u.pathname + u.search, agent: false, headers: { Accept: 'application/json' }, ...tlsOpt, timeout: 6000 }, res => {
+        const ch = []; res.on('data', c => ch.push(c)); res.on('end', () => ok({ status: res.statusCode, body: Buffer.concat(ch).toString('utf8') })); res.on('error', er);
+      });
+    } catch (e) { return er(new Error('Certificado: ' + e.message)); }
+    req.on('timeout', () => req.destroy(new Error('tempo esgotado no Portal Nacional')));
+    req.on('error', er); req.end();
+  });
+}
+const xVal = (x, n) => { const m = String(x || '').match(new RegExp('<(?:\\w+:)?' + n + '(?:\\s[^>]*)?>([^<]*)</(?:\\w+:)?' + n + '>')); return m ? m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim() : ''; };
+const xPart = (x, n) => { const m = String(x || '').match(new RegExp('<(?:\\w+:)?' + n + '[\\s>][\\s\\S]*?</(?:\\w+:)?' + n + '>')); return m ? m[0] : ''; };
+const num = v => { const n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? 0 : Math.round(n * 100) / 100; };
+function notaDeXml(xml, chaveAdn, cli) {
+  const nfs = xPart(xml, 'infNFSe'); if (!nfs) return null;
+  const dps = xPart(nfs, 'infDPS'), emit = xPart(nfs, 'emit'), toma = xPart(dps, 'toma'), val = xPart(nfs, 'valores');
+  const tribMun = xPart(dps, 'tribMun'), tribFed = xPart(dps, 'tribFed'), pc = xPart(tribFed, 'piscofins');
+  const tpRet = xVal(tribMun, 'tpRetISSQN'), pcRet = xVal(pc, 'tpRetPisCofins') === '1';
+  const emitDoc = xVal(emit, 'CNPJ') || xVal(emit, 'CPF'), tomaDoc = xVal(toma, 'CNPJ') || xVal(toma, 'CPF');
+  const doc = so(cli.documento), emitida = emitDoc === doc;
+  if (!emitida && tomaDoc !== doc) return null;
+  const dh = xVal(dps, 'dhEmi') || xVal(nfs, 'dhProc'), dComp = xVal(dps, 'dCompet');
+  const idm = nfs.match(/Id="NFS(\d+)"/);
+  const chave = (idm && idm[1]) || chaveAdn;
+  const comp = dh ? dh.slice(0, 7) + '-01' : null, cst = xVal(nfs, 'cStat');
+  return {
+    empresa_id: cli.empresa_id || null, cliente_id: cli.id, cnpj_cliente: doc, cliente_nome: cli.nome,
+    competencia: comp, competencia_doc: dComp ? dComp.slice(0, 7) + '-01' : null, direcao: emitida ? 'emitida' : 'recebida', modelo: 'nfse',
+    chave, numero: xVal(nfs, 'nNFSe') || null, serie: xVal(dps, 'serie') || null, data_emissao: dh ? dh.slice(0, 10) : null,
+    contraparte_doc: (emitida ? tomaDoc : emitDoc) || null, contraparte_nome: (emitida ? xVal(toma, 'xNome') : xVal(emit, 'xNome')) || null,
+    municipio_incidencia: xVal(nfs, 'xLocIncid') || xVal(nfs, 'xLocPrestacao') || null, cod_trib: xVal(xPart(dps, 'cServ'), 'cTribNac') || null, desc_trib: xVal(nfs, 'xTribNac') || null, cfop: null,
+    valor_total: num(xVal(xPart(dps, 'vServPrest'), 'vServ')), base_iss: num(xVal(val, 'vBC')) || null, aliq_iss: num(xVal(val, 'pAliqAplic')) || null, valor_iss: num(xVal(val, 'vISSQN')),
+    iss_retido: tpRet === '2' || tpRet === '3', irrf: num(xVal(tribFed, 'vRetIRRF')), csrf: num(xVal(tribFed, 'vRetCSLL')) + (pcRet ? num(xVal(pc, 'vPis')) + num(xVal(pc, 'vCofins')) : 0),
+    inss: num(xVal(tribFed, 'vRetCP')), valor_liquido: num(xVal(val, 'vLiq')) || null,
+    situacao: cst === '100' ? '100 - NFS-e Gerada' : cst ? 'cStat ' + cst : 'NFS-e', cancelada: false, origem: 'portal_nacional',
+    dados: { emit: { doc: emitDoc, nome: xVal(emit, 'xNome') }, dest: { doc: tomaDoc, nome: xVal(toma, 'xNome') } }
+  };
+}
+async function subirXml(path, xml) {
+  const { url, key } = SB();
+  const r = await fetch(url + '/storage/v1/object/fiscal-xml/' + path, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'text/xml', 'x-upsert': 'true' }, body: xml });
+  if (!r.ok) throw new Error('Storage: ' + r.status);
+}
+async function gravarNota(n) {
+  const ins = async o => sb('/rest/v1/fiscal_notas?on_conflict=chave', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify([o]) });
+  try { await ins(n); } catch (e) { if (/origem|check/i.test(e.message)) await ins({ ...n, origem: 'upload_xml' }); else throw e; }
+}
+async function capturarCliente(cli, st, cred, t0) {
+  const cnpj = so(cli.documento);
+  let nsu = Number(st && st.ult_nsu) || 0, novas = 0, canc = 0, erro = null, pendente = false, paginas = 0;
+  try {
+    for (;;) {
+      if (Date.now() - t0 > ORCAMENTO_MS - 1800 || paginas >= 8) { pendente = true; break; }
+      paginas++;
+      const r = await getMtls(ADN + '/contribuintes/DFe/' + String(nsu).padStart(20, '0') + '?cnpjConsulta=' + cnpj + '&lote=true', cred);
+      let j = null; try { j = JSON.parse(r.body); } catch (e) {}
+      if (r.status === 404 || (j && j.StatusProcessamento === 'NENHUM_DOCUMENTO_LOCALIZADO')) break;
+      if (r.status !== 200) {
+        const m = j ? ((j.Erros || j.erros || []).map(x => x.Descricao || x.descricao || x.Mensagem || x.mensagem || JSON.stringify(x)).join(' | ') || j.message || j.StatusProcessamento) : r.body.slice(0, 200);
+        erro = 'HTTP ' + r.status + (m ? ': ' + String(m).slice(0, 300) : ''); break;
+      }
+      const lote = (j && j.LoteDFe) || [];
+      if (!lote.length) break;
+      for (const d of lote) {
+        nsu = Math.max(nsu, Number(d.NSU) || 0);
+        let xml = ''; try { xml = d.ArquivoXml ? zlib.gunzipSync(Buffer.from(d.ArquivoXml, 'base64')).toString('utf8') : ''; } catch (e) { continue; }
+        if (String(d.TipoDocumento).toUpperCase() === 'NFSE') {
+          const n = notaDeXml(xml, d.ChaveAcesso, cli); if (!n || !n.chave) continue;
+          const path = cnpj + '/' + (n.competencia || '0000-00').slice(0, 7) + '/' + n.chave + '.xml';
+          try { await subirXml(path, xml); n.xml_path = path; } catch (e) {}
+          await gravarNota(n); novas++;
+        } else if (/<(?:\w+:)?e10(1101|5102)>/.test(xml)) {
+          const ch = xVal(xml, 'chNFSe');
+          if (ch) { await sb('/rest/v1/fiscal_notas?chave=eq.' + encodeURIComponent(ch), { method: 'PATCH', body: JSON.stringify({ cancelada: true, situacao: /e105102/.test(xml) ? 'Substituída' : 'Cancelada' }) }); canc++; }
+        }
+      }
+    }
+  } catch (e) { erro = e.message; }
+  const agora = new Date().toISOString();
+  await sb('/rest/v1/nfse_captura_estado?on_conflict=cliente_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ cliente_id: cli.id, ult_nsu: nsu, ult_execucao: agora, ult_erro: erro, pendente, notas: (Number(st && st.notas) || 0) + novas }) });
+  // ADN é gratuito: não entra em integra_chamadas (não mexe no custo); o resultado fica em nfse_captura_estado
+  return { cliente: cli.nome, novas, canceladas: canc, erro, pendente };
+}
+async function rodarNfseCaptura(b, ctx, t0) {
+  const cred = credTls(await segredos());
+  let clis = await sb('/rest/v1/clientes?select=id,nome,documento,empresa_id&status=eq.ativo');
+  clis = clis.filter(c => so(c.documento).length === 14);
+  if (b.cliente_id) clis = clis.filter(c => c.id === b.cliente_id);
+  const est = {}; (await sb('/rest/v1/nfse_captura_estado?select=*')).forEach(e => est[e.cliente_id] = e);
+  const hoje = hojeBR();
+  const diaBR = iso => iso ? new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 10) : '';
+  if (!b.cliente_id && !b.todos) clis = clis.filter(c => !est[c.id] || est[c.id].pendente || diaBR(est[c.id].ult_execucao) < hoje);
+  clis.sort((a, c) => String((est[a.id] || {}).ult_execucao || '').localeCompare(String((est[c.id] || {}).ult_execucao || '')));
+  const feitos = [];
+  for (const c of clis) {
+    if (Date.now() - t0 > ORCAMENTO_MS - 2200) break;
+    feitos.push(await capturarCliente(c, est[c.id], cred, t0));
+  }
+  return { feitos, faltam: Math.max(0, clis.length - feitos.length) + feitos.filter(f => f.pendente).length };
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: 'OK' };
   if (event.httpMethod !== 'POST') return out(405, { erro: 'Method not allowed' });
@@ -438,6 +548,7 @@ exports.handler = async (event) => {
     if (b.acao === 'sitfis') return out(200, { ok: true, ...(await rodarSitfis(b, ctx, t0)) });
     if (b.acao === 'servico') return out(200, await rodarServico(b, ctx));
     if (b.acao === 'caixapostal') return out(200, { ok: true, ...(await rodarCaixa(b, ctx, t0)) });
+    if (b.acao === 'nfse_captura') return out(200, { ok: true, ...(await rodarNfseCaptura(b, ctx, t0)) });
     return out(400, { erro: 'ação desconhecida' });
   } catch (e) {
     return out(500, { erro: e.message });
