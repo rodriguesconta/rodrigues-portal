@@ -551,6 +551,13 @@ tr:hover td{background:#f8fafc}
 .fg-nx>b{display:block;font-size:15px;color:#0F172A;margin:.1rem 0 .2rem}
 .fg-nx p{font-size:13px;color:#334155;line-height:1.5;margin:0}.fg-nx a{color:#2440C4;font-weight:600}
 
+.gd-meses{display:flex;flex-wrap:wrap;gap:.35rem}
+.gd-m{border:1px solid #DCE1EA;background:#fff;border-radius:999px;padding:.35rem .7rem;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer;font-family:inherit}
+.gd-m.on{background:#3254E2;border-color:#3254E2;color:#fff}
+.gd-list{display:flex;flex-direction:column;gap:.45rem;margin:.4rem 0}
+.gd-row{display:grid;grid-template-columns:130px 1fr auto;gap:.6rem;align-items:center;border:1px solid #E2E8F0;border-radius:10px;padding:.55rem .7rem;font-size:13px;background:#fff}
+.gd-row small{color:#64748b}.gd-er{color:#dc2626;font-size:12.5px}.gd-ac{display:flex;gap:.35rem;flex-wrap:wrap}
+@media(max-width:640px){.gd-row{grid-template-columns:1fr}}
 .nc-box{border:1px solid #E2E8F0;background:#F8FAFC;border-radius:10px;padding:.55rem .7rem;margin-bottom:.6rem;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;justify-content:space-between}
 .nc-box.dif{border-color:#FCD34D;background:#FFFBEB}
 .nc-l{font-size:12.5px;color:#334155}.nc-l span{display:block;font-size:11.5px;color:#64748b;margin-top:2px}.nc-a{display:flex;gap:.35rem;flex-wrap:wrap}
@@ -8956,7 +8963,7 @@ function fisRenderCliente(){
   let h=_fisMigalha()+'<div class="card" style="padding:1rem 1.2rem;margin-bottom:1rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">'+
     '<div><div style="font-size:17px;font-weight:700;color:#0f172a">'+_esc(r.c.nome)+'</div><div style="font-size:12px;margin-top:.15rem">'+docHtml(_fisDocFmt(r.doc))+' · '+_esc(r.c.regime||'regime não informado')+' · '+(FIS_TIPO[cfg.tipo]||'tipo não definido')+(cfg.situacao_receita?' · Receita: <b>'+_esc(cfg.situacao_receita)+'</b>':'')+'</div>'+
     '<div style="margin-top:.4rem">'+(r.pend.map(p=>_pill(p.c,p.t)).join(' ')||'<span style="color:#16a34a;font-size:12px">✓ Sem pendências de acesso</span>')+'</div></div>'+
-    '<div style="display:flex;gap:.5rem;flex-wrap:wrap">'+(r.c.id&&(typeof podeAcessarSub!=='function'||podeAcessarSub('fiscal','config'))?'<button class="btn btn-sm" onclick="fisConfig(\''+r.c.id+'\')">⚙ Configuração fiscal</button>':'')+'</div></div>';
+    '<div style="display:flex;gap:.5rem;flex-wrap:wrap">'+(r.c.id&&!_bloqDoc(r.doc)?'<button class="btn btn-sm btn-primary" onclick="abrirGerarDas(\''+r.c.id+'\')">🧾 Gerar DAS (Integra)</button>':'')+(r.c.id&&(typeof podeAcessarSub!=='function'||podeAcessarSub('fiscal','config'))?'<button class="btn btn-sm" onclick="fisConfig(\''+r.c.id+'\')">⚙ Configuração fiscal</button>':'')+'</div></div>';
   h+='<div class="metrics"><div class="metric m-blue"><div class="lbl">Acumulado 12 meses (até '+nomeMesS(_fis.comp)+')</div><div class="val">'+fmt(acum12)+'</div></div>'+
     '<div class="metric m-amber"><div class="lbl">RBT12 de referência p/ '+nomeMesS(_fis.comp)+'</div><div class="val">'+fmt(rbt12Ref)+'</div><div style="font-size:11px;color:#94a3b8;margin-top:.2rem">12 meses anteriores (base do Simples)</div></div></div>';
   h+='<div class="card"><div class="card-hdr"><h2>Competências</h2><span style="font-size:11.5px;color:#64748b">Clique no mês para ver as notas</span></div><div class="tbl-wrap"><table><thead><tr><th>Mês</th><th style="text-align:right">Serviço</th><th style="text-align:right">Mercadoria</th><th style="text-align:right">Compras</th><th style="text-align:right">ISS próprio</th><th style="text-align:right">ISS retido</th><th style="text-align:right">IRRF/CSRF/INSS ret.</th><th>vs mês anterior</th><th>Status</th></tr></thead><tbody>'+
@@ -9946,7 +9953,7 @@ async function carregarFechamento(){
   });
   // quem ainda não tem linha neste mês
   const tem=new Set(_fech.rows.map(r=>r.cliente_id+'|'+r.regime));
-  _fech.eleg=clis.filter(c=>meu(c.id)&&['simples_nacional','mei'].includes(String(c.regime||''))&&(!c.inicio_obrigacoes||String(c.inicio_obrigacoes).slice(0,7)<=compTar))
+  _fech.eleg=clis.filter(c=>!_bloqDoc(c.documento)&&meu(c.id)&&['simples_nacional','mei'].includes(String(c.regime||''))&&(!c.inicio_obrigacoes||String(c.inicio_obrigacoes).slice(0,7)<=compTar))
     .filter(c=>!tem.has(c.id+'|'+(c.regime==='mei'?'mei':'simples')));
   _fech.tars=tars;_fech.fisc=fisc;
   renderFechamento();
@@ -9978,6 +9985,7 @@ function renderFechamento(){
     '<span style="font-size:12px;color:#64748b">DAS vence em '+fmtDt(_fechVencPadrao(comp))+'</span></div>'+
     '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+(_fech.eleg.length?'<button class="btn btn-sm btn-primary" onclick="fechAbrirMes()">➕ Abrir fechamento ('+_fech.eleg.length+' empresa'+(_fech.eleg.length>1?'s':'')+')</button>':'')+
     (userRole==='admin'&&_integraPronto()?'<button class="btn btn-sm btn-primary" onclick="fechIntegraTodos()" title="Confere a declaração, gera o DAS e confere o pagamento de quem estiver faltando">⚡ Buscar no Integra (todos)</button>':'')+
+    (_integraPronto()?'<button class="btn btn-sm btn-primary" onclick="abrirGerarDas()" title="DAS de qualquer competência, com data de pagamento">🧾 Gerar DAS (Integra)</button>':'')+
     (userRole==='admin'&&_integraPronto()?'<button class="btn btn-sm" onclick="fechCapturarTodos(this)" title="Busca no Portal Nacional as NFS-e emitidas pelos clientes (roda sozinho todo dia de manhã)">📥 Notas do Portal Nacional</button>':'')+
     (userRole==='admin'?'<button class="btn btn-sm" onclick="fechLiberacoes()">🔓 Primeiras transmissões</button>':'')+'</div></div>';
   if(!pgd.liberado&&R.some(r=>r.das_origem==='portal'))h+='<div class="alert" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px">🔒 A <b>primeira transmissão do PGDAS-D pelo portal</b> ainda não foi liberada: toda aprovação passa pelo Ezequiel.</div>';
@@ -10029,6 +10037,61 @@ function fechLiberacoes(){
     L.map(l=>'<label style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem .2rem;border-bottom:1px solid #f1f5f9;min-height:44px;cursor:pointer"><span><b>'+_esc(l.nome)+'</b>'+(l.liberado?'<div style="font-size:11.5px;color:#16a34a">liberada'+(l.liberado_por?' por '+_esc(l.liberado_por):'')+(l.liberado_em?' em '+_dtBR(l.liberado_em,true):'')+'</div>':'<div style="font-size:11.5px;color:#d97706">não liberada — só o Ezequiel aprova</div>')+'</span><input type="checkbox" class="fl-cb" value="'+l.tipo+'"'+(l.liberado?' checked':'')+' style="width:20px;height:20px"></label>').join('')||'<p style="color:#94a3b8">Rode o e2-fechamento.sql.</p>');
 }
 function _fechRow(id){return _fech.rows.find(r=>r.id===id);}
+// ---------- GERAR DAS (Integra · PGDASD/GERARDAS12 com "pagar em"; cai para GERARDASCOBRANCA17) ----------
+const _RAIZ_BLOQ=['03502814']; // Associação Metodista e igrejas: portal Gestão 1 RE
+const _bloqDoc=d=>_RAIZ_BLOQ.includes(soDigitos(d||'').slice(0,8));
+let _gd={};
+async function abrirGerarDas(cliId,comp){
+  if(!_ctl.integraCfg){try{const {data}=await db.from('integra_config').select('*').eq('id',1).maybeSingle();if(data)_ctl.integraCfg=data;}catch(e){}}
+  if(!_integraPronto()){notificar('aviso','Integra Contador não configurado','Configure em Controle › ⚙ Integra Contador.');return;}
+  const {data:cl}=await db.from('clientes').select('id,nome,documento,regime').eq('status','ativo').order('nome').limit(2000);
+  const clis=(cl||[]).filter(c=>soDigitos(c.documento).length===14&&!_bloqDoc(c.documento));
+  const base=comp||_fisMesAnt(mesAtual(),1);
+  _gd={clis,sel:new Set(comp?[comp]:[]),res:[]};
+  const meses=Array.from({length:18},(_,i)=>_fisMesAnt(mesAtual(),i+1)).reverse();
+  _ctlEdit={tipo:'gdas'};
+  _abrirCtl('🧾 Gerar DAS do Simples (Integra)','Sem "Sou humano": a guia sai direto da Receita, com multa e juros até a data de pagamento.',
+    '<div class="fg"><label for="gd-cli">Cliente</label><select id="gd-cli" class="si" style="width:100%"><option value="">Escolha o cliente…</option>'+clis.map(c=>'<option value="'+c.id+'"'+(c.id===cliId?' selected':'')+'>'+_esc(c.nome)+' · '+_esc(c.documento)+(c.regime&&c.regime!=='simples_nacional'?' · '+_esc(c.regime):'')+'</option>').join('')+'</select></div>'+
+    '<div class="fg"><label>Competências <span style="font-weight:400;color:#94a3b8">(marque uma ou várias)</span></label><div class="gd-meses">'+meses.map(m=>'<button type="button" class="gd-m'+(_gd.sel.has(m)?' on':'')+'" data-m="'+m+'" onclick="gdToggle(this)">'+nomeMesS(m)+'</button>').join('')+'</div></div>'+
+    '<div class="fr"><div class="fg"><label for="gd-pagar">Pagar em <span style="font-weight:400;color:#94a3b8">(opcional: recalcula multa e juros até a data)</span></label><input type="date" id="gd-pagar" min="'+new Date().toISOString().slice(0,10)+'"></div>'+
+    '<div class="fg"><label style="display:flex;gap:.45rem;align-items:center;margin-top:1.6rem;cursor:pointer"><input type="checkbox" id="gd-tarefa" checked style="width:auto"> Criar tarefa com o PDF para enviar ao cliente pelo Portal</label></div></div>'+
+    '<div id="gd-res"></div><div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.4rem"><button type="button" class="btn btn-primary" id="gd-btn" onclick="gdGerar()">⚡ Gerar DAS</button></div>','');
+  document.getElementById('m-ctl-salvar').style.display='none';
+  document.querySelector('#m-ctl .modal').style.maxWidth='720px';
+}
+function gdToggle(b){const m=b.dataset.m;if(_gd.sel.has(m)){_gd.sel.delete(m);b.classList.remove('on');}else{_gd.sel.add(m);b.classList.add('on');}}
+async function gdGerar(){
+  const cliId=document.getElementById('gd-cli').value,c=_gd.clis.find(x=>x.id===cliId);
+  const comps=[..._gd.sel].sort(),pagar=document.getElementById('gd-pagar').value,tarefa=document.getElementById('gd-tarefa').checked;
+  if(!c){notificar('aviso','Escolha o cliente','');return;}
+  if(!comps.length){notificar('aviso','Marque pelo menos uma competência','');return;}
+  if(pagar&&pagar<new Date().toISOString().slice(0,10)){notificar('aviso','Data de pagamento no passado','Use hoje ou uma data futura.');return;}
+  if(!await confirmarCusto('Gerar DAS — '+c.nome,[['Emissão de DAS (GERARDAS12)',comps.length,_preco('emissao')]],'Competências: '+comps.map(nomeMesS).join(', ')+(pagar?' · pagar em '+fmtDt(pagar):'')+'. Se a Receita recusar (débito em cobrança), tenta o DAS de cobrança automaticamente (+'+fmt(_preco('emissao'))+' por guia).'))return;
+  const btn=document.getElementById('gd-btn'),box=document.getElementById('gd-res');btn.disabled=true;
+  box.innerHTML='<div class="gd-list"></div>';const L=box.firstChild;
+  for(const m of comps){
+    const row=document.createElement('div');row.className='gd-row';row.innerHTML='<b>'+nomeMes(m)+'</b><span>⏳ Gerando…</span>';L.appendChild(row);
+    try{
+      let tarId=null;
+      if(tarefa){const {data:t,error}=await db.from('tarefas').insert([{titulo:'DAS (Simples Nacional) - '+c.nome+' - '+nomeMesS(m)+(pagar?' · pagar em '+fmtDt(pagar).slice(0,5):''),descricao:'DAS gerado pelo Integra'+(pagar?' para pagamento em '+fmtDt(pagar):'')+'. Competência '+nomeMes(m)+'.',
+        data_prazo:pagar||new Date().toISOString().slice(0,10),cliente_id:c.id,prioridade:'urgente',responsavel:(userNome||userEmail||'Administrador'),tipo:'avulsa',status:'pendente',competencia:mesAtual()}]).select('id').single();
+        if(error)throw new Error('Não criou a tarefa: '+error.message);tarId=t.id;}
+      const j=await _integraCall({acao:'das',cliente_id:c.id,periodos:[_PA(m)],pagar_em:pagar?pagar.replace(/-/g,''):'',anexar_tarefa_id:tarId});
+      const g=(j.guias||[])[0]||{ok:false,mensagens:'Sem resposta'};g._tar=tarId;g._m=m;_gd.res.push(g);
+      if(!g.ok){if(tarId)await db.from('tarefas').delete().eq('id',tarId);const l=_serproLer(g.mensagens||'');row.innerHTML='<b>'+nomeMes(m)+'</b><span class="gd-er">'+_esc(l.titulo+(l.texto?' — '+l.texto:''))+'</span>';continue;}
+      row.innerHTML='<b>'+nomeMes(m)+'</b><span><b>'+fmt(g.total)+'</b>'+(g.multa||g.juros?' <small>(principal '+fmt(g.principal)+' · multa '+fmt(g.multa||0)+' · juros '+fmt(g.juros||0)+')</small>':'')+'<br><small>Pagar até '+fmtDt(g.acolhimento||g.vencimento)+(g.numero_documento?' · nº '+_esc(g.numero_documento):'')+(g.aviso?' · <span style="color:#b45309">'+_esc(g.aviso)+'</span>':'')+'</small></span>'+
+        '<span class="gd-ac"><button type="button" class="btn btn-sm" onclick="fechBaixar(\''+String(g.pdf_path).replace(/'/g,"\\'")+'\')">📄 PDF</button>'+(tarId?'<button type="button" class="btn btn-sm btn-primary" onclick="gdEnviar(\''+tarId+'\')">📧 Enviar ao cliente</button>':'')+'</span>';
+    }catch(e){row.innerHTML='<b>'+nomeMes(m)+'</b><span class="gd-er">'+_esc(e.message)+'</span>';}
+  }
+  btn.disabled=false;btn.textContent='⚡ Gerar de novo';
+  const ok=_gd.res.filter(g=>g.ok).length;notificar(ok===comps.length?'sucesso':ok?'aviso':'erro','DAS: '+ok+' de '+comps.length+' gerado(s)',ok?'Cada guia ficou numa tarefa com o PDF, pronta para enviar ao cliente.':'Veja a mensagem da Receita em cada competência.');
+  if(typeof carregarFechamento==='function'&&document.getElementById('tar-fech-container')&&!document.getElementById('tar-fech-container').classList.contains('hidden'))carregarFechamento();
+}
+async function gdEnviar(tarId){
+  const {data:t}=await db.from('tarefas_completas').select('*').eq('id',tarId).maybeSingle();if(!t){notificar('erro','Tarefa não encontrada','');return;}
+  if(!todasTarefas.find(x=>x.id===tarId))todasTarefas.push(t);
+  fecharModal('m-ctl');await prepararEnvio(tarId);
+}
 // ---------- Captação diária das NFS-e no Portal Nacional (ADN) ----------
 function _fechNotasBox(r){
   const n=r._notas||{v:0,q:0,nac:0},cap=r._cap,recF=r._recFiscal||0,dif=Math.round(((n.v||0)-recF)*100)/100;
@@ -10189,7 +10252,8 @@ function fechAbrir(id){
       '<div class="fg" style="margin:.6rem 0 0"><label for="fm-recibo">Recibo da declaração (PDF, opcional)'+(r.recibo_path?' — <a href="#" onclick="event.preventDefault();fechBaixar(\''+r.recibo_path.replace(/'/g,"\\'")+'\')">ver atual</a>':'')+'</label><input type="file" id="fm-recibo" accept="application/pdf,.pdf"></div>');
   }
   h+=sec('das',r.regime==='mei'?1:5,r.regime==='mei'?'DAS-MEI':'DAS',
-    (_integraPronto()&&(r.regime==='mei'||r.transmitido_em)?'<div style="margin-bottom:.6rem"><button type="button" class="btn btn-sm btn-primary" onclick="fechIntegra(\'das\',\''+r.id+'\',this)">⚡ Gerar '+(r.regime==='mei'?'DAS-MEI':'DAS')+' pelo Integra</button> <span style="font-size:11.5px;color:#64748b">preenche valor, vencimento e PDF'+(r._tar?' e anexa na tarefa':'')+'</span></div>':'')+
+    (r.regime!=='mei'&&_integraPronto()&&!(r.valor_das!=null&&Number(r.valor_das)===0)?'<div style="margin-bottom:.45rem"><button type="button" class="btn btn-sm" onclick="fecharModal(\'m-ctl\');abrirGerarDas(\''+r.cliente_id+'\',\''+_fech.comp+'\')">🧾 Gerar com data de pagamento (multa e juros até o dia)</button></div>':'')+
+    (_integraPronto()&&(r.regime==='mei'||r.transmitido_em)&&!(r.valor_das!=null&&Number(r.valor_das)===0)?'<div style="margin-bottom:.6rem"><button type="button" class="btn btn-sm btn-primary" onclick="fechIntegra(\'das\',\''+r.id+'\',this)">⚡ Gerar '+(r.regime==='mei'?'DAS-MEI':'DAS')+' pelo Integra</button> <span style="font-size:11.5px;color:#64748b">preenche valor, vencimento e PDF'+(r._tar?' e anexa na tarefa':'')+'</span></div>':'')+
     '<div class="fr"><div class="fg"><label for="fm-das">Valor do DAS (R$) <span style="font-weight:400;color:#94a3b8">0 = sem movimento</span></label><input type="number" step="0.01" id="fm-das" value="'+n(r.valor_das)+'"></div><div class="fg"><label for="fm-venc">Vencimento</label><input type="date" id="fm-venc" value="'+(r.vencimento||_fechVencPadrao(comp))+'"></div></div>'+
     '<div class="fg"><label for="fm-cb">Código de barras / linha digitável</label><input id="fm-cb" value="'+_esc(r.codigo_barras||'')+'" inputmode="numeric"></div>'+
     '<div class="fg"><label for="fm-daspdf">PDF do DAS'+(r.das_path?' — <a href="#" onclick="event.preventDefault();fechBaixar(\''+r.das_path.replace(/'/g,"\\'")+'\')">ver atual</a>':'')+'</label><input type="file" id="fm-daspdf" accept="application/pdf,.pdf">'+
@@ -10198,7 +10262,7 @@ function fechAbrir(id){
     (r.enviado_em||(r._tar&&r._tar.status==='enviado')?'<div style="font-size:12.5px;color:#16a34a">✓ Enviado'+(r.enviado_por?' por '+_esc(r.enviado_por):'')+(r.enviado_em?' em '+_dtBR(r.enviado_em,true):'')+'</div>':
       '<div style="display:flex;gap:.45rem;flex-wrap:wrap">'+(r._tar?'<button type="button" class="btn btn-sm btn-primary" onclick="fechEnviar(\''+r.id+'\')">📧 Enviar ao cliente (e-mail + WhatsApp)</button>':'')+
       '<button type="button" class="btn btn-sm" onclick="fechAcao(\'enviado\')">Marcar como enviado (fora do portal)</button></div>'+
-      '<div style="font-size:11.5px;color:#64748b;margin-top:.35rem">Texto padrão: "Sua guia do '+(r.regime==='mei'?'DAS-MEI':'Simples')+' de '+nomeMesS(comp)+' está disponível. Vencimento '+fmtDt(r.vencimento||_fechVencPadrao(comp))+'. Valor '+(r.valor_das!=null?fmt(r.valor_das):'R$ —')+'."</div>'));
+      '<div style="font-size:11.5px;color:#64748b;margin-top:.35rem">Texto padrão: "'+(_fechZero(r)?'A declaração do Simples de '+nomeMesS(comp)+' foi entregue sem movimento. Não há imposto a pagar neste mês; segue o recibo.':'Sua guia do '+(r.regime==='mei'?'DAS-MEI':'Simples')+' de '+nomeMesS(comp)+' está disponível. Vencimento '+fmtDt(r.vencimento||_fechVencPadrao(comp))+'. Valor '+(r.valor_das!=null?fmt(r.valor_das):'R$ —')+'.')+'"</div>'));
   h+=sec('pagamento',r.regime==='mei'?3:7,'Pagamento',
     '<div class="fr"><div class="fg"><label for="fm-pg">Situação</label><select id="fm-pg" class="si" style="width:100%"><option value="">—</option><option value="em_aberto"'+(r.status_pagamento==='em_aberto'?' selected':'')+'>Em aberto</option><option value="pago"'+(r.status_pagamento==='pago'?' selected':'')+'>Pago</option><option value="pago_atraso"'+(r.status_pagamento==='pago_atraso'?' selected':'')+'>Pago em atraso</option></select></div>'+
     '<div class="fg"><label for="fm-pgem">Pago em</label><input type="date" id="fm-pgem" value="'+(r.pago_em||'')+'"></div></div>'+

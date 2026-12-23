@@ -7,7 +7,8 @@
 //  • Env vars (já existentes): SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY
 //  • Chamada pelo portal: POST {acao, cliente_id?}  + Authorization: Bearer <token do usuário>
 //  • Chamada pelo cron (Supabase pg_cron): POST {acao} + header x-cron-token
-//  • Ações: teste | procuracoes | sitfis | servico | caixapostal | nfse_captura
+//  • Ações: teste | procuracoes | sitfis | servico | caixapostal | nfse_captura | das
+//  • Cláudio (sem tela): header x-sync-token (cofre do dominio-sync), só a ação das
 //  • Toda chamada ao SERPRO é registrada em integra_chamadas (custo).
 // =====================================================================
 const https = require('https');
@@ -17,13 +18,17 @@ process.on('uncaughtException', e => console.error('uncaught', e && e.message));
 process.on('unhandledRejection', e => console.error('unhandled', e && e.message));
 
 const RODRIGUES = '55650943000151';
+// Associação da Igreja Metodista e igrejas (raiz 03.502.814): ficam no portal Gestão 1 RE, nunca neste portal (Ezequiel, 23/12/2026)
+const RAIZES_BLOQUEADAS = ['03502814'];
+const bloqueado = doc => RAIZES_BLOQUEADAS.includes(String(doc || '').replace(/\D/g, '').slice(0, 8));
+const MSG_BLOQ = 'CNPJ bloqueado no Portal Rodrigues: a Associação Metodista e as igrejas são atendidas no portal Gestão 1 RE.';
 const GATEWAY = 'https://gateway.apiserpro.serpro.gov.br/integra-contador/v1';
 const AUTH_URL = 'https://autenticacao.sapi.serpro.gov.br/authenticate';
 const ORCAMENTO_MS = 8000; // função síncrona da Netlify: ~10s
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-cron-token',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-cron-token, x-sync-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
 const out = (code, obj) => ({ statusCode: code, headers: cors, body: JSON.stringify(obj) });
@@ -118,6 +123,7 @@ async function chamar(endpoint, idSistema, idServico, versao, contribuinte, dado
   return r;
 }
 async function chamar1(endpoint, idSistema, idServico, versao, contribuinte, dados, tipoCusto, cliente_id) {
+  if (bloqueado(contribuinte)) return { ok: false, status: 403, mensagens: MSG_BLOQ, dados: null };
   const t = await token(false);
   const body = {
     contratante: { numero: RODRIGUES, tipo: 2 },
@@ -152,6 +158,12 @@ async function autorizado(event, b) {
     const s = await sb('/rest/v1/rpc/integra_segredos', { method: 'POST', body: '{}' });
     if (s && s.cron_token && cron === s.cron_token) return { quem: 'Rotina automática', admin: true, cron: true };
     throw new Error('cron token inválido');
+  }
+  const sync = event.headers['x-sync-token'] || event.headers['X-Sync-Token'];
+  if (sync) {
+    const ok = await sb('/rest/v1/rpc/dominio_sync_token_ok', { method: 'POST', body: JSON.stringify({ p_token: sync }) }).catch(() => false);
+    if (ok === true) return { quem: 'Cláudio (endpoint)', admin: false, cron: false, sync: true };
+    throw new Error('x-sync-token inválido');
   }
   const tok = (event.headers['authorization'] || event.headers['Authorization'] || '').replace(/^Bearer\s+/i, '').trim();
   if (!tok) throw new Error('não autenticado');
@@ -206,7 +218,7 @@ async function rodarProcuracoes(b, ctx, t0) {
   const cfg = (await sb('/rest/v1/rpc/integra_segredos', { method: 'POST', body: '{}' })) || {};
   const cpfGab = so(cfg.cpf_gabriel);
   let clis = await sb('/rest/v1/clientes?select=id,nome,documento,regime,exige_procuracao&status=eq.ativo');
-  clis = clis.filter(c => so(c.documento).length === 14 && c.exige_procuracao !== false);
+  clis = clis.filter(c => so(c.documento).length === 14 && c.exige_procuracao !== false && !bloqueado(c.documento));
   if (b.cliente_id) clis = clis.filter(c => c.id === b.cliente_id);
   else {
     if (!ctx.admin) throw new Error('Só o administrador roda o lote.');
@@ -272,7 +284,7 @@ async function sitfisDe(cli, comp, linha) {
 async function rodarSitfis(b, ctx, t0) {
   const comp = /^\d{4}-\d{2}$/.test(b.competencia || '') ? b.competencia : hojeBR().slice(0, 7);
   let clis = await sb('/rest/v1/clientes?select=id,nome,documento,exige_procuracao&status=eq.ativo');
-  clis = clis.filter(c => so(c.documento).length === 14);
+  clis = clis.filter(c => so(c.documento).length === 14 && !bloqueado(c.documento));
   const linhas = await sb('/rest/v1/controle_situacao_fiscal?select=cliente_id,status,protocolo&competencia=eq.' + comp);
   const lm = {}; linhas.forEach(l => lm[l.cliente_id] = l);
   if (b.cliente_id) clis = clis.filter(c => c.id === b.cliente_id);
@@ -398,6 +410,80 @@ async function rodarCaixa(b, ctx, t0) {
   return { feitos, faltam: Math.max(0, clis.length - feitos.length) };
 }
 
+// ---------- GERAR DAS do Simples (PGDASD/GERARDAS12, com "pagar em"; se recusar, GERARDASCOBRANCA17) ----------
+const dasDataBR = v => { const d = so(v); return d.length === 8 ? d.slice(6, 8) + '/' + d.slice(4, 6) + '/' + d.slice(0, 4) : ''; };
+const dasDataIso = v => { const d = so(v); return d.length === 8 ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) : null; };
+function lerDas(dados) {
+  let L = dados; if (typeof L === 'string') { try { L = JSON.parse(L); } catch (e) { L = null; } }
+  const it = Array.isArray(L) ? L[0] : (L && (L.das || L.Das || L)) || null;
+  if (!it || typeof it !== 'object') return null;
+  let det = it.detalhamento || it.Detalhamento || null; if (Array.isArray(det)) det = det[0];
+  det = det || {};
+  const v = det.valores || det.Valores || {};
+  const n = x => (x == null || x === '' ? null : Number(x));
+  return { pdf: it.pdf || it.PDF || null, numero: det.numeroDocumento || null, vencimento: det.dataVencimento || null, acolhimento: det.dataLimiteAcolhimento || null,
+    principal: n(v.principal), multa: n(v.multa), juros: n(v.juros), total: n(v.total) };
+}
+async function assinar(bucket, path, seg) {
+  const { url, key } = SB();
+  const r = await fetch(url + '/storage/v1/object/sign/' + bucket + '/' + path, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: seg || 604800 }) });
+  const j = await r.json().catch(() => ({}));
+  return j.signedURL ? url + '/storage/v1' + j.signedURL : null;
+}
+async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx) {
+  const doc = so(cli.documento);
+  const dados = { periodoApuracao: periodo }; if (pagarEm) dados.dataConsolidacao = pagarEm;
+  let servico = 'GERARDAS12';
+  let r = await chamar('Emitir', 'PGDASD', 'GERARDAS12', '1.0', doc, dados, 'emissao', cli.id);
+  let das = r.ok ? lerDas(r.dados) : null;
+  const msg1 = r.mensagens || '';
+  if (!das || !das.pdf) {
+    // débito em cobrança ou sem declaração: a Receita define a data (não aceita "pagar em")
+    servico = 'GERARDASCOBRANCA17';
+    const r2 = await chamar('Emitir', 'PGDASD', 'GERARDASCOBRANCA17', '1.0', doc, { periodoApuracao: periodo }, 'emissao', cli.id);
+    const d2 = r2.ok ? lerDas(r2.dados) : null;
+    if (!d2 || !d2.pdf) return { periodo, ok: false, servico: 'GERARDAS12', mensagens: [msg1 ? 'GERARDAS12: ' + msg1 : '', r2.mensagens ? 'GERARDASCOBRANCA17: ' + r2.mensagens : ''].filter(Boolean).join(' || ') || 'O SERPRO não devolveu o PDF.' };
+    r = r2; das = d2;
+  }
+  const mmaaaa = periodo.slice(4, 6) + '-' + periodo.slice(0, 4);
+  const venc = dasDataBR(das.acolhimento || das.vencimento).replace(/\//g, '-');
+  const nome = nomeSeguro('DAS ' + cli.nome + ' ' + mmaaaa + (venc ? ' venc ' + venc : '')) + '.pdf';
+  const path = 'das/' + cli.id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
+  await subir('controle-docs', path, das.pdf);
+  let tarefa_path = null;
+  if (tarefaId) {
+    tarefa_path = 'tarefas/' + tarefaId + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
+    await subir('tarefa-anexos', tarefa_path, das.pdf);
+    await sb('/rest/v1/tarefa_anexos', { method: 'POST', body: JSON.stringify({ tarefa_id: tarefaId, nome_arquivo: nome, storage_path: tarefa_path, tamanho_bytes: Math.round(das.pdf.length * 0.75), uploaded_por: ctx.quem + ' (Integra)' }) });
+  }
+  // mantém o Fechamento do mês coerente, se a linha existir
+  try {
+    const comp = periodo.slice(0, 4) + '-' + periodo.slice(4, 6) + '-01';
+    const p = { das_path: 'controle-docs:' + path, integra_consultado_em: new Date().toISOString() };
+    if (das.total != null) p.valor_das = das.total; const vi = dasDataIso(das.acolhimento || das.vencimento); if (vi) p.vencimento = vi; if (das.numero) p.das_numero = String(das.numero);
+    await sb('/rest/v1/fechamento_mensal?cliente_id=eq.' + cli.id + '&competencia=eq.' + comp + '&regime=eq.simples', { method: 'PATCH', body: JSON.stringify(p) });
+  } catch (e) {}
+  return { periodo, ok: true, servico, numero_documento: das.numero, vencimento: dasDataIso(das.vencimento), acolhimento: dasDataIso(das.acolhimento), principal: das.principal, multa: das.multa, juros: das.juros, total: das.total,
+    nome, pdf_path: 'controle-docs:' + path, tarefa_path, pdf_url: await assinar('controle-docs', path, 604800), aviso: servico === 'GERARDASCOBRANCA17' ? 'Gerado como DAS de cobrança: a data de pagamento é a da Receita. ' + (msg1 ? 'Motivo: ' + msg1 : '') : null };
+}
+async function rodarDas(b, ctx, t0) {
+  let cli = null;
+  if (b.cliente_id) cli = (await sb('/rest/v1/clientes?select=id,nome,documento&id=eq.' + encodeURIComponent(b.cliente_id)))[0];
+  else if (b.cnpj) { const d = so(b.cnpj); cli = (await sb('/rest/v1/clientes?select=id,nome,documento&status=eq.ativo')).find(c => so(c.documento) === d); }
+  if (!cli) throw new Error('Cliente não encontrado no Portal Rodrigues' + (b.cnpj ? ' (CNPJ ' + so(b.cnpj) + ')' : ''));
+  if (bloqueado(cli.documento)) throw new Error(MSG_BLOQ);
+  const periodos = (Array.isArray(b.periodos) ? b.periodos : [b.periodo]).map(p => so(p)).filter(p => /^\d{6}$/.test(p));
+  if (!periodos.length) throw new Error('Informe os períodos no formato AAAAMM.');
+  const pagarEm = so(b.pagar_em || '');
+  if (pagarEm && pagarEm.length !== 8) throw new Error('"pagar_em" no formato AAAAMMDD.');
+  const guias = [], faltam = [];
+  for (const p of periodos) {
+    if (Date.now() - t0 > ORCAMENTO_MS - 3000 && guias.length) { faltam.push(p); continue; }
+    guias.push(await gerarDasUm(cli, p, pagarEm, b.anexar_tarefa_id || null, ctx));
+  }
+  return { cliente: cli.nome, guias, faltam };
+}
+
 // ---------- NFS-e NACIONAL: captação diária das notas (ADN · distribuição por NSU, sem custo) ----------
 // Com a procuração do cliente, o certificado da Rodrigues consulta as NFS-e emitidas e recebidas pelo CNPJ dele
 // (inclusive as emitidas direto no Emissor Nacional). As notas entram em fiscal_notas (mesmo formato da aba Fiscal).
@@ -455,6 +541,7 @@ async function gravarNota(n) {
 }
 async function capturarCliente(cli, st, cred, t0) {
   const cnpj = so(cli.documento);
+  if (bloqueado(cnpj)) return { cliente: cli.nome, novas: 0, canceladas: 0, erro: MSG_BLOQ, pendente: false };
   let nsu = Number(st && st.ult_nsu) || 0, novas = 0, canc = 0, erro = null, pendente = false, paginas = 0;
   try {
     for (;;) {
@@ -493,7 +580,7 @@ async function capturarCliente(cli, st, cred, t0) {
 async function rodarNfseCaptura(b, ctx, t0) {
   const cred = credTls(await segredos());
   let clis = await sb('/rest/v1/clientes?select=id,nome,documento,empresa_id&status=eq.ativo');
-  clis = clis.filter(c => so(c.documento).length === 14);
+  clis = clis.filter(c => so(c.documento).length === 14 && !bloqueado(c.documento));
   if (b.cliente_id) clis = clis.filter(c => c.id === b.cliente_id);
   const est = {}; (await sb('/rest/v1/nfse_captura_estado?select=*')).forEach(e => est[e.cliente_id] = e);
   const hoje = hojeBR();
@@ -531,6 +618,10 @@ exports.handler = async (event) => {
       }
       return out(200, { ok: true, ...r });
     }
+    if (ctx.sync) {
+      if (b.acao !== 'das') return out(403, { erro: 'Pelo x-sync-token só a ação "das" está liberada.' });
+      return out(200, { ok: true, ...(await rodarDas(b, ctx, t0)) });
+    }
     if (b.acao === 'teste') {
       if (!ctx.admin) return out(403, { erro: 'Só o administrador.' });
       // diagnóstico passo a passo (sem expor segredo)
@@ -548,6 +639,7 @@ exports.handler = async (event) => {
     if (b.acao === 'sitfis') return out(200, { ok: true, ...(await rodarSitfis(b, ctx, t0)) });
     if (b.acao === 'servico') return out(200, await rodarServico(b, ctx));
     if (b.acao === 'caixapostal') return out(200, { ok: true, ...(await rodarCaixa(b, ctx, t0)) });
+    if (b.acao === 'das') return out(200, { ok: true, ...(await rodarDas(b, ctx, t0)) });
     if (b.acao === 'nfse_captura') return out(200, { ok: true, ...(await rodarNfseCaptura(b, ctx, t0)) });
     return out(400, { erro: 'ação desconhecida' });
   } catch (e) {

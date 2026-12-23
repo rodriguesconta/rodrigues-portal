@@ -811,7 +811,7 @@ body.modo-app #topo .wrap{max-width:none;padding:0 24px}
     <div class="wrap">
       <h2 class="rv">Sua empresa organizada <span class="serif grad-t">a partir de hoje.</span></h2>
       <p class="sub rv" style="margin:0 auto">Contrate em 3 minutos e faça o onboarding ainda hoje.</p>
-      <div class="cta rv"><a class="btn btn-p" href="#contratar">Começar agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a><a class="btn btn-ghost" id="cta-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">Falar no WhatsApp</a></div>
+      <div class="cta rv"><a class="btn btn-p" href="#contratar">Começar agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a><a class="btn btn-ghost" id="cta-wa" href="https://wa.me/5521994014601?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">Falar no WhatsApp</a></div>
     </div>
   </section>
 
@@ -819,7 +819,7 @@ body.modo-app #topo .wrap{max-width:none;padding:0 24px}
     <div class="wrap">
       <p><b>Portal do Empresário</b> · contabilidade digital da Rodrigues Assessoria.</p>
       <p id="rod-crc">Contabilidade responsável: Rodrigues Assessoria Empresarial RJ Ltda · CNPJ 55.650.943/0001-51.</p>
-      <p><a href="#privacidade" onclick="verPrivacidade();return false">Política de privacidade</a> · <a href="/">rodriguesconta.com.br</a> · <a id="rod-wa" href="https://wa.me/5524999667693?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">WhatsApp</a></p>
+      <p><a href="#privacidade" onclick="verPrivacidade();return false">Política de privacidade</a> · <a href="/">rodriguesconta.com.br</a> · <a id="rod-wa" href="https://wa.me/5521994014601?text=Quero%20saber%20do%20Portal%20do%20Empres%C3%A1rio" rel="noopener">WhatsApp</a></p>
     </div>
   </footer>
 </div>
@@ -853,7 +853,7 @@ body.modo-app #topo .wrap{max-width:none;padding:0 24px}
 const SURL='https://xuzcczbdbgihkurcbepw.supabase.co';
 const SKEY='sb_publishable_7xC7UlKxPMdivffyuXPN2Q_rOjh6O8o';
 const db=supabase.createClient(SURL,SKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'pe-auth'}});
-const CFG={honorario_mensal:'119',whatsapp_atendimento:'5524999667693',checkout_aberto:'0',dia_fechamento:'10',parcelas_max_semestral:'6',parcelas_max_anual:'12'};
+const CFG={honorario_mensal:'119',whatsapp_atendimento:'5521994014601',checkout_aberto:'0',dia_fechamento:'10',parcelas_max_semestral:'6',parcelas_max_anual:'12'};
 const S={sess:null,p:null,tab:'inicio',cache:{}};
 let planoEscolhido='anual';
 
@@ -1042,7 +1042,7 @@ async function fn(nome,body,auth){
   const r=await fetch('/.netlify/functions/'+nome,{method:'POST',headers:h,body:JSON.stringify(body)});
   let j={};try{j=await r.json();}catch(e){j={erro:'Falha de conexão (HTTP '+r.status+').'};}
   if(!r.ok||j.erro)throw new Error(j.erro||('HTTP '+r.status));return j;}
-function wa(texto){return 'https://wa.me/'+so(CFG.whatsapp_atendimento||'5524999667693')+'?text='+encodeURIComponent(texto||'Olá! Vim pelo Portal do Empresário.');}
+function wa(texto){return 'https://wa.me/'+so(CFG.whatsapp_atendimento||'5521994014601')+'?text='+encodeURIComponent(texto||'Olá! Vim pelo Portal do Empresário.');}
 
 // ---------- configuração pública + rastreio ----------
 const crcOk=()=>CFG.crc_responsavel&&!/preencher|000000/i.test(CFG.crc_responsavel);
