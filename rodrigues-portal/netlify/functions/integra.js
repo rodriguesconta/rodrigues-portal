@@ -25,6 +25,7 @@ const MSG_BLOQ = 'CNPJ bloqueado no Portal Rodrigues: a Associação Metodista e
 const GATEWAY = 'https://gateway.apiserpro.serpro.gov.br/integra-contador/v1';
 const AUTH_URL = 'https://autenticacao.sapi.serpro.gov.br/authenticate';
 const ORCAMENTO_MS = 8000; // função síncrona da Netlify: ~10s
+let _T0 = Date.now(); // início da requisição atual
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -131,11 +132,19 @@ async function chamar1(endpoint, idSistema, idServico, versao, contribuinte, dad
     contribuinte: { numero: contribuinte, tipo: contribuinte.length === 11 ? 1 : 2 },
     pedidoDados: { idSistema, idServico, versaoSistema: versao, dados: typeof dados === 'string' ? dados : JSON.stringify(dados || {}) }
   };
-  const r = await fetch(GATEWAY + '/' + endpoint, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + t.access_token, jwt_token: t.jwt_token, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body)
-  });
+  // não deixa a chamada passar do limite da Netlify (evita o 504 "Inactivity Timeout")
+  const resta = ORCAMENTO_MS + 1200 - (Date.now() - _T0);
+  if (resta < 2000) return { ok: false, status: 0, mensagens: 'Sem tempo nesta chamada: tente de novo.', dados: null };
+  const ac = new AbortController(); const tmo = setTimeout(() => ac.abort(), resta - 600);
+  let r;
+  try {
+    r = await fetch(GATEWAY + '/' + endpoint, {
+      method: 'POST', signal: ac.signal,
+      headers: { Authorization: 'Bearer ' + t.access_token, jwt_token: t.jwt_token, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch (e) { clearTimeout(tmo); return { ok: false, status: 0, mensagens: 'O SERPRO demorou para responder (tempo esgotado). Tente de novo.', dados: null }; }
+  clearTimeout(tmo);
   const txt = await r.text();
   let j = {}; try { j = JSON.parse(txt); } catch (e) {}
   const msgs = (j.mensagens || []).map(m => (m.codigo ? m.codigo + ': ' : '') + (m.texto || '')).join(' | ');
@@ -415,14 +424,31 @@ const dasDataBR = v => { const d = so(v); return d.length === 8 ? d.slice(6, 8) 
 const dasDataIso = v => { const d = so(v); return d.length === 8 ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) : null; };
 function lerDas(dados) {
   let L = dados; if (typeof L === 'string') { try { L = JSON.parse(L); } catch (e) { L = null; } }
-  const it = Array.isArray(L) ? L[0] : (L && (L.das || L.Das || L)) || null;
+  if (L && !Array.isArray(L) && typeof L === 'object' && (L.das || L.Das || L.lista)) L = L.das || L.Das || L.lista;
+  const it = Array.isArray(L) ? L[0] : L;
   if (!it || typeof it !== 'object') return null;
-  let det = it.detalhamento || it.Detalhamento || null; if (Array.isArray(det)) det = det[0];
-  det = det || {};
-  const v = det.valores || det.Valores || {};
-  const n = x => (x == null || x === '' ? null : Number(x));
-  return { pdf: it.pdf || it.PDF || null, numero: det.numeroDocumento || null, vencimento: det.dataVencimento || null, acolhimento: det.dataLimiteAcolhimento || null,
-    principal: n(v.principal), multa: n(v.multa), juros: n(v.juros), total: n(v.total) };
+  // procura a chave em qualquer nível (o SERPRO varia entre objeto e lista, e entre "total" e "valorTotal")
+  const achar = (o, re, prof) => { prof = prof || 0; if (!o || typeof o !== 'object' || prof > 6) return null;
+    for (const [k, v] of Object.entries(o)) if (re.test(k) && v != null && typeof v !== 'object' && String(v).trim() !== '') return v;
+    for (const [k, v] of Object.entries(o)) if (k !== 'pdf' && v && typeof v === 'object') { const x = achar(v, re, prof + 1); if (x != null) return x; }
+    return null; };
+  const num = v => { if (v == null || v === '') return null; if (typeof v === 'number') return v; const t = String(v).trim(); const n = /,\d{1,2}$/.test(t) ? parseFloat(t.replace(/\./g, '').replace(',', '.')) : parseFloat(t.replace(/[^\d.-]/g, '')); return isNaN(n) ? null : Math.round(n * 100) / 100; };
+  const pdf = it.pdf || it.PDF || achar(it, /^pdf$/i);
+  return { pdf, numero: achar(it, /^numeroDocumento$|^numeroDas$|^numero$/i), vencimento: achar(it, /^dataVencimento$/i), acolhimento: achar(it, /^dataLimiteAcolhimento$|^dataAcolhimento$/i),
+    principal: num(achar(it, /^principal$|^valorPrincipal$/i)), multa: num(achar(it, /^multa$|^valorMulta$/i)), juros: num(achar(it, /^juros$|^valorJuros$/i)),
+    total: num(achar(it, /^total$|^valorTotal$|^valorTotalDocumento$|^valorDocumento$|^valor$/i)) };
+}
+async function baixarB64(bucket, path) {
+  const { url, key } = SB();
+  const r = await fetch(url + '/storage/v1/object/' + bucket + '/' + path, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+  if (!r.ok) throw new Error('Storage (baixar): ' + r.status);
+  return Buffer.from(await r.arrayBuffer()).toString('base64');
+}
+async function anexarNaTarefa(tarefaId, nome, b64, ctx) {
+  const tp = 'tarefas/' + tarefaId + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
+  await subir('tarefa-anexos', tp, b64);
+  await sb('/rest/v1/tarefa_anexos', { method: 'POST', body: JSON.stringify({ tarefa_id: tarefaId, nome_arquivo: nome, storage_path: tp, tamanho_bytes: Math.round(b64.length * 0.75), uploaded_por: ctx.quem + ' (Integra)' }) });
+  return tp;
 }
 async function assinar(bucket, path, seg) {
   const { url, key } = SB();
@@ -430,15 +456,36 @@ async function assinar(bucket, path, seg) {
   const j = await r.json().catch(() => ({}));
   return j.signedURL ? url + '/storage/v1' + j.signedURL : null;
 }
-async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx) {
+const _dg = d => ({ das_id: d.id, periodo: d.periodo_apuracao, ok: true, servico: d.servico, numero_documento: d.numero_documento, vencimento: d.data_vencimento, acolhimento: d.data_acolhimento,
+  principal: d.principal, multa: d.multa, juros: d.juros, total: d.valor_total, nome: d.nome_arquivo, pdf_path: d.pdf_path, tarefa_id: d.tarefa_id, gerado_em: d.created_at });
+async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx, forcar) {
   const doc = so(cli.documento);
+  const pgIso = pagarEm ? pagarEm.slice(0, 4) + '-' + pagarEm.slice(4, 6) + '-' + pagarEm.slice(6, 8) : null;
+  // 1) já existe DAS desta competência e data de pagamento? reaproveita (cada chamada é cobrada)
+  if (!forcar) {
+    try {
+      const q = '/rest/v1/das_gerados?select=*&cnpj=eq.' + doc + '&periodo_apuracao=eq.' + periodo + '&pdf_path=not.is.null&order=created_at.desc&limit=1&' +
+        (pgIso ? 'data_pagamento=eq.' + pgIso : 'data_pagamento=is.null&created_at=gte.' + hojeBR() + 'T03:00:00Z');
+      const ex = (await sb(q))[0];
+      if (ex) {
+        if (tarefaId && !ex.tarefa_id) {
+          const tp = await anexarNaTarefa(tarefaId, ex.nome_arquivo || 'DAS.pdf', await baixarB64('controle-docs', String(ex.pdf_path).replace(/^controle-docs:/, '')), ctx);
+          await sb('/rest/v1/das_gerados?id=eq.' + ex.id, { method: 'PATCH', body: JSON.stringify({ tarefa_id: tarefaId }) }); ex.tarefa_id = tarefaId; void tp;
+        }
+        return { ..._dg(ex), reaproveitado: true, pdf_url: await assinar('controle-docs', String(ex.pdf_path).replace(/^controle-docs:/, ''), 604800) };
+      }
+    } catch (e) { /* tabela ainda não criada: segue gerando */ }
+  }
   const dados = { periodoApuracao: periodo }; if (pagarEm) dados.dataConsolidacao = pagarEm;
-  let servico = 'GERARDAS12';
-  let r = await chamar('Emitir', 'PGDASD', 'GERARDAS12', '1.0', doc, dados, 'emissao', cli.id);
+  const mei = String(cli.regime || '') === 'mei';
+  let servico = mei ? 'GERARDASPDF21' : 'GERARDAS12';
+  let r = mei ? await chamar('Emitir', 'PGMEI', 'GERARDASPDF21', '1.0', doc, dados, 'emissao', cli.id)     // DAS-MEI (PGMEI), com data de consolidação
+              : await chamar('Emitir', 'PGDASD', 'GERARDAS12', '1.0', doc, dados, 'emissao', cli.id);
   let das = r.ok ? lerDas(r.dados) : null;
   const msg1 = r.mensagens || '';
+  if (mei && (!das || !das.pdf)) return { periodo, ok: false, servico, mensagens: (msg1 ? 'PGMEI: ' + msg1 : 'O SERPRO não devolveu o PDF do DAS-MEI.') };
+  if ((!das || !das.pdf) && Date.now() - _T0 > ORCAMENTO_MS - 2500) return { periodo, ok: false, servico: 'GERARDAS12', mensagens: (msg1 || 'O SERPRO não devolveu o PDF.') + ' (sem tempo para tentar o DAS de cobrança nesta chamada: tente de novo esta competência)' };
   if (!das || !das.pdf) {
-    // débito em cobrança ou sem declaração: a Receita define a data (não aceita "pagar em")
     servico = 'GERARDASCOBRANCA17';
     const r2 = await chamar('Emitir', 'PGDASD', 'GERARDASCOBRANCA17', '1.0', doc, { periodoApuracao: periodo }, 'emissao', cli.id);
     const d2 = r2.ok ? lerDas(r2.dados) : null;
@@ -447,29 +494,40 @@ async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx) {
   }
   const mmaaaa = periodo.slice(4, 6) + '-' + periodo.slice(0, 4);
   const venc = dasDataBR(das.acolhimento || das.vencimento).replace(/\//g, '-');
-  const nome = nomeSeguro('DAS ' + cli.nome + ' ' + mmaaaa + (venc ? ' venc ' + venc : '')) + '.pdf';
+  const nome = nomeSeguro((mei ? 'DAS-MEI ' : 'DAS ') + cli.nome + ' ' + mmaaaa + (venc ? ' venc ' + venc : '')) + '.pdf';
   const path = 'das/' + cli.id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
   await subir('controle-docs', path, das.pdf);
   let tarefa_path = null;
-  if (tarefaId) {
-    tarefa_path = 'tarefas/' + tarefaId + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
-    await subir('tarefa-anexos', tarefa_path, das.pdf);
-    await sb('/rest/v1/tarefa_anexos', { method: 'POST', body: JSON.stringify({ tarefa_id: tarefaId, nome_arquivo: nome, storage_path: tarefa_path, tamanho_bytes: Math.round(das.pdf.length * 0.75), uploaded_por: ctx.quem + ' (Integra)' }) });
-  }
-  // mantém o Fechamento do mês coerente, se a linha existir
+  if (tarefaId) tarefa_path = await anexarNaTarefa(tarefaId, nome, das.pdf, ctx);
+  const reg = { cliente_id: cli.id, cnpj: doc, periodo_apuracao: periodo, data_pagamento: pgIso, numero_documento: das.numero ? String(das.numero) : null,
+    valor_total: das.total, principal: das.principal, multa: das.multa, juros: das.juros, data_vencimento: dasDataIso(das.vencimento), data_acolhimento: dasDataIso(das.acolhimento),
+    pdf_path: 'controle-docs:' + path, nome_arquivo: nome, servico, tarefa_id: tarefaId || null, origem: 'integra', criado_por: ctx.quem };
+  let das_id = null;
+  try { const ins = await sb('/rest/v1/das_gerados', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(reg) }); das_id = ins && ins[0] && ins[0].id; } catch (e) {}
   try {
     const comp = periodo.slice(0, 4) + '-' + periodo.slice(4, 6) + '-01';
     const p = { das_path: 'controle-docs:' + path, integra_consultado_em: new Date().toISOString() };
     if (das.total != null) p.valor_das = das.total; const vi = dasDataIso(das.acolhimento || das.vencimento); if (vi) p.vencimento = vi; if (das.numero) p.das_numero = String(das.numero);
-    await sb('/rest/v1/fechamento_mensal?cliente_id=eq.' + cli.id + '&competencia=eq.' + comp + '&regime=eq.simples', { method: 'PATCH', body: JSON.stringify(p) });
+    await sb('/rest/v1/fechamento_mensal?cliente_id=eq.' + cli.id + '&competencia=eq.' + comp + '&regime=eq.' + (mei ? 'mei' : 'simples'), { method: 'PATCH', body: JSON.stringify(p) });
   } catch (e) {}
-  return { periodo, ok: true, servico, numero_documento: das.numero, vencimento: dasDataIso(das.vencimento), acolhimento: dasDataIso(das.acolhimento), principal: das.principal, multa: das.multa, juros: das.juros, total: das.total,
-    nome, pdf_path: 'controle-docs:' + path, tarefa_path, pdf_url: await assinar('controle-docs', path, 604800), aviso: servico === 'GERARDASCOBRANCA17' ? 'Gerado como DAS de cobrança: a data de pagamento é a da Receita. ' + (msg1 ? 'Motivo: ' + msg1 : '') : null };
+  return { das_id, periodo, ok: true, servico, numero_documento: das.numero, vencimento: dasDataIso(das.vencimento), acolhimento: dasDataIso(das.acolhimento), principal: das.principal, multa: das.multa, juros: das.juros, total: das.total,
+    nome, pdf_path: 'controle-docs:' + path, tarefa_id: tarefaId || null, tarefa_path, pdf_url: await assinar('controle-docs', path, 604800),
+    aviso: servico === 'GERARDASCOBRANCA17' ? 'Gerado como DAS de cobrança: a data de pagamento é a da Receita. ' + (msg1 ? 'Motivo: ' + msg1 : '') : null };
+}
+// anexa um DAS já gerado numa tarefa criada depois (envio sem ter marcado "Criar tarefa")
+async function dasAnexar(b, ctx) {
+  const d = (await sb('/rest/v1/das_gerados?select=*&id=eq.' + encodeURIComponent(b.das_id || '')))[0];
+  if (!d) throw new Error('DAS não encontrado.');
+  if (!b.tarefa_id) throw new Error('Informe a tarefa.');
+  await anexarNaTarefa(b.tarefa_id, d.nome_arquivo || 'DAS.pdf', await baixarB64('controle-docs', String(d.pdf_path).replace(/^controle-docs:/, '')), ctx);
+  await sb('/rest/v1/das_gerados?id=eq.' + d.id, { method: 'PATCH', body: JSON.stringify({ tarefa_id: b.tarefa_id }) });
+  return { das_id: d.id, tarefa_id: b.tarefa_id };
 }
 async function rodarDas(b, ctx, t0) {
+  ctx.t0 = t0;
   let cli = null;
-  if (b.cliente_id) cli = (await sb('/rest/v1/clientes?select=id,nome,documento&id=eq.' + encodeURIComponent(b.cliente_id)))[0];
-  else if (b.cnpj) { const d = so(b.cnpj); cli = (await sb('/rest/v1/clientes?select=id,nome,documento&status=eq.ativo')).find(c => so(c.documento) === d); }
+  if (b.cliente_id) cli = (await sb('/rest/v1/clientes?select=id,nome,documento,regime&id=eq.' + encodeURIComponent(b.cliente_id)))[0];
+  else if (b.cnpj) { const d = so(b.cnpj); cli = (await sb('/rest/v1/clientes?select=id,nome,documento,regime&status=eq.ativo')).find(c => so(c.documento) === d); }
   if (!cli) throw new Error('Cliente não encontrado no Portal Rodrigues' + (b.cnpj ? ' (CNPJ ' + so(b.cnpj) + ')' : ''));
   if (bloqueado(cli.documento)) throw new Error(MSG_BLOQ);
   const periodos = (Array.isArray(b.periodos) ? b.periodos : [b.periodo]).map(p => so(p)).filter(p => /^\d{6}$/.test(p));
@@ -479,9 +537,9 @@ async function rodarDas(b, ctx, t0) {
   const guias = [], faltam = [];
   for (const p of periodos) {
     if (Date.now() - t0 > ORCAMENTO_MS - 3000 && guias.length) { faltam.push(p); continue; }
-    guias.push(await gerarDasUm(cli, p, pagarEm, b.anexar_tarefa_id || null, ctx));
+    guias.push(await gerarDasUm(cli, p, pagarEm, b.anexar_tarefa_id || null, ctx, !!b.forcar));
   }
-  return { cliente: cli.nome, guias, faltam };
+  return { cliente: cli.nome, regime: cli.regime || null, guias, faltam };
 }
 
 // ---------- NFS-e NACIONAL: captação diária das notas (ADN · distribuição por NSU, sem custo) ----------
@@ -489,12 +547,12 @@ async function rodarDas(b, ctx, t0) {
 // (inclusive as emitidas direto no Emissor Nacional). As notas entram em fiscal_notas (mesmo formato da aba Fiscal).
 const zlib = require('zlib');
 const ADN = 'https://adn.nfse.gov.br';
-function getMtls(url, tlsOpt) {
+function getMtls(url, tlsOpt, tempo) {
   return new Promise((ok, er) => {
     const u = new URL(url);
     let req;
     try {
-      req = https.request({ method: 'GET', hostname: u.hostname, path: u.pathname + u.search, agent: false, headers: { Accept: 'application/json' }, ...tlsOpt, timeout: 6000 }, res => {
+      req = https.request({ method: 'GET', hostname: u.hostname, path: u.pathname + u.search, agent: false, headers: { Accept: 'application/json' }, ...tlsOpt, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2', timeout: Math.max(1500, Math.min(5000, tempo || 5000)) }, res => {
         const ch = []; res.on('data', c => ch.push(c)); res.on('end', () => ok({ status: res.statusCode, body: Buffer.concat(ch).toString('utf8') })); res.on('error', er);
       });
     } catch (e) { return er(new Error('Certificado: ' + e.message)); }
@@ -545,17 +603,20 @@ async function capturarCliente(cli, st, cred, t0) {
   let nsu = Number(st && st.ult_nsu) || 0, novas = 0, canc = 0, erro = null, pendente = false, paginas = 0;
   try {
     for (;;) {
-      if (Date.now() - t0 > ORCAMENTO_MS - 1800 || paginas >= 8) { pendente = true; break; }
+      const resta = ORCAMENTO_MS - (Date.now() - t0);
+      if (resta < 2600 || paginas >= 6) { pendente = true; break; }
       paginas++;
-      const r = await getMtls(ADN + '/contribuintes/DFe/' + String(nsu).padStart(20, '0') + '?cnpjConsulta=' + cnpj + '&lote=true', cred);
+      const r = await getMtls(ADN + '/contribuintes/DFe/' + String(nsu).padStart(20, '0') + '?cnpjConsulta=' + cnpj + '&lote=true', cred, resta - 1200);
       let j = null; try { j = JSON.parse(r.body); } catch (e) {}
       if (r.status === 404 || (j && j.StatusProcessamento === 'NENHUM_DOCUMENTO_LOCALIZADO')) break;
       if (r.status !== 200) {
         const m = j ? ((j.Erros || j.erros || []).map(x => x.Descricao || x.descricao || x.Mensagem || x.mensagem || JSON.stringify(x)).join(' | ') || j.message || j.StatusProcessamento) : r.body.slice(0, 200);
         erro = 'HTTP ' + r.status + (m ? ': ' + String(m).slice(0, 300) : ''); break;
       }
-      const lote = (j && j.LoteDFe) || [];
+      // o ADN pode devolver a partir do NSU pedido (inclusive): só conta o que for novo
+      const lote = ((j && j.LoteDFe) || []).filter(d => (Number(d.NSU) || 0) > nsu);
       if (!lote.length) break;
+      const tamLote = ((j && j.LoteDFe) || []).length;
       for (const d of lote) {
         nsu = Math.max(nsu, Number(d.NSU) || 0);
         let xml = ''; try { xml = d.ArquivoXml ? zlib.gunzipSync(Buffer.from(d.ArquivoXml, 'base64')).toString('utf8') : ''; } catch (e) { continue; }
@@ -569,8 +630,9 @@ async function capturarCliente(cli, st, cred, t0) {
           if (ch) { await sb('/rest/v1/fiscal_notas?chave=eq.' + encodeURIComponent(ch), { method: 'PATCH', body: JSON.stringify({ cancelada: true, situacao: /e105102/.test(xml) ? 'Substituída' : 'Cancelada' }) }); canc++; }
         }
       }
+      if (tamLote < 50) break;
     }
-  } catch (e) { erro = e.message; }
+  } catch (e) { erro = /tempo esgotado/i.test(e.message) ? null : e.message; if (!erro) pendente = true; }
   const agora = new Date().toISOString();
   await sb('/rest/v1/nfse_captura_estado?on_conflict=cliente_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
     body: JSON.stringify({ cliente_id: cli.id, ult_nsu: nsu, ult_execucao: agora, ult_erro: erro, pendente, notas: (Number(st && st.notas) || 0) + novas }) });
@@ -589,7 +651,7 @@ async function rodarNfseCaptura(b, ctx, t0) {
   clis.sort((a, c) => String((est[a.id] || {}).ult_execucao || '').localeCompare(String((est[c.id] || {}).ult_execucao || '')));
   const feitos = [];
   for (const c of clis) {
-    if (Date.now() - t0 > ORCAMENTO_MS - 2200) break;
+    if (Date.now() - t0 > ORCAMENTO_MS - 3000) break;
     feitos.push(await capturarCliente(c, est[c.id], cred, t0));
   }
   return { feitos, faltam: Math.max(0, clis.length - feitos.length) + feitos.filter(f => f.pendente).length };
@@ -600,7 +662,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return out(405, { erro: 'Method not allowed' });
   const { url, key, anon } = SB();
   if (!url || !key || !anon) return out(500, { erro: 'Env vars do Supabase não configuradas.' });
-  const t0 = Date.now();
+  const t0 = Date.now(); _T0 = t0;
   let b = {}; try { b = JSON.parse(event.body || '{}'); } catch (e) {}
   let ctx;
   try { ctx = await autorizado(event, b); } catch (e) { return out(401, { erro: e.message }); }
@@ -640,6 +702,7 @@ exports.handler = async (event) => {
     if (b.acao === 'servico') return out(200, await rodarServico(b, ctx));
     if (b.acao === 'caixapostal') return out(200, { ok: true, ...(await rodarCaixa(b, ctx, t0)) });
     if (b.acao === 'das') return out(200, { ok: true, ...(await rodarDas(b, ctx, t0)) });
+    if (b.acao === 'das_anexar') return out(200, { ok: true, ...(await dasAnexar(b, ctx)) });
     if (b.acao === 'nfse_captura') return out(200, { ok: true, ...(await rodarNfseCaptura(b, ctx, t0)) });
     return out(400, { erro: 'ação desconhecida' });
   } catch (e) {

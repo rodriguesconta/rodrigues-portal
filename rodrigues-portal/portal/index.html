@@ -17,6 +17,7 @@ html.pe-boot #boot-sp{display:flex;position:fixed;inset:0;z-index:40;align-items
 #boot-sp img{width:64px;height:64px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:bsp 1.2s ease-in-out infinite alternate}
 #boot-sp i{width:120px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#5EEAD4,transparent);background-size:200% 100%;animation:bsl 1s linear infinite}
 @keyframes bsp{to{transform:scale(1.06)}}@keyframes bsl{from{background-position:200% 0}to{background-position:-200% 0}}
+.cupom-ok{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.8rem;padding:.55rem .75rem;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:14px}.cupom-ok .lnk{background:none;border:0;color:#065f46;text-decoration:underline;cursor:pointer;font:inherit}
 </style>
 <meta name="theme-color" content="#050A1F">
 <meta property="og:type" content="website">
@@ -1142,15 +1143,44 @@ async function rota(){
 // =====================================================================
 const CK=Object.assign({passo:1,plano:'semestral',forma:'cartao'},ss('pe_ck')||{});
 function ckSalvar(){const c=Object.assign({},CK);delete c.senha;delete c.senha2;ss('pe_ck',c);}
-function ckValor(){return valorPlano(CK.plano);}
+function ckCupomOk(){return !!(CK.cupom&&CK.cupom.plano===CK.plano&&CK.cupom.pct>0);}
+function ckValor(){const v=Object.assign({},valorPlano(CK.plano));v.m0=v.m;v.tot0=v.tot;
+  if(ckCupomOk()){const c=CK.cupom,r=x=>Math.round(x*100)/100;v.m=r(v.m0*(1-c.pct/100));
+    v.tot=c.dur&&c.dur<v.meses?r(v.m*c.dur+v.m0*(v.meses-c.dur)):r(v.tot0*(1-c.pct/100));v.cupom=c;}
+  return v;}
+function ckParcTxt(v){const c=v.cupom;return c&&c.dur&&c.dur<v.meses?c.dur+'× '+brl(v.m)+' + '+(v.meses-c.dur)+'× '+brl(v.m0):v.meses+'× '+brl(v.m);}
+function ckAgoraCheio(){const v=ckValor();return v.prep&&CK.forma!=='pix_parcelado'?v.tot0:v.m0;}
+function ckCupomTxt(){const c=CK.cupom;if(!ckCupomOk())return '';const v=valorPlano(CK.plano);
+  return ' Cupom '+c.codigo+': '+String(c.pct).replace('.',',')+'% de desconto sobre o valor cheio de '+brl(v.m)+' por mês'+(!c.dur?'.':CK.plano==='mensal'?', nas '+c.dur+' primeiras mensalidades; a partir da '+(c.dur+1)+'ª, o valor volta ao cheio.':', equivalente a '+c.dur+(c.dur===1?' mês':' meses')+' do primeiro período; a renovação sai com o valor cheio.');}
+async function ckCupomAplicar(cod,silencioso){
+  const inp=$('ck-cupom'),err=$('ck-cupom-err'),bt=$('ck-cupom-bt');
+  cod=String(cod!=null?cod:(inp?inp.value:'')).trim().toUpperCase();
+  if(err)err.textContent='';
+  if(!cod){if(err)err.textContent='Digite o cupom.';return;}
+  if(bt){bt.disabled=true;bt.innerHTML='<span class="spin"></span>';}
+  try{const j=await fn('pe',{acao:'cupom',codigo:cod,plano:CK.plano});
+    if(j&&j.ok){CK.cupom={codigo:j.codigo,pct:Number(j.percentual),dur:j.duracao_meses||null,plano:CK.plano};ckSalvar();ckRender();
+      if(!silencioso)notificar('sucesso','Cupom aplicado',j.codigo+': '+String(j.percentual).replace('.',',')+'% de desconto.');}
+    else{const tinha=CK.cupom;CK.cupom=null;ckSalvar();ckRender();
+      if(silencioso&&tinha)notificar('aviso','Cupom removido','O cupom '+tinha.codigo+' não vale para o plano '+PLANO_NOME[CK.plano]+'.');
+      else{const e2=$('ck-cupom-err'),i2=$('ck-cupom');if(i2)i2.value=cod;if(e2)e2.textContent='Cupom inválido ou esgotado';}}
+  }catch(e){const e2=$('ck-cupom-err');if(e2)e2.textContent=e.message||'Não foi possível conferir o cupom agora.';}
+  finally{const b2=$('ck-cupom-bt');if(b2){b2.disabled=false;b2.textContent='Aplicar';}}
+}
+function ckCupomRemover(){CK.cupom=null;ckSalvar();ckRender();}
+function ckCupomBox(){
+  if(ckCupomOk())return '<div class="cupom-ok"><span><b>'+esc(CK.cupom.codigo)+'</b> aplicado · '+String(CK.cupom.pct).replace('.',',')+'% de desconto'+(CK.cupom.dur?' por '+CK.cupom.dur+(CK.cupom.dur===1?' mês':' meses'):'')+'</span><button type="button" class="lnk" onclick="ckCupomRemover()">Remover</button></div>';
+  return '<div class="fg" style="margin:.8rem 0 0"><label for="ck-cupom">Cupom</label><div style="display:flex;gap:.4rem"><input class="in" id="ck-cupom" autocomplete="off" autocapitalize="characters" maxlength="30" style="text-transform:uppercase" onkeydown="if(event.key===\'Enter\'){event.preventDefault();ckCupomAplicar()}">'+
+    '<button type="button" class="btn" id="ck-cupom-bt" onclick="ckCupomAplicar()">Aplicar</button></div><div class="fe" id="ck-cupom-err"></div></div>';}
 function ckAgora(){const v=ckValor();return v.prep&&CK.forma!=='pix_parcelado'?v.tot:v.m;}
 function ckFormaTxt(){const v=ckValor();return !v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão em até '+v.parc+'x':CK.forma==='pix_parcelado'?'Pix mês a mês ('+v.meses+'×)':'Pix ou boleto único';}
 function ckWa(extra){const P=['Plano','Dados','Contrato','Pagamento'];return wa('Olá! Estou no checkout do Portal do Empresário (etapa '+CK.passo+' de 4: '+P[CK.passo-1]+', plano '+(PLANO_NOME[CK.plano]||'')+') e tenho uma dúvida'+(extra?': '+extra:'.'));}
 function ckResumo(){const v=ckValor();
   return '<div class="card resumo"><div class="num">Resumo</div><h3 style="margin:.3rem 0">Portal do Empresário · '+PLANO_NOME[CK.plano]+'</h3>'+
-  '<table class="tab"><tbody><tr><td>Valor por mês</td><td>'+brl(v.m)+'</td></tr><tr><td>Prazo</td><td>'+(v.prep?v.meses+' meses':'mês a mês')+'</td></tr>'+(v.prep?'<tr><td>Total do período</td><td>'+brl(v.tot)+'</td></tr>':'')+
+  '<table class="tab"><tbody><tr><td>Valor por mês</td><td>'+brl(v.m)+(v.cupom&&v.cupom.dur?'<br><span style="font-size:12.5px;color:var(--muted)">'+(CK.plano==='mensal'?'nas '+v.cupom.dur+' primeiras mensalidades':'por '+v.cupom.dur+(v.cupom.dur===1?' mês':' meses'))+', depois '+brl(v.m0)+'</span>':'')+'</td></tr><tr><td>Prazo</td><td>'+(v.prep?v.meses+' meses':'mês a mês')+'</td></tr>'+(v.prep?'<tr><td>Total do período</td><td>'+brl(v.tot)+'</td></tr>':'')+
   '<tr><td>Pagamento</td><td>'+ckFormaTxt()+'</td></tr>'+
-  '<tr><td><b>Pagar agora</b></td><td style="font-size:18px">'+brl(ckAgora())+'</td></tr></tbody></table>'+
+  (v.cupom?'<tr><td>Valor cheio</td><td><s style="color:var(--muted)">'+brl(ckAgoraCheio())+'</s></td></tr><tr><td>Desconto ('+esc(v.cupom.codigo)+' · '+String(v.cupom.pct).replace('.',',')+'%)</td><td style="color:#15803d">− '+brl(ckAgoraCheio()-ckAgora())+'</td></tr>':'')+
+  '<tr><td><b>Pagar agora</b></td><td style="font-size:18px">'+brl(ckAgora())+'</td></tr></tbody></table>'+ckCupomBox()+
   '<p style="font-size:13px;color:var(--muted);margin:.7rem 0 0">Contabilidade responsável: Rodrigues Assessoria'+(crcOk()?' · '+esc(CFG.crc_responsavel):'')+'.</p></div>';}
 function ckRender(){
   const box=$('ck');
@@ -1165,7 +1195,7 @@ function ckRender(){
   if(CK.passo===1){
     const ord=['semestral','mensal','anual'].filter(p=>planosAtivos().includes(p));
     corpo='<h1 style="font-size:26px">Escolha o plano</h1>'+
-      ord.map(p=>{const v=valorPlano(p);return '<label class="opc"><input type="radio" name="ck-plano" value="'+p+'"'+(CK.plano===p?' checked':'')+' onchange="CK.plano=this.value;planoEscolhido=null;CK.forma=valorPlano(this.value).prep?\'cartao\':\'pix_boleto\';ckSalvar();ckRender()">'+
+      ord.map(p=>{const v=valorPlano(p);return '<label class="opc"><input type="radio" name="ck-plano" value="'+p+'"'+(CK.plano===p?' checked':'')+' onchange="CK.plano=this.value;planoEscolhido=null;CK.forma=valorPlano(this.value).prep?\'cartao\':\'pix_boleto\';ckSalvar();ckRender();if(CK.cupom&&CK.cupom.plano!==CK.plano)ckCupomAplicar(CK.cupom.codigo,true)">'+
         '<span><b>'+PLANO_NOME[p]+' — '+brl(v.m)+'/mês</b>'+(p==='semestral'?' <span class="pill ok" style="margin-left:.3rem">mais escolhido</span>':'')+'<br><span style="color:var(--muted);font-size:14px">'+
         (v.prep?brl(v.tot)+' por '+v.meses+' meses · cartão em até '+v.parc+'x ou Pix/boleto único':'sem fidelidade · cartão, Pix ou boleto, mês a mês')+'</span></span></label>';}).join('')+
       '<div class="card" style="margin-top:6px"><b>Incluso em todos:</b> DAS todo mês, fechamento do mês até o dia 10 (fiscal, pró-labore e contábil), escrituração, documentos e atendimento por chamado.</div>';
@@ -1190,7 +1220,7 @@ function ckRender(){
     corpo='<h1 style="font-size:26px">Pagamento</h1>'+(v.prep?
       '<label class="opc"><input type="radio" name="ck-forma" value="cartao"'+(CK.forma==='cartao'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Cartão de crédito</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' à vista ou em até '+v.parc+'x · acesso liberado na hora</span></span></label>'+
       '<label class="opc"><input type="radio" name="ck-forma" value="pix_boleto"'+(CK.forma==='pix_boleto'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix ou boleto único</b><br><span style="color:var(--muted);font-size:14px">'+brl(v.tot)+' de uma vez · Pix libera na hora, boleto em até 2 dias úteis</span></span></label>'+
-      '<label class="opc"><input type="radio" name="ck-forma" value="pix_parcelado"'+(CK.forma==='pix_parcelado'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix mês a mês · '+v.meses+'× '+brl(v.m)+'</b><br><span style="color:var(--muted);font-size:14px">A 1ª agora, pelo Pix. As outras '+(v.meses-1)+' já ficam no portal com vencimento mensal (compromisso de '+v.meses+' meses).</span></span></label>':
+      '<label class="opc"><input type="radio" name="ck-forma" value="pix_parcelado"'+(CK.forma==='pix_parcelado'?' checked':'')+' onchange="CK.forma=this.value;CK._formaEscolhida=1;ckSalvar();ckRender()"><span><b>Pix mês a mês · '+ckParcTxt(v)+'</b><br><span style="color:var(--muted);font-size:14px">A 1ª agora, pelo Pix. As outras '+(v.meses-1)+' já ficam no portal com vencimento mensal (compromisso de '+v.meses+' meses).</span></span></label>':
       '<div class="opc" style="cursor:default"><span><b>1ª mensalidade: '+brl(v.m)+'</b><br><span style="color:var(--muted);font-size:14px">Cartão, Pix ou boleto, à sua escolha na tela do Mercado Pago. As próximas mensalidades chegam pelo portal, com Pix.</span></span></div>')+
       msg('info','Pagamento seguro no Mercado Pago','Você vai para a página do Mercado Pago e volta para o portal. Não guardamos o número do seu cartão.')+'<div id="ck-pg-err"></div>';
   }
@@ -1204,10 +1234,12 @@ function ckRender(){
 }
 function ckContratoTexto(){
   const v=ckValor();const t=String(CFG.contrato_texto||'(contrato indisponível — recarregue a página)');
-  const cond=!v.prep?'Plano Mensal: '+brl(v.m)+' por mês, sem prazo mínimo, a partir da confirmação do primeiro pagamento.':
-    'Plano '+PLANO_NOME[CK.plano]+': '+v.meses+' meses a partir da confirmação do pagamento, equivalentes a '+brl(v.m)+' por mês, total de '+brl(v.tot)+(CK.forma==='pix_parcelado'?', em '+v.meses+' parcelas mensais de '+brl(v.m)+' pelo Pix.':' pago de uma vez.');
-  const m={nome:CK.nome,cpf:CK.cpf,email:CK.email,razao:CK.razao||'',cnpj:CK.cnpj,plano:PLANO_NOME[CK.plano],meses:v.meses,valor_mensal:brl(v.m),valor_total:brl(v.tot),condicoes:cond,
-    forma:!v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão de crédito, em até '+v.parc+'x':CK.forma==='pix_parcelado'?'Pix mês a mês, em '+v.meses+' parcelas de '+brl(v.m):'Pix ou boleto, pagamento único',
+  const cond=(!v.prep?'Plano Mensal: '+brl(v.m)+' por mês, sem prazo mínimo, a partir da confirmação do primeiro pagamento.':
+    'Plano '+PLANO_NOME[CK.plano]+': '+v.meses+' meses a partir da confirmação do pagamento, equivalentes a '+brl(v.m)+' por mês, total de '+brl(v.tot)+(CK.forma==='pix_parcelado'?', em '+v.meses+' parcelas mensais de '+brl(v.m)+' pelo Pix.':' pago de uma vez.'))+ckCupomTxt();
+  const parc=v.cupom&&v.cupom.dur&&v.cupom.dur<v.meses&&v.prep?v.meses+' parcelas: as '+v.cupom.dur+' primeiras de '+brl(v.m)+' e as demais de '+brl(v.m0):v.meses+' parcelas de '+brl(v.m);
+  const cond2=v.cupom&&v.cupom.dur&&v.cupom.dur<v.meses&&v.prep?'Plano '+PLANO_NOME[CK.plano]+': '+v.meses+' meses a partir da confirmação do pagamento, total de '+brl(v.tot)+(CK.forma==='pix_parcelado'?', em '+parc+', mensais, pelo Pix.':' pago de uma vez.')+ckCupomTxt():cond;
+  const m={nome:CK.nome,cpf:CK.cpf,email:CK.email,razao:CK.razao||'',cnpj:CK.cnpj,plano:PLANO_NOME[CK.plano],meses:v.meses,valor_mensal:brl(v.m),valor_total:brl(v.tot),condicoes:cond2,
+    forma:!v.prep?'cartão, Pix ou boleto, mês a mês':CK.forma==='cartao'?'cartão de crédito, em até '+v.parc+'x':CK.forma==='pix_parcelado'?'Pix mês a mês, em '+parc:'Pix ou boleto, pagamento único',
     multa:(CFG.multa_cancelamento_pct||'0')+'%',dia_fechamento:CFG.dia_fechamento||'10',contador:CFG.contador_responsavel||'',crc:CFG.crc_responsavel||'',versao:CFG.contrato_versao||'',data:new Date().toLocaleString('pt-BR').slice(0,16)};
   return t.replace(/\{\{(\w+)\}\}/g,(a,k)=>m[k]!=null?String(m[k]):a);
 }
@@ -1255,7 +1287,7 @@ async function ckAvancar(){
   try{
     if(!CK.senha){CK.passo=2;ckRender();notificar('aviso','Digite a senha de novo','Por segurança, a senha não fica salva no navegador.');return;}
     const u=ls('pe_utm')||{};
-    const j=await fn('pe',{acao:'checkout',nome:CK.nome,cpf:CK.cpf,email:CK.email,whatsapp:CK.whatsapp,senha:CK.senha,cnpj:CK.cnpj,razao:CK.razao,plano:CK.plano,forma:CK.forma,
+    const j=await fn('pe',{acao:'checkout',nome:CK.nome,cpf:CK.cpf,email:CK.email,whatsapp:CK.whatsapp,senha:CK.senha,cnpj:CK.cnpj,razao:CK.razao,plano:CK.plano,forma:CK.forma,cupom:ckCupomOk()?CK.cupom.codigo:null,
       aceite:true,versao:CFG.contrato_versao,utm:u,lead_id:u.lead_id||null,endereco:CK.end||{},site:CK.site||''});
     evento('AddPaymentInfo',{value:j.valor,currency:'BRL'});
     try{await db.auth.signInWithPassword({email:CK.email.trim().toLowerCase(),password:CK.senha});}catch(e){}

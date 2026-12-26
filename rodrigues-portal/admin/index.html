@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rodrigues Assessoria Contábil</title>
+<title>Rodrigues Assessoria Empresarial</title>
 <link rel="icon" href="/assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -4402,7 +4402,7 @@ async function enviarCobrancaWhatsApp(id,nome,telefone){
   if(!tel){alerta('alerta-cob','Cliente sem telefone cadastrado.','e');return;}
   const {data:cob}=await db.from('cobrancas').select('*').eq('id',id).single();
   if(!cob?.pix_qr_code){alerta('alerta-cob','Pix não gerado para esta cobrança. Clique em Transmitir cobranças primeiro.','e');return;}
-  const msg=`Olá, ${nome}! 👋\n\nSua cobrança de honorários contábeis está disponível.\n\n💰 *Valor:* R$ ${parseFloat(cob.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})}\n📅 *Vencimento:* ${fmtDt(cob.data_vencimento)}\n\n🔵 *Pix Copia e Cola:*\n${cob.pix_qr_code}\n\nEm caso de dúvidas, entre em contato conosco.\n\n*Rodrigues Assessoria Contábil*`;
+  const msg=`Olá, ${nome}! 👋\n\nSua cobrança de honorários contábeis está disponível.\n\n💰 *Valor:* R$ ${parseFloat(cob.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})}\n📅 *Vencimento:* ${fmtDt(cob.data_vencimento)}\n\n🔵 *Pix Copia e Cola:*\n${cob.pix_qr_code}\n\nEm caso de dúvidas, entre em contato conosco.\n\n*Rodrigues Assessoria Empresarial*`;
   try{
     const r=await fetch(EVOL_URL+'/message/sendText/'+EVOL_INSTANCE,{
       method:'POST',
@@ -5348,7 +5348,7 @@ async function enviarIrpfWhatsApp(id){
   if(!codigoPix){alerta('alerta-irpf','Gere o Pix primeiro.','e');return;}
   const tel=(c.telefone||'').replace(/\D/g,'');
   if(!tel){alerta('alerta-irpf','Cliente sem telefone cadastrado.','e');return;}
-  const msg=`Olá, ${c.nome}! 👋\n\nSua cobrança do *IRPF ${c.ano||new Date().getFullYear()}* está disponível.\n\n💰 *Valor:* R$ ${parseFloat(c.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})}\n\n🔵 *Pix Copia e Cola:*\n${codigoPix}\n\nEm caso de dúvidas, entre em contato conosco.\n\n*Rodrigues Assessoria Contábil*`;
+  const msg=`Olá, ${c.nome}! 👋\n\nSua cobrança do *IRPF ${c.ano||new Date().getFullYear()}* está disponível.\n\n💰 *Valor:* R$ ${parseFloat(c.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})}\n\n🔵 *Pix Copia e Cola:*\n${codigoPix}\n\nEm caso de dúvidas, entre em contato conosco.\n\n*Rodrigues Assessoria Empresarial*`;
   try{
     const r=await fetch(EVOL_URL+'/message/sendText/'+EVOL_INSTANCE,{
       method:'POST',
@@ -7736,7 +7736,8 @@ async function excluirAnexo(id,path){
 let _envArquivos=[];
 async function prepararEnvio(tarefaId){
   const t=todasTarefas.find(x=>x.id===tarefaId);
-  if(!t){alert('Tarefa não encontrada');return;}
+  if(!t){notificar('erro','Tarefa não encontrada','');return;}
+  t._das=await _dasDaTarefa(tarefaId);
   document.getElementById('env-tarefa-id').value=tarefaId;
 
   const emails=[t.cliente_email];
@@ -7744,11 +7745,11 @@ async function prepararEnvio(tarefaId){
   document.getElementById('env-emails').innerHTML=emails.filter(Boolean).map(e=>'<span style="background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:4px;font-size:12px;margin-right:4px">'+e+'</span>').join('')||'<span style="color:#dc2626">Nenhum email cadastrado</span>';
 
   const comp=t.competencia||'';
-  const compFmt=mesAnterior(comp);
-  document.getElementById('env-assunto').value='[Rodrigues Assessoria] '+(t.obrigacao_nome||t.titulo)+(compFmt?' - Competência '+compFmt:'');
+  const compFmt=t._das?t._das.comp:mesAnterior(comp);
+  document.getElementById('env-assunto').value=t._das?(t._das.mei?'DAS do MEI — competência ':'DAS do Simples Nacional — competência ')+t._das.comp+' — '+(t.cliente_nome||''):'[Rodrigues Assessoria] '+(t.obrigacao_nome||t.titulo)+(compFmt?' - Competência '+compFmt:'');
 
   // Mostrar seletor COM/SEM MOVIMENTO apenas para DAS Simples Nacional
-  const isDAS=(t.obrigacao_nome||'').toLowerCase().includes('das')&&(t.obrigacao_nome||'').toLowerCase().includes('simples');
+  const isDAS=!!t._das||(t.obrigacao_nome||'').toLowerCase().includes('das')&&(t.obrigacao_nome||'').toLowerCase().includes('simples');
   document.getElementById('env-movimento-wrap').classList.toggle('hidden',!isDAS);
   document.getElementById('env-movimento').value='com_movimento';
 
@@ -7777,7 +7778,7 @@ function atualizarEmailMovimento(){
   const tarefaId=document.getElementById('env-tarefa-id').value;
   const t=todasTarefas.find(x=>x.id===tarefaId);if(!t)return;
   const comp=t.competencia||'';
-  const compFmt=mesAnterior(comp);
+  const compFmt=t._das?t._das.comp:mesAnterior(comp);
   const mov=document.getElementById('env-movimento').value;
   gerarEmailPreview(t,compFmt,mov);
 }
@@ -7790,9 +7791,11 @@ function gerarEmailPreview(t,compFmt,movimento){
   let cor={bg:'#f1f5f9',border:'#cbd5e1',label:'#475569',valor:'#334155'};
   let descricao;
   if(movimento==='com_movimento'){
-    subtitulo='Guia DAS — Simples Nacional';
+    const _mei=!!(t._das&&t._das.mei);
+    subtitulo=_mei?'Guia DAS — MEI':'Guia DAS — Simples Nacional';
     cor={bg:'#e6f1fb',border:'#85b7eb',label:'#0c447c',valor:'#185fa5'};
-    descricao='Segue em anexo a <strong>guia DAS</strong> referente ao Simples Nacional'+(comp?' da competência '+comp:'')+'. O pagamento garante a regularidade fiscal da empresa.';
+    descricao=_mei?'Segue em anexo a <strong>guia DAS do MEI</strong>'+(comp?' da competência '+comp:'')+'. O pagamento mantém o MEI regular e garante os benefícios do INSS.'
+                  :'Segue em anexo a <strong>guia DAS</strong> referente ao Simples Nacional'+(comp?' da competência '+comp:'')+'. O pagamento garante a regularidade fiscal da empresa.';
   }else if(movimento==='sem_movimento'){
     subtitulo='Declaração sem movimento';
     cor={bg:'#f1f5f9',border:'#cbd5e1',label:'#475569',valor:'#334155'};
@@ -7814,7 +7817,12 @@ function gerarEmailPreview(t,compFmt,movimento){
     cor={bg:'#f1f5f9',border:'#cbd5e1',label:'#475569',valor:'#334155'};
     descricao='Segue em anexo o documento referente a <strong>'+(t.obrigacao_nome||t.titulo)+'</strong>'+(comp?' — competência '+comp:'')+'.';
   }
-  const venc=t.data_prazo?fmtDt(t.data_prazo):'';
+  const venc=t._das&&t._das.venc?fmtDt(t._das.venc):t.data_prazo?fmtDt(t.data_prazo):'';
+  const dasBox=t._das&&movimento==='com_movimento'?'<div style="background:#e6f1fb;border:1px solid #85b7eb;border-radius:8px;padding:14px;margin-bottom:18px"><table style="width:100%;font-size:13px;color:#0c447c;border-collapse:collapse">'+
+    '<tr><td style="padding:3px 0">Competência</td><td style="text-align:right;font-weight:bold">'+t._das.comp+'</td></tr>'+
+    '<tr><td style="padding:3px 0">Valor</td><td style="text-align:right;font-weight:bold;font-size:17px;color:#185fa5">'+(t._das.valor>0?fmt(t._das.valor):'—')+'</td></tr>'+
+    '<tr><td style="padding:3px 0">'+(t._das.pagar?'Pagar até':'Vencimento')+'</td><td style="text-align:right;font-weight:bold">'+(venc||'—')+'</td></tr>'+
+    (t._das.numero?'<tr><td style="padding:3px 0">Nº do documento</td><td style="text-align:right">'+t._das.numero+'</td></tr>':'')+'</table></div>':'';
   // Botão(ões) "Visualizar Arquivo" — link assinado (30 dias) de cada anexo
   let btnArquivo='';
   if(typeof _envArquivos!=='undefined'&&_envArquivos.length){
@@ -7826,13 +7834,13 @@ function gerarEmailPreview(t,compFmt,movimento){
   document.getElementById('env-preview').innerHTML=
     '<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;font-family:Arial,Helvetica,sans-serif">'+
       '<div style="background:#ffffff;padding:20px;text-align:center;border-bottom:3px solid #4A6BD4">'+
-        '<img src="'+LOGO+'" alt="Rodrigues Assessoria Contábil" style="height:46px;display:inline-block">'+
+        '<img src="'+LOGO+'" alt="Rodrigues Assessoria Empresarial" style="height:46px;display:inline-block">'+
         '<div style="font-size:12px;color:#64748b;margin-top:6px">'+subtitulo+'</div>'+
       '</div>'+
       '<div style="padding:24px">'+
         '<p style="font-size:14px;color:#334155;margin:0 0 14px">Prezado(a) <strong>'+(t.cliente_nome||'Cliente')+'</strong>,</p>'+
         '<p style="font-size:14px;color:#334155;line-height:1.6;margin:0 0 18px">'+descricao+'</p>'+
-        (venc?'<div style="background:'+cor.bg+';border:1px solid '+cor.border+';border-radius:8px;padding:14px;margin-bottom:18px">'+
+        dasBox+(venc&&!dasBox?'<div style="background:'+cor.bg+';border:1px solid '+cor.border+';border-radius:8px;padding:14px;margin-bottom:18px">'+
           '<div style="font-size:11px;color:'+cor.label+';text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px">Vencimento</div>'+
           '<div style="font-size:18px;color:'+cor.valor+';font-weight:bold">'+venc+'</div>'+
         '</div>':'')+
@@ -7841,7 +7849,7 @@ function gerarEmailPreview(t,compFmt,movimento){
       '</div>'+
       '<div style="border-top:1px solid #e2e8f0;padding:16px 24px;background:#f8fafc">'+
         '<div style="font-size:13px;color:#334155">Atenciosamente,</div>'+
-        '<div style="font-size:13px;color:#1e293b;font-weight:bold">Rodrigues Assessoria Contábil</div>'+
+        '<div style="font-size:13px;color:#1e293b;font-weight:bold">Rodrigues Assessoria Empresarial</div>'+
         '<div style="font-size:11px;color:#64748b;margin-top:2px">(21) 99401-4601 · contato@rodriguesconta.com.br</div>'+
       '</div>'+
     '</div>';
@@ -7879,6 +7887,7 @@ async function confirmarEnvio(){
   const htmlBody=document.getElementById('env-preview').innerHTML;
 
   if(!assunto){err.textContent='Preencha o assunto.';err.classList.remove('hidden');return;}
+  {const _t=todasTarefas.find(x=>x.id===document.getElementById('env-tarefa-id').value);if(_t&&_t._das&&!(_t._das.valor>0)&&document.getElementById('env-movimento').value!=='sem_movimento'){err.textContent='Valor do DAS não lido: confira o PDF e informe o valor antes de enviar.';err.classList.remove('hidden');return;}}
 
   // Buscar anexos e gerar URLs assinadas
   const {data:anexos}=await db.from('tarefa_anexos').select('*').eq('tarefa_id',tarefaId);
@@ -7938,7 +7947,7 @@ async function confirmarEnvio(){
       const {data:cliWa}=await db.from('clientes').select('telefone,nome').eq('id',t.cliente_id).single();
       let telWa=(cliWa?.telefone||'').replace(/\D/g,'');
       if(telWa.startsWith('55')&&telWa.length>11)telWa=telWa.slice(2); // wa-send soma o 55
-      const compWa=mesAnterior(t.competencia||'')||'';
+      const compWa=(t._das&&t._das.comp)||mesAnterior(t.competencia||'')||'';
       const obrWa=t.obrigacao_nome||t.titulo||'';
       // O template documento_enviado leva UM documento no cabeçalho (regra da Meta).
       // Para entregar TODOS os anexos com segurança (inclusive fora da janela de 24h),
@@ -8132,7 +8141,7 @@ async function analisarComIA(){
     const listaNomes=clis.map(c=>c.nome).join(', ');
     const hoje=new Date().toISOString().split('T')[0];
 
-    const systemPrompt=`Você é um assistente contábil especializado da Rodrigues Assessoria Contábil.
+    const systemPrompt=`Você é um assistente contábil especializado da Rodrigues Assessoria Empresarial.
 Sua função é analisar mensagens recebidas (WhatsApp, email, etc.) e extrair as informações para criar uma demanda/tarefa avulsa.
 
 CLIENTES ATIVOS DA BASE:
@@ -8728,7 +8737,7 @@ async function propVincularClientes(){
 function propWhats(id){
   const p=_props.find(x=>x.id===id);if(!p||!p.contato_tel)return;
   let t=soDigitos(p.contato_tel);if(t.length<=11)t='55'+t;
-  const msg='Olá'+(p.contato_nome?', '+p.contato_nome.split(' ')[0]:'')+'! Tudo bem? Aqui é da Rodrigues Assessoria Contábil. Segue a proposta de serviços contábeis para a '+p.nome+'. Fico à disposição para qualquer dúvida!';
+  const msg='Olá'+(p.contato_nome?', '+p.contato_nome.split(' ')[0]:'')+'! Tudo bem? Aqui é da Rodrigues Assessoria Empresarial. Segue a proposta de serviços contábeis para a '+p.nome+'. Fico à disposição para qualquer dúvida!';
   window.open('https://wa.me/'+t+'?text='+encodeURIComponent(msg),'_blank');
 }
 
@@ -10050,48 +10059,97 @@ async function abrirGerarDas(cliId,comp){
   _gd={clis,sel:new Set(comp?[comp]:[]),res:[]};
   const meses=Array.from({length:18},(_,i)=>_fisMesAnt(mesAtual(),i+1)).reverse();
   _ctlEdit={tipo:'gdas'};
-  _abrirCtl('🧾 Gerar DAS do Simples (Integra)','Sem "Sou humano": a guia sai direto da Receita, com multa e juros até a data de pagamento.',
-    '<div class="fg"><label for="gd-cli">Cliente</label><select id="gd-cli" class="si" style="width:100%"><option value="">Escolha o cliente…</option>'+clis.map(c=>'<option value="'+c.id+'"'+(c.id===cliId?' selected':'')+'>'+_esc(c.nome)+' · '+_esc(c.documento)+(c.regime&&c.regime!=='simples_nacional'?' · '+_esc(c.regime):'')+'</option>').join('')+'</select></div>'+
+  _abrirCtl('🧾 Gerar DAS (Integra)','Sem "Sou humano": a guia sai direto da Receita, com multa e juros até a data de pagamento. Simples Nacional sai pelo PGDAS-D; MEI sai pelo PGMEI (o sistema escolhe pelo regime do cliente).',
+    '<div class="fg"><label for="gd-cli">Cliente</label><select id="gd-cli" class="si" style="width:100%" onchange="gdCliInfo()"><option value="">Escolha o cliente…</option>'+clis.map(c=>'<option value="'+c.id+'"'+(c.id===cliId?' selected':'')+'>'+_esc(c.nome)+' · '+_esc(c.documento)+(c.regime==='mei'?' · MEI':c.regime&&c.regime!=='simples_nacional'?' · '+_esc(c.regime):'')+'</option>').join('')+'</select><div id="gd-cli-info" style="font-size:12px;color:#64748b;margin-top:.3rem"></div></div>'+
     '<div class="fg"><label>Competências <span style="font-weight:400;color:#94a3b8">(marque uma ou várias)</span></label><div class="gd-meses">'+meses.map(m=>'<button type="button" class="gd-m'+(_gd.sel.has(m)?' on':'')+'" data-m="'+m+'" onclick="gdToggle(this)">'+nomeMesS(m)+'</button>').join('')+'</div></div>'+
     '<div class="fr"><div class="fg"><label for="gd-pagar">Pagar em <span style="font-weight:400;color:#94a3b8">(opcional: recalcula multa e juros até a data)</span></label><input type="date" id="gd-pagar" min="'+new Date().toISOString().slice(0,10)+'"></div>'+
-    '<div class="fg"><label style="display:flex;gap:.45rem;align-items:center;margin-top:1.6rem;cursor:pointer"><input type="checkbox" id="gd-tarefa" checked style="width:auto"> Criar tarefa com o PDF para enviar ao cliente pelo Portal</label></div></div>'+
+    '<div class="fg"><label style="display:flex;gap:.45rem;align-items:center;margin-top:1.6rem;cursor:pointer"><input type="checkbox" id="gd-tarefa" checked style="width:auto"> Já criar a tarefa com o PDF (o envio ao cliente funciona com ou sem)</label></div></div>'+
     '<div id="gd-res"></div><div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.4rem"><button type="button" class="btn btn-primary" id="gd-btn" onclick="gdGerar()">⚡ Gerar DAS</button></div>','');
   document.getElementById('m-ctl-salvar').style.display='none';
   document.querySelector('#m-ctl .modal').style.maxWidth='720px';
+  gdCliInfo();
 }
+function gdCliInfo(){const el=document.getElementById('gd-cli-info');if(!el)return;const c=_gd.clis.find(x=>x.id===document.getElementById('gd-cli').value);
+  el.innerHTML=!c?'':c.regime==='mei'?'<b style="color:#0e7490">MEI</b>: a guia sai pelo PGMEI (DAS-MEI), com a data de pagamento.':c.regime==='simples_nacional'?'Simples Nacional: a guia sai pelo PGDAS-D.':'<span style="color:#b45309">Regime "'+_esc(c.regime||'não informado')+'": confira se o cliente é do Simples antes de gerar.</span>';}
 function gdToggle(b){const m=b.dataset.m;if(_gd.sel.has(m)){_gd.sel.delete(m);b.classList.remove('on');}else{_gd.sel.add(m);b.classList.add('on');}}
 async function gdGerar(){
   const cliId=document.getElementById('gd-cli').value,c=_gd.clis.find(x=>x.id===cliId);
-  const comps=[..._gd.sel].sort(),pagar=document.getElementById('gd-pagar').value,tarefa=document.getElementById('gd-tarefa').checked;
+  const comps=[..._gd.sel].sort(),pagar=document.getElementById('gd-pagar').value;
   if(!c){notificar('aviso','Escolha o cliente','');return;}
   if(!comps.length){notificar('aviso','Marque pelo menos uma competência','');return;}
   if(pagar&&pagar<new Date().toISOString().slice(0,10)){notificar('aviso','Data de pagamento no passado','Use hoje ou uma data futura.');return;}
-  if(!await confirmarCusto('Gerar DAS — '+c.nome,[['Emissão de DAS (GERARDAS12)',comps.length,_preco('emissao')]],'Competências: '+comps.map(nomeMesS).join(', ')+(pagar?' · pagar em '+fmtDt(pagar):'')+'. Se a Receita recusar (débito em cobrança), tenta o DAS de cobrança automaticamente (+'+fmt(_preco('emissao'))+' por guia).'))return;
-  const btn=document.getElementById('gd-btn'),box=document.getElementById('gd-res');btn.disabled=true;
-  box.innerHTML='<div class="gd-list"></div>';const L=box.firstChild;
-  for(const m of comps){
-    const row=document.createElement('div');row.className='gd-row';row.innerHTML='<b>'+nomeMes(m)+'</b><span>⏳ Gerando…</span>';L.appendChild(row);
-    try{
-      let tarId=null;
-      if(tarefa){const {data:t,error}=await db.from('tarefas').insert([{titulo:'DAS (Simples Nacional) - '+c.nome+' - '+nomeMesS(m)+(pagar?' · pagar em '+fmtDt(pagar).slice(0,5):''),descricao:'DAS gerado pelo Integra'+(pagar?' para pagamento em '+fmtDt(pagar):'')+'. Competência '+nomeMes(m)+'.',
-        data_prazo:pagar||new Date().toISOString().slice(0,10),cliente_id:c.id,prioridade:'urgente',responsavel:(userNome||userEmail||'Administrador'),tipo:'avulsa',status:'pendente',competencia:mesAtual()}]).select('id').single();
-        if(error)throw new Error('Não criou a tarefa: '+error.message);tarId=t.id;}
-      const j=await _integraCall({acao:'das',cliente_id:c.id,periodos:[_PA(m)],pagar_em:pagar?pagar.replace(/-/g,''):'',anexar_tarefa_id:tarId});
-      const g=(j.guias||[])[0]||{ok:false,mensagens:'Sem resposta'};g._tar=tarId;g._m=m;_gd.res.push(g);
-      if(!g.ok){if(tarId)await db.from('tarefas').delete().eq('id',tarId);const l=_serproLer(g.mensagens||'');row.innerHTML='<b>'+nomeMes(m)+'</b><span class="gd-er">'+_esc(l.titulo+(l.texto?' — '+l.texto:''))+'</span>';continue;}
-      row.innerHTML='<b>'+nomeMes(m)+'</b><span><b>'+fmt(g.total)+'</b>'+(g.multa||g.juros?' <small>(principal '+fmt(g.principal)+' · multa '+fmt(g.multa||0)+' · juros '+fmt(g.juros||0)+')</small>':'')+'<br><small>Pagar até '+fmtDt(g.acolhimento||g.vencimento)+(g.numero_documento?' · nº '+_esc(g.numero_documento):'')+(g.aviso?' · <span style="color:#b45309">'+_esc(g.aviso)+'</span>':'')+'</small></span>'+
-        '<span class="gd-ac"><button type="button" class="btn btn-sm" onclick="fechBaixar(\''+String(g.pdf_path).replace(/'/g,"\\'")+'\')">📄 PDF</button>'+(tarId?'<button type="button" class="btn btn-sm btn-primary" onclick="gdEnviar(\''+tarId+'\')">📧 Enviar ao cliente</button>':'')+'</span>';
-    }catch(e){row.innerHTML='<b>'+nomeMes(m)+'</b><span class="gd-er">'+_esc(e.message)+'</span>';}
-  }
-  btn.disabled=false;btn.textContent='⚡ Gerar de novo';
-  const ok=_gd.res.filter(g=>g.ok).length;notificar(ok===comps.length?'sucesso':ok?'aviso':'erro','DAS: '+ok+' de '+comps.length+' gerado(s)',ok?'Cada guia ficou numa tarefa com o PDF, pronta para enviar ao cliente.':'Veja a mensagem da Receita em cada competência.');
+  const _mei=c.regime==='mei';
+  if(!await confirmarCusto('Gerar '+(_mei?'DAS-MEI':'DAS')+' — '+c.nome,[[_mei?'Emissão de DAS-MEI (PGMEI)':'Emissão de DAS (GERARDAS12)',comps.length,_preco('emissao')]],'Competências: '+comps.map(nomeMesS).join(', ')+(pagar?' · pagar em '+fmtDt(pagar):'')+'. DAS já gerado com a mesma data é reaproveitado, sem custo.'+(_mei?'':' Se a Receita recusar (débito em cobrança), tenta o DAS de cobrança (+'+fmt(_preco('emissao'))+').')))return;
+  _gd.c=c;_gd.pagar=pagar;_gd.tarefa=document.getElementById('gd-tarefa').checked;_gd.res={};
+  const box=document.getElementById('gd-res');box.innerHTML='<div class="gd-list" id="gd-list">'+comps.map(m=>'<div class="gd-row" id="gd-r-'+m+'"><b>'+nomeMes(m)+'</b><span style="color:#64748b">na fila…</span><span class="gd-ac"></span></div>').join('')+'</div>';
+  const btn=document.getElementById('gd-btn');btn.disabled=true;
+  for(const m of comps)await gdUm(m,false); // uma competência por requisição, em sequência (evita o 504)
+  btn.disabled=false;btn.textContent='⚡ Gerar outras competências';
+  const R=Object.values(_gd.res),ok=R.filter(g=>g.ok).length;
+  notificar(ok===comps.length?'sucesso':ok?'aviso':'erro','DAS: '+ok+' de '+comps.length+' pronto(s)',ok?'Confira o valor de cada guia e clique em Enviar ao cliente.':'Veja a mensagem da Receita em cada competência.');
   if(typeof carregarFechamento==='function'&&document.getElementById('tar-fech-container')&&!document.getElementById('tar-fech-container').classList.contains('hidden'))carregarFechamento();
 }
-async function gdEnviar(tarId){
-  const {data:t}=await db.from('tarefas_completas').select('*').eq('id',tarId).maybeSingle();if(!t){notificar('erro','Tarefa não encontrada','');return;}
-  if(!todasTarefas.find(x=>x.id===tarId))todasTarefas.push(t);
-  fecharModal('m-ctl');await prepararEnvio(tarId);
+async function gdUm(m,forcar){
+  const c=_gd.c,pagar=_gd.pagar,row=document.getElementById('gd-r-'+m);if(!row)return;
+  row.innerHTML='<b>'+nomeMes(m)+'</b><span>⏳ Gerando…</span><span class="gd-ac"></span>';
+  let tarId=null;
+  try{
+    if(_gd.tarefa)tarId=await _gdCriarTarefa(c,m,pagar);
+    const j=await _integraCall({acao:'das',cliente_id:c.id,periodos:[_PA(m)],pagar_em:pagar?pagar.replace(/-/g,''):'',anexar_tarefa_id:tarId,forcar:!!forcar});
+    const g=(j.guias||[])[0]||{ok:false,mensagens:(j.faltam||[]).length?'Sem tempo nesta chamada: tente de novo.':'Sem resposta'};
+    if(!g.ok){if(tarId)await db.from('tarefas').delete().eq('id',tarId);g.tarefa_id=null;}
+    else if(g.reaproveitado&&tarId&&g.tarefa_id!==tarId){await db.from('tarefas').delete().eq('id',tarId);}
+    g._m=m;_gd.res[m]=g;
+  }catch(e){if(tarId)await db.from('tarefas').delete().eq('id',tarId).then(()=>{},()=>{});_gd.res[m]={ok:false,mensagens:e.message,_m:m};}
+  gdLinha(m);
 }
+function gdLinha(m){
+  const g=_gd.res[m],row=document.getElementById('gd-r-'+m);if(!row||!g)return;
+  if(!g.ok){const l=_serproLer(g.mensagens||'');row.innerHTML='<b>'+nomeMes(m)+'</b><span class="gd-er">'+_esc(l.titulo+(l.texto?' — '+l.texto:''))+'</span><span class="gd-ac"><button type="button" class="btn btn-sm" onclick="gdUm(\''+m+'\',false)">↻ Tentar de novo</button></span>';return;}
+  const lido=Number(g.total)>0;
+  row.innerHTML='<b>'+nomeMes(m)+'</b><span>'+(lido?'<b>'+fmt(g.total)+'</b>'+(g.multa||g.juros?' <small>(principal '+fmt(g.principal||0)+' · multa '+fmt(g.multa||0)+' · juros '+fmt(g.juros||0)+')</small>':''):'<b class="gd-er">Valor não lido: confira o PDF</b>')+
+    '<br><small>Pagar até '+(g.acolhimento||g.vencimento?fmtDt(g.acolhimento||g.vencimento):'—')+(g.numero_documento?' · nº '+_esc(g.numero_documento):'')+(g.reaproveitado?' · <span style="color:#0e7490">já gerado em '+_dtBR(g.gerado_em,true)+', reaproveitado sem custo</span>':'')+(g.aviso?' · <span style="color:#b45309">'+_esc(g.aviso)+'</span>':'')+'</small></span>'+
+    '<span class="gd-ac"><button type="button" class="btn btn-sm" onclick="fechBaixar(\''+String(g.pdf_path).replace(/'/g,"\\'")+'\')">📄 PDF</button>'+
+    (lido?'<button type="button" class="btn btn-sm btn-primary" onclick="gdEnviar(\''+m+'\')">📧 Enviar ao cliente</button>':'<button type="button" class="btn btn-sm" onclick="gdInformarValor(\''+m+'\')">Conferi o PDF: informar valor</button>')+
+    (g.reaproveitado?'<button type="button" class="btn btn-sm" onclick="gdUm(\''+m+'\',true)" title="Gera uma nova guia (cobrada)">Gerar de novo</button>':'')+'</span>';
+}
+async function _gdCriarTarefa(c,m,pagar){
+  const {data:t,error}=await db.from('tarefas').insert([{titulo:(c.regime==='mei'?'DAS-MEI - ':'DAS (Simples Nacional) - ')+c.nome+' - '+nomeMesS(m)+(pagar?' · pagar em '+fmtDt(pagar).slice(0,5):''),descricao:'DAS gerado pelo Integra'+(pagar?' para pagamento em '+fmtDt(pagar):'')+'. Competência '+nomeMes(m)+'.',
+    data_prazo:pagar||new Date().toISOString().slice(0,10),cliente_id:c.id,prioridade:'urgente',responsavel:(userNome||userEmail||'Administrador'),tipo:'avulsa',status:'pendente',competencia:mesAtual()}]).select('id').single();
+  if(error)throw new Error('Não criou a tarefa: '+error.message);return t.id;
+}
+function gdInformarValor(m){
+  const g=_gd.res[m];if(!g)return;
+  dlgValor('Valor do DAS de '+nomeMes(m),'Abra o PDF e digite o valor total que aparece na guia.',async v=>{
+    g.total=v;if(g.das_id){const {error}=await db.from('das_gerados').update({valor_total:v,valor_conferido_por:(userNome||userEmail||'')}).eq('id',g.das_id);if(error){notificar('erro','Não salvou o valor',error.message);return;}}
+    gdLinha(m);notificar('sucesso','Valor conferido','Agora o envio ao cliente está liberado.');});
+}
+function dlgValor(tit,txt,cb){
+  let ov=document.getElementById('m-valor');if(!ov){ov=document.createElement('div');ov.id='m-valor';ov.className='overlay';document.body.appendChild(ov);}
+  ov.innerHTML='<div class="modal" style="max-width:400px"><h2 style="margin-bottom:.3rem">'+_esc(tit)+'</h2><p style="font-size:12.5px;color:#64748b;margin-bottom:.7rem">'+_esc(txt)+'</p><div class="fg"><label for="mv-v">Valor total (R$)</label><input id="mv-v" inputmode="decimal" placeholder="0,00"></div><p class="err hidden" id="mv-e"></p>'+
+    '<div class="ma"><button class="btn btn-sm" id="mv-n">Cancelar</button><button class="btn btn-sm btn-primary" id="mv-s">Salvar valor</button></div></div>';
+  ov.classList.remove('hidden');const fim=()=>ov.classList.add('hidden');
+  document.getElementById('mv-n').onclick=fim;
+  document.getElementById('mv-s').onclick=()=>{const t=document.getElementById('mv-v').value.trim();const v=/,\d{1,2}$/.test(t)?parseFloat(t.replace(/\./g,'').replace(',','.')):parseFloat(t.replace(/[^\d.]/g,''));
+    if(!(v>0)){const e=document.getElementById('mv-e');e.textContent='Digite um valor maior que zero.';e.classList.remove('hidden');return;}fim();cb(Math.round(v*100)/100);};
+  setTimeout(()=>document.getElementById('mv-v').focus(),30);
+}
+async function gdEnviar(m){
+  const g=_gd.res[m];if(!g||!g.ok)return;
+  if(!(Number(g.total)>0)){notificar('aviso','Confira o valor antes de enviar','O valor do DAS não foi lido. Abra o PDF e informe o valor.');return;}
+  try{
+    if(!g.tarefa_id){ // sem "Criar tarefa": cria agora e anexa o PDF já gerado (todo envio fica no histórico)
+      if(!g.das_id){notificar('erro','Não dá para enviar','Rode o SQL do pacote 2i (tabela das_gerados) e gere de novo.');return;}
+      const tid=await _gdCriarTarefa(_gd.c,m,_gd.pagar);await _integraCall({acao:'das_anexar',das_id:g.das_id,tarefa_id:tid});g.tarefa_id=tid;
+    }
+    const {data:t}=await db.from('tarefas_completas').select('*').eq('id',g.tarefa_id).maybeSingle();if(!t){notificar('erro','Tarefa não encontrada','');return;}
+    const k=todasTarefas.findIndex(x=>x.id===g.tarefa_id);if(k>=0)todasTarefas[k]=t;else todasTarefas.push(t);
+    fecharModal('m-ctl');await prepararEnvio(g.tarefa_id);
+  }catch(e){notificar('erro','Não preparou o envio',_esc(e.message));}
+}
+// dados do DAS da tarefa (competência, valor e vencimento certos no e-mail e no WhatsApp)
+async function _dasDaTarefa(tid){try{const {data}=await db.from('das_gerados').select('*').eq('tarefa_id',tid).order('created_at',{ascending:false}).limit(1);const d=data&&data[0];if(!d)return null;
+  const p=String(d.periodo_apuracao||'');return {comp:p.slice(4,6)+'/'+p.slice(0,4),mei:d.servico==='GERARDASPDF21',valor:Number(d.valor_total)||0,venc:d.data_acolhimento||d.data_vencimento||null,numero:d.numero_documento||'',pagar:d.data_pagamento};}catch(e){return null;}}
 // ---------- Captação diária das NFS-e no Portal Nacional (ADN) ----------
 function _fechNotasBox(r){
   const n=r._notas||{v:0,q:0,nac:0},cap=r._cap,recF=r._recFiscal||0,dif=Math.round(((n.v||0)-recF)*100)/100;
@@ -10105,6 +10163,7 @@ function fechUsarNotas(id){const r=_fechRow(id);if(!r)return;const dif=Math.roun
   const aj=document.getElementById('fm-aj'),j=document.getElementById('fm-just');if(aj)aj.value=dif;if(j&&!j.value)j.value='Notas captadas no Portal Nacional (NFS-e)';fechRecalc();
   notificar('info','Ajuste preenchido','Confira e clique em Conferir receita.');}
 async function fechCapturar(cliId,btn){
+  if(!await confirmarCusto('Buscar notas no Portal Nacional',[['Consulta de NFS-e no Portal Nacional (ADN)',1,0]],'Consulta gratuita: o Portal Nacional não cobra. Busca as notas emitidas e recebidas desde a última busca.'))return;
   const t0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='⏳ Buscando...';}
   try{const j=await _integraCall({acao:'nfse_captura',cliente_id:cliId});const f=(j.feitos||[])[0]||{};
     if(f.erro)notificar('aviso','Portal Nacional',_esc(/procura|represent|autoriz|403/i.test(f.erro)?'Sem procuração para NFS-e: o cliente precisa autorizar a Rodrigues no serviço NFS-e (portal da Receita › Controle de acesso).':f.erro));
@@ -10113,6 +10172,7 @@ async function fechCapturar(cliId,btn){
   }catch(e){notificar('erro','Portal Nacional — não deu certo',_esc(e.message));if(btn){btn.disabled=false;btn.textContent=t0;}}
 }
 async function fechCapturarTodos(btn){
+  if(!await confirmarCusto('Buscar notas de todas as empresas no Portal Nacional',[['Consulta de NFS-e no Portal Nacional (ADN)',(_fech.rows||[]).length||1,0]],'Consulta gratuita: o Portal Nacional não cobra. Roda em partes de até 10 segundos; pode levar alguns minutos. A busca automática já roda todo dia às 6h.'))return;
   const t0=btn.textContent;btn.disabled=true;let novas=0,erros=0,feitos=0;
   try{for(let i=0;i<40;i++){btn.textContent='⏳ Buscando notas... '+feitos;const j=await _integraCall({acao:'nfse_captura'});(j.feitos||[]).forEach(f=>{feitos++;novas+=f.novas||0;if(f.erro)erros++;});if(!j.faltam||!(j.feitos||[]).length)break;}
     notificar(erros?'aviso':'sucesso','Portal Nacional',feitos+' empresa(s) consultada(s) · '+novas+' nota(s) nova(s)'+(erros?' · '+erros+' sem acesso (procuração NFS-e)':'')+'.');
@@ -10924,13 +10984,14 @@ function confirmarCusto(titulo,itens,obs){
   return new Promise(ok=>{
     let ov=document.getElementById('m-custo');
     if(!ov){ov=document.createElement('div');ov.id='m-custo';ov.className='overlay';document.body.appendChild(ov);}
-    const L=(itens||[]).filter(i=>i[1]>0);const tot=L.reduce((s,i)=>s+i[1]*i[2],0);
-    ov.innerHTML='<div class="modal" style="max-width:480px" role="dialog" aria-modal="true" aria-labelledby="mc-tit"><h2 id="mc-tit" style="margin-bottom:.2rem">⚡ Confirmar consulta no SERPRO</h2>'+
+    const L=(itens||[]).filter(i=>i[1]>0);const tot=L.reduce((s,i)=>s+i[1]*i[2],0);/* gasto previsto */
+    const _tx=(titulo+' '+L.map(i=>i[0]).join(' ')).toLowerCase(),_acao=/transmi/.test(_tx)?'transmissão':/emiss|gerar|gera /.test(_tx)?'geração':'consulta';
+    ov.innerHTML='<div class="modal" style="max-width:480px" role="dialog" aria-modal="true" aria-labelledby="mc-tit"><h2 id="mc-tit" style="margin-bottom:.2rem">Confirmar '+_acao+'</h2>'+
       '<div style="font-size:12.5px;color:#64748b;margin-bottom:.8rem">'+_esc(titulo)+'</div>'+
       '<table style="width:100%;font-size:13px;border-collapse:collapse">'+L.map(i=>'<tr><td style="padding:.35rem 0;border-bottom:1px solid #f1f5f9">'+_esc(i[0])+'</td><td style="text-align:right;color:#64748b;white-space:nowrap;padding:.35rem .4rem;border-bottom:1px solid #f1f5f9">'+i[1]+' × '+fmt(i[2])+'</td><td style="text-align:right;font-weight:600;white-space:nowrap;border-bottom:1px solid #f1f5f9">'+fmt(i[1]*i[2])+'</td></tr>').join('')+
       '<tr><td style="padding:.5rem 0;font-weight:700">Previsão de custo</td><td></td><td style="text-align:right;font-weight:800;font-size:16px;color:#0f172a">'+fmt(tot)+'</td></tr></table>'+
-      '<div style="font-size:11.5px;color:#64748b;margin-top:.3rem">Cobrado pelo SERPRO no contrato da Rodrigues. Consulta que dá erro não é cobrada.'+(obs?' '+_esc(obs):'')+'</div>'+
-      '<div class="ma"><button class="btn btn-sm" id="mc-nao">Cancelar</button><button class="btn btn-primary btn-sm" id="mc-sim">Confirmar e consultar</button></div></div>';
+      '<div style="font-size:11.5px;color:#64748b;margin-top:.3rem">'+(tot>0?'Gasto previsto, cobrado pelo SERPRO no contrato da Rodrigues. Chamada que dá erro não é cobrada.':'Sem custo.')+(obs?' '+_esc(obs):'')+'</div>'+
+      '<div class="ma"><button class="btn btn-sm" id="mc-nao">Cancelar</button><button class="btn btn-primary btn-sm" id="mc-sim">Confirmar '+_acao+'</button></div></div>';
     ov.classList.remove('hidden');
     const fim=v=>{ov.classList.add('hidden');ok(v);};
     document.getElementById('mc-nao').onclick=()=>fim(false);document.getElementById('mc-sim').onclick=()=>fim(true);

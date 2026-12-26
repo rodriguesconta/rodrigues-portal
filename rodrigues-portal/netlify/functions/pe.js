@@ -115,6 +115,11 @@ async function checkout(b, event) {
   if (b.plano === 'mensal') b.forma = 'pix_boleto';
   if (!['cartao', 'pix_boleto', 'pix_parcelado'].includes(b.forma)) throw new Erro('Escolha a forma de pagamento.');
   if (b.aceite !== true) throw new Erro('É preciso aceitar o contrato e a política de privacidade.');
+  const cupom = String(b.cupom || '').trim().toUpperCase().slice(0, 30) || null;
+  if (cupom) {   // confere antes de criar o acesso (a validação que vale é a do pe_checkout_criar)
+    const cv = await rpc('pe_cupom_validar', { p_codigo: cupom, p_plano: b.plano });
+    if (!cv || !cv.ok) throw new Erro('Cupom inválido ou esgotado. Remova o cupom para continuar.');
+  }
   if (b.versao && cfg.contrato_versao && b.versao !== cfg.contrato_versao) throw new Erro('O contrato foi atualizado. Recarregue a página e leia a nova versão.', 409);
 
   const ip = String(event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '').split(',')[0].trim();
@@ -143,7 +148,7 @@ async function checkout(b, event) {
     const end = b.endereco || {};
     r = await rpc('pe_checkout_criar', { p: {
       nome, cpf: so(b.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'), email, whatsapp: so(b.whatsapp), cnpj: so(b.cnpj),
-      razao: String(b.razao || '').trim().slice(0, 150), plano: b.plano, forma: b.forma, user_id: userId,
+      razao: String(b.razao || '').trim().slice(0, 150), plano: b.plano, forma: b.forma, user_id: userId, cupom,
       utm: b.utm && typeof b.utm === 'object' ? b.utm : null, lead_id: /^[0-9a-f-]{36}$/i.test(b.lead_id || '') ? b.lead_id : null,
       ip, user_agent: String(event.headers['user-agent'] || '').slice(0, 300),
       cidade: end.municipio || null, uf: end.uf || null, cep: so(end.cep) || null, rua: end.logradouro || null, numero: end.numero || null,
@@ -155,7 +160,7 @@ async function checkout(b, event) {
   }
 
   const pref = await mp('/checkout/preferences', { method: 'POST', body: JSON.stringify({
-    items: [{ id: 'portal-' + r.plano, title: 'Portal do Empresário — plano ' + r.plano + (!r.prepago ? ' (1ª mensalidade)' : r.forma === 'pix_parcelado' ? ' (parcela 1/' + r.meses + ')' : r.forma === 'cartao' ? '' : ' (pagamento único)'),
+    items: [{ id: 'portal-' + r.plano, title: 'Portal do Empresário — plano ' + r.plano + (r.cupom ? ' · cupom ' + r.cupom : '') + (!r.prepago ? ' (1ª mensalidade)' : r.forma === 'pix_parcelado' ? ' (parcela 1/' + r.meses + ')' : r.forma === 'cartao' ? '' : ' (pagamento único)'),
               quantity: 1, unit_price: Number(r.cobrar), currency_id: 'BRL' }],
     payer: { name: nome.split(' ')[0], surname: nome.split(' ').slice(1).join(' '), email, identification: { type: 'CPF', number: so(b.cpf) } },
     payment_methods: !r.prepago
@@ -239,6 +244,21 @@ async function convidar(b, event) {
 }
 
 // =====================================================================
+// cupom: confere no servidor (a tabela de cupons nunca vai ao navegador)
+const _tentCupom = new Map();
+async function cupomValidar(b, event) {
+  const ip = String(event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '').split(',')[0].trim() || '-';
+  const agora = Date.now(), t = (_tentCupom.get(ip) || []).filter(x => agora - x < 600e3);
+  if (t.length >= 10) throw new Erro('Muitas tentativas. Tente de novo em alguns minutos.', 429);
+  t.push(agora); _tentCupom.set(ip, t);
+  const codigo = String(b.codigo || '').trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,30}$/.test(codigo)) return { ok: false, erro: 'Cupom inválido ou esgotado' };
+  if (!['mensal', 'semestral', 'anual'].includes(b.plano)) throw new Erro('Escolha o plano.');
+  const r = await rpc('pe_cupom_validar', { p_codigo: codigo, p_plano: b.plano });
+  return r && r.ok ? { ok: true, codigo: r.codigo, percentual: Number(r.percentual), duracao_meses: r.duracao_meses } : { ok: false, erro: 'Cupom inválido ou esgotado' };
+}
+
+// =====================================================================
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: 'OK' };
   if (event.httpMethod !== 'POST') return out(405, { erro: 'Use POST' });
@@ -248,6 +268,7 @@ exports.handler = async (event) => {
   try {
     if (b.acao === 'checkout') return out(200, await checkout(b, event));
     if (b.acao === 'pix') return out(200, await pix(b, event));
+    if (b.acao === 'cupom') return out(200, await cupomValidar(b, event));
     if (b.acao === 'convidar') return out(200, await convidar(b, event));
     return out(400, { erro: 'ação desconhecida' });
   } catch (e) {

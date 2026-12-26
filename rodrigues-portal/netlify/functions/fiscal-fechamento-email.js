@@ -52,7 +52,7 @@ exports.handler = async (event) => {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'Rodrigues Assessoria Contábil <' + FROM + '>',
+        from: 'Rodrigues Assessoria Empresarial <' + FROM + '>',
         to: para,
         reply_to: cfg.email_reply_to || undefined,
         subject: String(b.assunto || 'Faturamento — levantamento das notas emitidas').slice(0, 200),
