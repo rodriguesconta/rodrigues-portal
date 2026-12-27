@@ -10055,6 +10055,7 @@ async function abrirGerarDas(cliId,comp){
   if(!_integraPronto()){notificar('aviso','Integra Contador não configurado','Configure em Controle › ⚙ Integra Contador.');return;}
   const {data:cl}=await db.from('clientes').select('id,nome,documento,regime').eq('status','ativo').order('nome').limit(2000);
   const clis=(cl||[]).filter(c=>soDigitos(c.documento).length===14&&!_bloqDoc(c.documento));
+  if(!window._feriadosExtra){try{const {data:fe}=await db.from('feriados').select('data,descricao').gte('data',_hojeSP().slice(0,4)+'-01-01');window._feriadosExtra=fe||[];}catch(e){window._feriadosExtra=[];}}
   const base=comp||_fisMesAnt(mesAtual(),1);
   _gd={clis,sel:new Set(comp?[comp]:[]),res:[]};
   const meses=Array.from({length:18},(_,i)=>_fisMesAnt(mesAtual(),i+1)).reverse();
@@ -10062,36 +10063,71 @@ async function abrirGerarDas(cliId,comp){
   _abrirCtl('🧾 Gerar DAS (Integra)','Sem "Sou humano": a guia sai direto da Receita, com multa e juros até a data de pagamento. Simples Nacional sai pelo PGDAS-D; MEI sai pelo PGMEI (o sistema escolhe pelo regime do cliente).',
     '<div class="fg"><label for="gd-cli">Cliente</label><select id="gd-cli" class="si" style="width:100%" onchange="gdCliInfo()"><option value="">Escolha o cliente…</option>'+clis.map(c=>'<option value="'+c.id+'"'+(c.id===cliId?' selected':'')+'>'+_esc(c.nome)+' · '+_esc(c.documento)+(c.regime==='mei'?' · MEI':c.regime&&c.regime!=='simples_nacional'?' · '+_esc(c.regime):'')+'</option>').join('')+'</select><div id="gd-cli-info" style="font-size:12px;color:#64748b;margin-top:.3rem"></div></div>'+
     '<div class="fg"><label>Competências <span style="font-weight:400;color:#94a3b8">(marque uma ou várias)</span></label><div class="gd-meses">'+meses.map(m=>'<button type="button" class="gd-m'+(_gd.sel.has(m)?' on':'')+'" data-m="'+m+'" onclick="gdToggle(this)">'+nomeMesS(m)+'</button>').join('')+'</div></div>'+
-    '<div class="fr"><div class="fg"><label for="gd-pagar">Pagar em <span style="font-weight:400;color:#94a3b8">(opcional: recalcula multa e juros até a data)</span></label><input type="date" id="gd-pagar" min="'+new Date().toISOString().slice(0,10)+'"></div>'+
+    '<div class="fr"><div class="fg"><label for="gd-pagar">Pagar em <span style="font-weight:400;color:#94a3b8">(opcional: recalcula multa e juros até a data)</span></label><input type="date" id="gd-pagar" min="'+_hojeSP()+'" onchange="gdDataInfo()"><div id="gd-pagar-info" style="font-size:12px;margin-top:.25rem"></div></div>'+
     '<div class="fg"><label style="display:flex;gap:.45rem;align-items:center;margin-top:1.6rem;cursor:pointer"><input type="checkbox" id="gd-tarefa" checked style="width:auto"> Já criar a tarefa com o PDF (o envio ao cliente funciona com ou sem)</label></div></div>'+
     '<div id="gd-res"></div><div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.4rem"><button type="button" class="btn btn-primary" id="gd-btn" onclick="gdGerar()">⚡ Gerar DAS</button></div>','');
   document.getElementById('m-ctl-salvar').style.display='none';
   document.querySelector('#m-ctl .modal').style.maxWidth='720px';
   gdCliInfo();
 }
+// ---------- dia útil (fuso America/Sao_Paulo) ----------
+function _hojeSP(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function _pascoa(a){const b=a%19,c=Math.floor(a/100),d=a%100,e=Math.floor(c/4),f=c%4,g=Math.floor((c+8)/25),h=Math.floor((c-g+1)/3),i=(19*b+c-e-h+15)%30,k=Math.floor(d/4),l=d%4,m=(32+2*f+2*k-i-l)%7,n=Math.floor((b+11*i+22*m)/451),mes=Math.floor((i+m-7*n+114)/31),dia=((i+m-7*n+114)%31)+1;return new Date(Date.UTC(a,mes-1,dia));}
+const _ferCache={};
+function _feriadosNac(a){if(_ferCache[a])return _ferCache[a];const iso=d=>d.toISOString().slice(0,10),P=_pascoa(a),mv=n=>iso(new Date(P.getTime()+n*864e5));
+  const f={};['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'].forEach(x=>f[a+'-'+x]='feriado nacional');
+  f[mv(-48)]='Carnaval';f[mv(-47)]='Carnaval';f[mv(-2)]='Sexta-feira Santa';f[mv(60)]='Corpus Christi';
+  (window._feriadosExtra||[]).forEach(x=>{if(String(x.data).slice(0,4)===String(a))f[String(x.data).slice(0,10)]=x.descricao||'feriado';});
+  return _ferCache[a]=f;}
+function _naoUtil(iso){const d=new Date(iso+'T12:00:00Z'),w=d.getUTCDay();if(w===0)return 'domingo';if(w===6)return 'sábado';return _feriadosNac(d.getUTCFullYear())[iso]||'';}
+function _proxDiaUtil(iso){let d=new Date(iso+'T12:00:00Z');for(let i=0;i<15&&_naoUtil(d.toISOString().slice(0,10));i++)d=new Date(d.getTime()+864e5);return d.toISOString().slice(0,10);}
 function gdCliInfo(){const el=document.getElementById('gd-cli-info');if(!el)return;const c=_gd.clis.find(x=>x.id===document.getElementById('gd-cli').value);
-  el.innerHTML=!c?'':c.regime==='mei'?'<b style="color:#0e7490">MEI</b>: a guia sai pelo PGMEI (DAS-MEI), com a data de pagamento.':c.regime==='simples_nacional'?'Simples Nacional: a guia sai pelo PGDAS-D.':'<span style="color:#b45309">Regime "'+_esc(c.regime||'não informado')+'": confira se o cliente é do Simples antes de gerar.</span>';}
+  const pg=document.getElementById('gd-pagar');
+  if(c&&c.regime==='mei'&&pg&&!pg.value){pg.value=_proxDiaUtil(_hojeSP());}
+  el.innerHTML=!c?'':c.regime==='mei'?'<b style="color:#0e7490">MEI</b>: a guia sai pelo PGMEI (DAS-MEI). "Pagar em" já vem com hoje ou o próximo dia útil (a Receita recusa sábado, domingo e feriado).':c.regime==='simples_nacional'?'Simples Nacional: a guia sai pelo PGDAS-D.':'<span style="color:#b45309">Regime "'+_esc(c.regime||'não informado')+'": confira se o cliente é do Simples antes de gerar.</span>';}
+function gdDataInfo(){const pg=document.getElementById('gd-pagar'),el=document.getElementById('gd-pagar-info');if(!pg||!el)return;
+  const v=pg.value,nu=v?_naoUtil(v):'';
+  el.innerHTML=nu?'<span style="color:#b45309">'+fmtDt(v)+' é '+_esc(nu)+'. Próximo dia útil: <b>'+fmtDt(_proxDiaUtil(v))+'</b> <button type="button" class="btn btn-sm" style="padding:.1rem .5rem" onclick="document.getElementById(\'gd-pagar\').value=\''+_proxDiaUtil(v)+'\';gdDataInfo()">Usar</button></span>':'';}
+// confere a data antes de chamar o SERPRO (MEI: só dia útil); devolve a data a usar ou null se a pessoa cancelar
+async function gdDataOk(c){
+  const pg=document.getElementById('gd-pagar');let v=pg?pg.value:'';
+  if(v&&v<_hojeSP()){notificar('aviso','Data de pagamento no passado','Use hoje ou uma data futura.');return null;}
+  if(c&&c.regime==='mei'){
+    if(!v){v=_proxDiaUtil(_hojeSP());if(pg)pg.value=v;}
+    const nu=_naoUtil(v);
+    if(nu){const prox=_proxDiaUtil(v);
+      if(!await confirmar('Data de pagamento não é dia útil',fmtDt(v)+' é '+nu+', e a Receita recusa o DAS-MEI com essa data. Usar o próximo dia útil, '+fmtDt(prox)+'?','Usar '+fmtDt(prox)))return null;
+      v=prox;if(pg)pg.value=v;gdDataInfo();}
+  }
+  return {v};
+}
 function gdToggle(b){const m=b.dataset.m;if(_gd.sel.has(m)){_gd.sel.delete(m);b.classList.remove('on');}else{_gd.sel.add(m);b.classList.add('on');}}
 async function gdGerar(){
   const cliId=document.getElementById('gd-cli').value,c=_gd.clis.find(x=>x.id===cliId);
-  const comps=[..._gd.sel].sort(),pagar=document.getElementById('gd-pagar').value;
+  const comps=[..._gd.sel].sort();
   if(!c){notificar('aviso','Escolha o cliente','');return;}
   if(!comps.length){notificar('aviso','Marque pelo menos uma competência','');return;}
-  if(pagar&&pagar<new Date().toISOString().slice(0,10)){notificar('aviso','Data de pagamento no passado','Use hoje ou uma data futura.');return;}
+  const dk=await gdDataOk(c);if(!dk)return;const pagar=dk.v;
   const _mei=c.regime==='mei';
   if(!await confirmarCusto('Gerar '+(_mei?'DAS-MEI':'DAS')+' — '+c.nome,[[_mei?'Emissão de DAS-MEI (PGMEI)':'Emissão de DAS (GERARDAS12)',comps.length,_preco('emissao')]],'Competências: '+comps.map(nomeMesS).join(', ')+(pagar?' · pagar em '+fmtDt(pagar):'')+'. DAS já gerado com a mesma data é reaproveitado, sem custo.'+(_mei?'':' Se a Receita recusar (débito em cobrança), tenta o DAS de cobrança (+'+fmt(_preco('emissao'))+').')))return;
-  _gd.c=c;_gd.pagar=pagar;_gd.tarefa=document.getElementById('gd-tarefa').checked;_gd.res={};
+  _gd.c=c;_gd.pagar=pagar;_gd.tarefa=document.getElementById('gd-tarefa').checked;_gd.res={};_gd.tent={};
   const box=document.getElementById('gd-res');box.innerHTML='<div class="gd-list" id="gd-list">'+comps.map(m=>'<div class="gd-row" id="gd-r-'+m+'"><b>'+nomeMes(m)+'</b><span style="color:#64748b">na fila…</span><span class="gd-ac"></span></div>').join('')+'</div>';
   const btn=document.getElementById('gd-btn');btn.disabled=true;
-  for(const m of comps)await gdUm(m,false); // uma competência por requisição, em sequência (evita o 504)
+  for(const m of comps)await gdUm(m,false,true); // uma competência por requisição, em sequência (evita o 504)
   btn.disabled=false;btn.textContent='⚡ Gerar outras competências';
   const R=Object.values(_gd.res),ok=R.filter(g=>g.ok).length;
   notificar(ok===comps.length?'sucesso':ok?'aviso':'erro','DAS: '+ok+' de '+comps.length+' pronto(s)',ok?'Confira o valor de cada guia e clique em Enviar ao cliente.':'Veja a mensagem da Receita em cada competência.');
   if(typeof carregarFechamento==='function'&&document.getElementById('tar-fech-container')&&!document.getElementById('tar-fech-container').classList.contains('hidden'))carregarFechamento();
 }
-async function gdUm(m,forcar){
-  const c=_gd.c,pagar=_gd.pagar,row=document.getElementById('gd-r-'+m);if(!row)return;
-  row.innerHTML='<b>'+nomeMes(m)+'</b><span>⏳ Gerando…</span><span class="gd-ac"></span>';
+async function gdUm(m,forcar,emLote){
+  const c=_gd.c,row=document.getElementById('gd-r-'+m);if(!row)return;
+  if(!emLote){ // "Tentar de novo" / "Gerar de novo": vale o que está na tela agora
+    const dk=await gdDataOk(c);if(!dk)return;_gd.pagar=dk.v;
+    _gd.tarefa=document.getElementById('gd-tarefa')?document.getElementById('gd-tarefa').checked:_gd.tarefa;
+    if(forcar&&!await confirmarCusto('Gerar de novo — '+c.nome,[[c.regime==='mei'?'Emissão de DAS-MEI (PGMEI)':'Emissão de DAS (GERARDAS12)',1,_preco('emissao')]],'Competência '+nomeMes(m)+(_gd.pagar?' · pagar em '+fmtDt(_gd.pagar):'')+'. Gera uma guia nova.'))return;
+  }
+  const pagar=_gd.pagar;_gd.tent=_gd.tent||{};_gd.tent[m]=(_gd.tent[m]||0)+1;
+  row.innerHTML='<b>'+nomeMes(m)+'</b><span>⏳ Gerando… <small>(tentativa '+_gd.tent[m]+(pagar?', pagar em '+fmtDt(pagar):'')+')</small></span><span class="gd-ac"></span>';
   let tarId=null;
   try{
     if(_gd.tarefa)tarId=await _gdCriarTarefa(c,m,pagar);
@@ -10099,16 +10135,17 @@ async function gdUm(m,forcar){
     const g=(j.guias||[])[0]||{ok:false,mensagens:(j.faltam||[]).length?'Sem tempo nesta chamada: tente de novo.':'Sem resposta'};
     if(!g.ok){if(tarId)await db.from('tarefas').delete().eq('id',tarId);g.tarefa_id=null;}
     else if(g.reaproveitado&&tarId&&g.tarefa_id!==tarId){await db.from('tarefas').delete().eq('id',tarId);}
-    g._m=m;_gd.res[m]=g;
-  }catch(e){if(tarId)await db.from('tarefas').delete().eq('id',tarId).then(()=>{},()=>{});_gd.res[m]={ok:false,mensagens:e.message,_m:m};}
+    g._m=m;g._tent=_gd.tent[m];g._pagar=pagar;_gd.res[m]=g;
+  }catch(e){if(tarId)await db.from('tarefas').delete().eq('id',tarId).then(()=>{},()=>{});_gd.res[m]={ok:false,mensagens:e.message,_m:m,_tent:_gd.tent[m],_pagar:pagar};}
   gdLinha(m);
 }
 function gdLinha(m){
   const g=_gd.res[m],row=document.getElementById('gd-r-'+m);if(!row||!g)return;
-  if(!g.ok){const l=_serproLer(g.mensagens||'');row.innerHTML='<b>'+nomeMes(m)+'</b><span class="gd-er">'+_esc(l.titulo+(l.texto?' — '+l.texto:''))+'</span><span class="gd-ac"><button type="button" class="btn btn-sm" onclick="gdUm(\''+m+'\',false)">↻ Tentar de novo</button></span>';return;}
+  const tTxt='<small style="color:#64748b">Tentativa '+(g._tent||1)+(g._pagar?', pagar em '+fmtDt(g._pagar):', sem data de pagamento')+'</small>';
+  if(!g.ok){const l=_serproLer(g.mensagens||'');row.innerHTML='<b>'+nomeMes(m)+'</b><span><span class="gd-er">'+_esc(l.titulo+(l.texto?' — '+l.texto:''))+'</span><br>'+tTxt+'</span><span class="gd-ac"><button type="button" class="btn btn-sm" onclick="gdUm(\''+m+'\',false)">↻ Tentar de novo</button></span>';return;}
   const lido=Number(g.total)>0;
   row.innerHTML='<b>'+nomeMes(m)+'</b><span>'+(lido?'<b>'+fmt(g.total)+'</b>'+(g.multa||g.juros?' <small>(principal '+fmt(g.principal||0)+' · multa '+fmt(g.multa||0)+' · juros '+fmt(g.juros||0)+')</small>':''):'<b class="gd-er">Valor não lido: confira o PDF</b>')+
-    '<br><small>Pagar até '+(g.acolhimento||g.vencimento?fmtDt(g.acolhimento||g.vencimento):'—')+(g.numero_documento?' · nº '+_esc(g.numero_documento):'')+(g.reaproveitado?' · <span style="color:#0e7490">já gerado em '+_dtBR(g.gerado_em,true)+', reaproveitado sem custo</span>':'')+(g.aviso?' · <span style="color:#b45309">'+_esc(g.aviso)+'</span>':'')+'</small></span>'+
+    '<br><small>Pagar até '+(g.acolhimento||g.vencimento?fmtDt(g.acolhimento||g.vencimento):'—')+(g.numero_documento?' · nº '+_esc(g.numero_documento):'')+(g.reaproveitado?' · <span style="color:#0e7490">já gerado em '+_dtBR(g.gerado_em,true)+', reaproveitado sem custo</span>':'')+(g.aviso?' · <span style="color:#b45309">'+_esc(g.aviso)+'</span>':'')+'</small><br>'+tTxt+'</span>'+
     '<span class="gd-ac"><button type="button" class="btn btn-sm" onclick="fechBaixar(\''+String(g.pdf_path).replace(/'/g,"\\'")+'\')">📄 PDF</button>'+
     (lido?'<button type="button" class="btn btn-sm btn-primary" onclick="gdEnviar(\''+m+'\')">📧 Enviar ao cliente</button>':'<button type="button" class="btn btn-sm" onclick="gdInformarValor(\''+m+'\')">Conferi o PDF: informar valor</button>')+
     (g.reaproveitado?'<button type="button" class="btn btn-sm" onclick="gdUm(\''+m+'\',true)" title="Gera uma nova guia (cobrada)">Gerar de novo</button>':'')+'</span>';
@@ -10724,6 +10761,7 @@ function notificar(tipo,titulo,texto,detalhe){
 }
 // Lê as mensagens do SERPRO ("[Sucesso-Sitfis-SC01]: ... | [Aviso-Sitfis-AV03]: ...") e traduz
 const SERPRO_AMIGAVEL=[
+  [/MSG_23030|Data da Consolida[cç][aã]o inv[aá]lida/i,'erro','A Receita recusou a data de pagamento','Escolha o próximo dia útil em "Pagar em" e clique em Tentar de novo.'],
   [/AV03|tempoEspera|pediu para aguardar|aguardando o serpro/i,'info','O SERPRO está gerando o relatório','Aguarde alguns instantes e clique em "Consultar agora" de novo.'],
   [/vers[aã]o inexistente/i,'erro','Versão do serviço recusada pelo SERPRO','Ajuste técnico do portal — avise o suporte.'],
   [/AcessoNegado-PROCURACOES/i,'aviso','Consulta não permitida','O Integra só mostra procurações dadas à própria Rodrigues. A do Gabriel continua pelo PDF do e-CAC.'],
@@ -10996,6 +11034,20 @@ function confirmarCusto(titulo,itens,obs){
     const fim=v=>{ov.classList.add('hidden');ok(v);};
     document.getElementById('mc-nao').onclick=()=>fim(false);document.getElementById('mc-sim').onclick=()=>fim(true);
     document.getElementById('mc-sim').focus();
+  });
+}
+// diálogo simples de sim/não (sem alert/confirm do navegador)
+function confirmar(titulo,texto,btnSim){
+  return new Promise(ok=>{
+    let ov=document.getElementById('m-conf');
+    if(!ov){ov=document.createElement('div');ov.id='m-conf';ov.className='overlay';ov.style.zIndex='1300';document.body.appendChild(ov);}
+    ov.innerHTML='<div class="modal" style="max-width:440px" role="dialog" aria-modal="true" aria-labelledby="mf-tit"><h2 id="mf-tit" style="margin-bottom:.4rem">⚠️ '+_esc(titulo)+'</h2>'+
+      '<p style="font-size:13px;color:#475569;line-height:1.5">'+_esc(texto)+'</p>'+
+      '<div class="ma"><button class="btn btn-sm" id="mf-nao">Cancelar</button><button class="btn btn-primary btn-sm" id="mf-sim">'+_esc(btnSim||'Confirmar')+'</button></div></div>';
+    ov.classList.remove('hidden');
+    const fim=v=>{ov.classList.add('hidden');ok(v);};
+    document.getElementById('mf-nao').onclick=()=>fim(false);document.getElementById('mf-sim').onclick=()=>fim(true);
+    document.getElementById('mf-sim').focus();
   });
 }
 // quantas empresas um lote vai consultar (aproximado, igual à regra da função)

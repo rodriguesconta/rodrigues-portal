@@ -47,7 +47,18 @@ async function sb(path, opt = {}) {
   return data;
 }
 const so = s => String(s || '').replace(/\D/g, '');
-const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const hojeBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());   // fuso de Brasília, nunca o UTC do servidor
+// dia útil: sábado, domingo, feriados nacionais e datas bancárias móveis (Carnaval, Sexta-feira Santa, Corpus Christi)
+function _pascoa(a) { const b = a % 19, c = Math.floor(a / 100), d = a % 100, e = Math.floor(c / 4), f = c % 4, g = Math.floor((c + 8) / 25), h = Math.floor((c - g + 1) / 3), i = (19 * b + c - e - h + 15) % 30, k = Math.floor(d / 4), l = d % 4, m = (32 + 2 * f + 2 * k - i - l) % 7, n = Math.floor((b + 11 * i + 22 * m) / 451), mes = Math.floor((i + m - 7 * n + 114) / 31), dia = ((i + m - 7 * n + 114) % 31) + 1; return Date.UTC(a, mes - 1, dia); }
+function naoUtil(iso) {
+  const d = new Date(iso + 'T12:00:00Z'), w = d.getUTCDay(), a = d.getUTCFullYear();
+  if (w === 0) return 'domingo'; if (w === 6) return 'sábado';
+  if (['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'].includes(iso.slice(5))) return 'feriado nacional';
+  const P = _pascoa(a), mv = n => new Date(P + n * 864e5).toISOString().slice(0, 10);
+  if (iso === mv(-48) || iso === mv(-47)) return 'Carnaval'; if (iso === mv(-2)) return 'Sexta-feira Santa'; if (iso === mv(60)) return 'Corpus Christi';
+  return '';
+}
+function proxDiaUtil(iso) { let d = new Date(iso + 'T12:00:00Z'); for (let i = 0; i < 15 && naoUtil(d.toISOString().slice(0, 10)); i++) d = new Date(d.getTime() + 864e5); return d.toISOString().slice(0, 10); }
 
 // ---------- segredos e token ----------
 async function segredos() {
@@ -460,6 +471,14 @@ const _dg = d => ({ das_id: d.id, periodo: d.periodo_apuracao, ok: true, servico
   principal: d.principal, multa: d.multa, juros: d.juros, total: d.valor_total, nome: d.nome_arquivo, pdf_path: d.pdf_path, tarefa_id: d.tarefa_id, gerado_em: d.created_at });
 async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx, forcar) {
   const doc = so(cli.documento);
+  let avisoData = null;
+  if (String(cli.regime || '') === 'mei') {   // PGMEI recusa data de consolidação em dia não útil (MSG_23030)
+    const hoje = hojeBR();
+    let iso = pagarEm ? pagarEm.slice(0, 4) + '-' + pagarEm.slice(4, 6) + '-' + pagarEm.slice(6, 8) : null;
+    if (iso && iso < hoje) iso = hoje;
+    if (iso && naoUtil(iso)) { const nx = proxDiaUtil(iso); avisoData = dasDataBR(iso.replace(/-/g, '')) + ' é ' + naoUtil(iso) + ': usado o próximo dia útil, ' + dasDataBR(nx.replace(/-/g, '')) + '.'; iso = nx; }
+    if (iso) pagarEm = iso.replace(/-/g, '');
+  }
   const pgIso = pagarEm ? pagarEm.slice(0, 4) + '-' + pagarEm.slice(4, 6) + '-' + pagarEm.slice(6, 8) : null;
   // 1) já existe DAS desta competência e data de pagamento? reaproveita (cada chamada é cobrada)
   if (!forcar) {
@@ -483,7 +502,9 @@ async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx, forcar) {
               : await chamar('Emitir', 'PGDASD', 'GERARDAS12', '1.0', doc, dados, 'emissao', cli.id);
   let das = r.ok ? lerDas(r.dados) : null;
   const msg1 = r.mensagens || '';
-  if (mei && (!das || !das.pdf)) return { periodo, ok: false, servico, mensagens: (msg1 ? 'PGMEI: ' + msg1 : 'O SERPRO não devolveu o PDF do DAS-MEI.') };
+  if (mei && (!das || !das.pdf)) return { periodo, ok: false, servico, pagar_em: pagarEm || null,
+    mensagens: /MSG_23030|Consolida[cç][aã]o inv[aá]lida/i.test(msg1) ? 'A Receita recusou a data de pagamento (PGMEI-MSG_23030). Escolha o próximo dia útil e clique em Tentar de novo. | ' + msg1
+             : (msg1 ? 'PGMEI: ' + msg1 : 'O SERPRO não devolveu o PDF do DAS-MEI.') };
   if ((!das || !das.pdf) && Date.now() - _T0 > ORCAMENTO_MS - 2500) return { periodo, ok: false, servico: 'GERARDAS12', mensagens: (msg1 || 'O SERPRO não devolveu o PDF.') + ' (sem tempo para tentar o DAS de cobrança nesta chamada: tente de novo esta competência)' };
   if (!das || !das.pdf) {
     servico = 'GERARDASCOBRANCA17';
@@ -512,7 +533,7 @@ async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx, forcar) {
   } catch (e) {}
   return { das_id, periodo, ok: true, servico, numero_documento: das.numero, vencimento: dasDataIso(das.vencimento), acolhimento: dasDataIso(das.acolhimento), principal: das.principal, multa: das.multa, juros: das.juros, total: das.total,
     nome, pdf_path: 'controle-docs:' + path, tarefa_id: tarefaId || null, tarefa_path, pdf_url: await assinar('controle-docs', path, 604800),
-    aviso: servico === 'GERARDASCOBRANCA17' ? 'Gerado como DAS de cobrança: a data de pagamento é a da Receita. ' + (msg1 ? 'Motivo: ' + msg1 : '') : null };
+    pagar_em: pagarEm || null, aviso: servico === 'GERARDASCOBRANCA17' ? 'Gerado como DAS de cobrança: a data de pagamento é a da Receita. ' + (msg1 ? 'Motivo: ' + msg1 : '') : avisoData };
 }
 // anexa um DAS já gerado numa tarefa criada depois (envio sem ter marcado "Criar tarefa")
 async function dasAnexar(b, ctx) {
