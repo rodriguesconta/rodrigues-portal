@@ -908,7 +908,7 @@ body:has(#m-ap:not(.hidden)) #rc-notif,body:has(#m-sr:not(.hidden)) #rc-notif{bo
     </nav>
     <div class="sb-foot">
       <p id="u-email"></p>
-      <p class="sb-ver" id="sb-ver" title="Versão do Portal no ar">Portal Rodrigues v2.14</p>
+      <p class="sb-ver" id="sb-ver" title="Versão do Portal no ar">Portal Rodrigues v2.15</p>
       <button onclick="logout()">Sair</button>
     </div>
   </div>
@@ -2728,7 +2728,7 @@ async function logout(){await db.auth.signOut();location.reload();}
 
 // ---------- versão do Portal (numeração única: site, admin, funções e SQL) ----------
 // v2.8 = pacote 2h · v2.9 = pacote 2i · v2.10 = pacote 2j · v2.11 e v2.12 = não subiram (entraram na v2.13) · daqui em diante cada entrega sobe 1 número
-const VERSAO_PORTAL='2.14',VERSAO_DATA='28/12/2026',VERSAO_SQL='2.14'; // VERSAO_SQL = última versão que trouxe SQL
+const VERSAO_PORTAL='2.15',VERSAO_DATA='28/12/2026',VERSAO_SQL='2.15'; // VERSAO_SQL = última versão que trouxe SQL
 const _verNum=v=>String(v||'0').split('.').map(Number).reduce((a,x,i)=>a+x*Math.pow(1000,2-i),0);
 async function conferirVersao(){
   const el=document.getElementById('sb-ver');if(!el)return;
@@ -3186,7 +3186,7 @@ async function abrirModalCliente(){
 }
 async function editarCli(id){
   const c=todosClis.find(x=>x.id===id);if(!c)return;
-  document.getElementById('m-cli-title').innerHTML='Editar cliente'+procBadge(id)+' <button type="button" class="btn btn-sm btn-primary" style="margin-left:.4rem" onclick="abrirSituacaoReceita(\''+id+'\')">Situação na Receita</button> <button type="button" class="btn btn-sm" onclick="abrirDasCompetencias(\''+id+'\')">DAS por competência</button>'+(c.regime==='mei'?' <button type="button" class="btn btn-sm btn-primary" onclick="apAbrirMei(\''+id+'\')">Gerar DAS-MEI (PGMEI)</button>':'');
+  document.getElementById('m-cli-title').innerHTML='Editar cliente'+procBadge(id)+' <button type="button" class="btn btn-sm btn-primary" style="margin-left:.4rem" onclick="abrirSituacaoReceita(\''+id+'\')">Situação na Receita</button> <button type="button" class="btn btn-sm" onclick="abrirGerarDarf(\''+id+'\')">Gerar DARF DCTFWeb</button> <button type="button" class="btn btn-sm" onclick="abrirDasCompetencias(\''+id+'\')">DAS por competência</button>'+(c.regime==='mei'?' <button type="button" class="btn btn-sm btn-primary" onclick="apAbrirMei(\''+id+'\')">Gerar DAS-MEI (PGMEI)</button>':'');
   document.getElementById('c-id').value=id;
   document.getElementById('c-nome').value=c.nome;
   document.getElementById('c-doc').value=c.documento;
@@ -10105,6 +10105,7 @@ function renderFechamento(){
     '<div style="display:flex;gap:.4rem;flex-wrap:wrap">'+(_fech.eleg.length?'<button class="btn btn-sm btn-primary" onclick="fechAbrirMes()">➕ Abrir fechamento ('+_fech.eleg.length+' empresa'+(_fech.eleg.length>1?'s':'')+')</button>':'')+
     (userRole==='admin'&&_integraPronto()?'<button class="btn btn-sm btn-primary" onclick="fechIntegraTodos()" title="Confere a declaração, gera o DAS e confere o pagamento de quem estiver faltando">⚡ Buscar no Integra (todos)</button>':'')+
     (_integraPronto()?'<button class="btn btn-sm btn-primary" onclick="abrirGerarDas()" title="DAS de qualquer competência, com data de pagamento">🧾 Gerar DAS (Integra)</button>':'')+
+ (_integraPronto()?'<button class="btn btn-sm btn-primary" onclick="abrirGerarDarf()" title="INSS/previdência pela DCTFWeb, com data de pagamento">Gerar DARF DCTFWeb</button>':'')+
     (_integraPronto()?'<button class="btn btn-sm" onclick="fechConsultarTodosPag(this)" title="Consulta na Receita só quem está Em aberto ou Não consultado">Consultar todos em aberto</button>':'')+
     (userRole==='admin'&&_integraPronto()?'<button class="btn btn-sm" onclick="fechCapturarTodos(this)" title="Busca no Portal Nacional as NFS-e emitidas pelos clientes (roda sozinho todo dia de manhã)">📥 Notas do Portal Nacional</button>':'')+
     (userRole==='admin'?'<button class="btn btn-sm" onclick="fechLiberacoes()">🔓 Primeiras transmissões</button>':'')+'</div></div>';
@@ -11026,7 +11027,7 @@ function renderParcelamentos(){
         '<td data-l="Modalidade">'+_esc(PARC_NOME[r.sistema]||r.sistema)+(PARC_A_CONFIRMAR.includes(r.sistema)?' <small title="Código do serviço a confirmar no catálogo do Serpro" style="color:#b45309">*</small>':'')+'</td><td data-l="Nº">'+_esc(r.numero||'—')+'</td>'+
         '<td data-l="Parcelas">'+(r.parcelas_pagas!=null||r.qtd_parcelas?((r.parcelas_pagas==null?'—':r.parcelas_pagas)+'/'+(r.qtd_parcelas||'—')):'—')+'</td>'+
         '<td data-l="Próxima">'+(r.proxima_parcela?String(r.proxima_parcela).replace(/^(\d{4})(\d{2}).*/,'$2/$1'):'—')+'</td><td data-l="Valor">'+(r.valor_parcela!=null?fmt(r.valor_parcela):'—')+'</td>'+
-        '<td data-l="Situação">'+_esc(r.situacao||'—')+(atraso?'<div style="color:#b91c1c;font-size:11.5px;font-weight:600">Parcela em atraso pode levar à rescisão do parcelamento</div>':'')+(gm?'<div style="font-size:11.5px;color:#15803d">DAS de '+mes.slice(5)+'/'+mes.slice(0,4)+' pronto para enviar</div>':'')+'</td>'+
+        '<td data-l="Situação">'+_esc(r.situacao||'—')+(atraso?'<div style="color:#b91c1c;font-size:11.5px;font-weight:600">Parcela em atraso pode levar à rescisão do parcelamento</div>':'')+(gm?'<div style="font-size:11.5px;color:#15803d">DAS de '+mes.slice(5)+'/'+mes.slice(0,4)+' pronto para enviar'+(gm.valor!=null?' · '+fmt(gm.valor):'')+'</div>'+(gm.valor==null?'<div style="font-size:11.5px;color:#b45309;font-weight:600">Valor não confirmado: conferir o PDF <button type="button" class="btn-lnk" onclick="fechBaixar(\''+String(gm.pdf_path||'').replace(/'/g,"\\'")+'\')">PDF</button> · <button type="button" class="btn-lnk" onclick="parcInformarValor(\''+gm.id+'\')">informar valor</button></div>':''):'')+'</td>'+
         '<td class="fech-ac"><button class="btn btn-sm" onclick="parcAtualizar(\''+r.id+'\',this)">Atualizar</button><button class="btn btn-sm btn-primary" onclick="parcGerar(\''+r.id+'\',this)">Gerar DAS da parcela</button>'+
           (gm&&gm.tarefa_id?'<button class="btn btn-sm" onclick="apPrepararEnvio(\''+gm.tarefa_id+'\')">Preparar envio</button>':'')+'<button class="btn btn-sm" onclick="parcPagamento(\''+r.id+'\',this)">Conferir pagamento</button></td></tr>';}).join(''):
      '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:1.2rem">Nenhum parcelamento encontrado ainda. Clique em <b>Descobrir parcelamentos</b>.</td></tr>')+'</tbody></table></div></div>';
@@ -11078,29 +11079,36 @@ async function _parcGerarUm(r,parcela){
   const c=_parc.clis[r.cliente_id];const nm='Parcela '+(PARC_NOME[r.sistema]||r.sistema)+' '+parcela.slice(4,6)+'-'+parcela.slice(0,4)+' - '+c.nome;
   const {data:t,error}=await db.from('tarefas').insert([{titulo:'Parcelamento '+(PARC_NOME[r.sistema]||r.sistema)+' - '+c.nome+' - parcela '+parcela.slice(4,6)+'/'+parcela.slice(0,4),descricao:'DAS da parcela gerado pelo Integra (pronto para enviar). Parcelamento nº '+r.numero+'. Vence no último dia útil do mês.',data_prazo:_ultDiaUtilMes(),cliente_id:r.cliente_id,prioridade:'urgente',responsavel:(userNome||userEmail||'Administrador'),tipo:'avulsa',status:'pendente',competencia:mesAtual()}]).select('id').single();
   if(error)throw new Error('Não criou a tarefa: '+error.message);
+  // valor: a lista de parcelas disponíveis (PARCELASPARAGERAR) traz o valor de cada uma; o GERARDAS devolve só o PDF
+  let valor=null;
+  try{const k=await _servico(_psv(r.sistema,1),r.cliente_id,{});if(k.ok){const L=_parcLista(_parcSemGrande(k.dados)).map(x=>({p:String(x.parcela||x.anoMesParcela||'').slice(0,6),v:_numBR(x.valor||x.valorParcela)}));const x=L.find(y=>y.p===parcela.slice(0,6));if(x)valor=x.v;}}catch(e){}
   const j=await _servico(_psv(r.sistema,0),r.cliente_id,{parcelaParaEmitir:Number(parcela.slice(0,6))},{pasta:'parcelamentos',nome_pdf:nm,anexar_tarefa_id:t.id});
   if(!j.ok||!(j.pdfs||[]).length){await db.from('tarefas').delete().eq('id',t.id);return{ok:false,msg:j.mensagens||'A Receita não devolveu o PDF da parcela.'};}
-  const valor=_numBR(_acharV(j.dados,/valorTotal|^valor$|valorDocumento/i)),venc=_dataIso(_acharV(j.dados,/dataVencimento|dataValidade|dataLimite/i)),num=_acharV(j.dados,/numeroDocumento|numeroDas/i);
+  const dd=_parcSemGrande(j.dados);
+  if(valor==null)valor=_numBR(_acharV(dd,/valorTotal|^valor$|valorDocumento/i));
+  const venc=_dataIso(_acharV(dd,/dataVencimento|dataValidade|dataLimite/i))||_ultDiaUtilMes(),num=_acharV(dd,/numeroDocumento|numeroDas/i);
   await db.from('parcelamento_guias').insert([{parcelamento_id:r.id,cliente_id:r.cliente_id,parcela,valor,vencimento:venc,numero_documento:num?String(num):null,pdf_path:j.pdfs[0].path,tarefa_id:t.id}]);
   return{ok:true,valor,venc,tarefa:t.id};
 }
+function _parcSemGrande(o){if(typeof o==='string')return o.length>4000?'':o;if(Array.isArray(o))return o.map(_parcSemGrande);if(o&&typeof o==='object'){const x={};for(const [k,v] of Object.entries(o))x[k]=_parcSemGrande(v);return x;}return o;}
 function _ultDiaUtilMes(){const h=_hojeSP();let d=new Date(Date.UTC(+h.slice(0,4),+h.slice(5,7),0,12));while(_naoUtil(d.toISOString().slice(0,10)))d=new Date(d.getTime()-864e5);return d.toISOString().slice(0,10);}
 async function parcGerar(id,btn){
   const r=_parcRow(id);if(!r)return;if(procSit(r.cliente_id).k==='nao'){procAjuda(r.cliente_id);return;}
   const mes=_hojeSP().slice(0,7).replace('-','');const parcela=r.proxima_parcela&&String(r.proxima_parcela).slice(0,6)<=mes?String(r.proxima_parcela).slice(0,6):mes;
-  if(!await confirmarCusto('Gerar DAS da parcela — '+(_parc.clis[r.cliente_id]||{}).nome,[['Emissão do DAS da parcela (GERARDAS)',1,_preco('emissao')]],'Parcela '+parcela.slice(4)+'/'+parcela.slice(0,4)+' do parcelamento nº '+r.numero+'. O PDF fica na tarefa, pronto para enviar.'))return;
+  if(!await confirmarCusto('Gerar DAS da parcela — '+(_parc.clis[r.cliente_id]||{}).nome,[['Valor da parcela (PARCELASPARAGERAR)',1,_preco('consulta')],['Emissão do DAS da parcela (GERARDAS)',1,_preco('emissao')]],'Parcela '+parcela.slice(4)+'/'+parcela.slice(0,4)+' do parcelamento nº '+r.numero+'. O PDF fica na tarefa, pronto para enviar.'))return;
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
-  try{const x=await _parcGerarUm(r,parcela);if(!x.ok){const l=_serproLer(x.msg);notificar('erro','Parcela não gerada',_esc(l.titulo+(l.texto?' — '+l.texto:'')));}else notificar('sucesso','DAS da parcela pronto para enviar',(x.valor?fmt(x.valor):'Confira o valor no PDF')+(x.venc?' · vence '+fmtDt(x.venc):''));await carregarParcelamentos();}
+  try{const x=await _parcGerarUm(r,parcela);if(!x.ok){const l=_serproLer(x.msg);notificar('erro','Parcela não gerada',_esc(l.titulo+(l.texto?' — '+l.texto:'')));}else notificar(x.valor?'sucesso':'aviso',x.valor?'DAS da parcela pronto para enviar':'Valor não confirmado: conferir o PDF',(x.valor?fmt(x.valor):'Abra o PDF e informe o valor na linha')+(x.venc?' · vence '+fmtDt(x.venc):''));await carregarParcelamentos();}
   catch(e){notificar('erro','Parcela não gerada',_esc(e.message));btn.disabled=false;btn.textContent='Gerar DAS da parcela';}
 }
 async function parcGerarMes(btn){
   const mes=_hojeSP().slice(0,7).replace('-','');
   const L=_parc.rows.filter(r=>!/rescindid|encerrad|liquidad|conclu|cancelad|indeferid/i.test(r.situacao||'')&&!(_parc.guias||[]).some(g=>g.parcelamento_id===r.id&&String(g.parcela||'').slice(0,6)===mes)&&procSit(r.cliente_id).k!=='nao');
   if(!L.length){notificar('sucesso','Nada para gerar','As parcelas deste mês já foram geradas (ou o cliente está sem procuração).');return;}
-  if(!await confirmarCusto('Gerar parcelas do mês — '+L.length+' parcelamento(s)',[['Emissão do DAS da parcela (GERARDAS)',L.length,_preco('emissao')]],'Parcela de '+mes.slice(4)+'/'+mes.slice(0,4)+' (vence no último dia útil do mês). Tudo fica pronto para enviar; nada sai sem o seu ok.'))return;
+  if(!await confirmarCusto('Gerar parcelas do mês — '+L.length+' parcelamento(s)',[['Valor da parcela (PARCELASPARAGERAR)',L.length,_preco('consulta')],['Emissão do DAS da parcela (GERARDAS)',L.length,_preco('emissao')]],'Parcela de '+mes.slice(4)+'/'+mes.slice(0,4)+' (vence no último dia útil do mês). Tudo fica pronto para enviar; nada sai sem o seu ok.'))return;
   btn.disabled=true;let ok=0,er=0,i=0;
-  for(const r of L){i++;toastRC('⏳ Parcelas: '+i+' de '+L.length);try{const x=await _parcGerarUm(r,mes);if(x.ok)ok++;else er++;}catch(e){er++;}}
-  btn.disabled=false;notificar(er?'aviso':'sucesso',ok+' parcela(s) pronta(s) para enviar',(er?er+' com erro. ':'')+'Revise e clique em "Preparar envio" em cada uma: o envio só sai com o seu ok.');carregarParcelamentos();
+  let semValor=0;
+  for(const r of L){i++;toastRC('⏳ Parcelas: '+i+' de '+L.length);try{const x=await _parcGerarUm(r,mes);if(x.ok){ok++;if(!x.valor)semValor++;}else er++;}catch(e){er++;}await new Promise(res=>setTimeout(res,300));}
+  btn.disabled=false;notificar(er||semValor?'aviso':'sucesso',ok+' parcela(s) pronta(s) para enviar',(er?er+' com erro. ':'')+(semValor?semValor+' com valor não confirmado (conferir o PDF). ':'')+'Revise e clique em "Preparar envio" em cada uma: o envio só sai com o seu ok.');carregarParcelamentos();
 }
 async function parcPagamento(id,btn){
   const r=_parcRow(id);if(!r)return;const ant=new Date(_hojeSP()+'T12:00:00Z');ant.setUTCMonth(ant.getUTCMonth()-1);const am=ant.toISOString().slice(0,7).replace('-','');
@@ -11113,6 +11121,10 @@ async function parcPagamento(id,btn){
       notificar('sucesso','Parcela paga','Pagamento de '+(v?fmt(v):'—')+(dt?' em '+fmtDt(dt):'')+' localizado na Receita.');}
     btn.disabled=false;btn.textContent='Conferir pagamento';
   }catch(e){notificar('erro','Não consultou',_esc(e.message));btn.disabled=false;btn.textContent='Conferir pagamento';}
+}
+function parcInformarValor(gid){
+  dlgValor('Valor da parcela','Abra o PDF e digite o valor total da guia.',async v=>{const {error}=await db.from('parcelamento_guias').update({valor:v,valor_conferido_por:(userNome||userEmail||'')}).eq('id',gid);
+    if(error){notificar('erro','Não salvou',_esc(error.message));return;}notificar('sucesso','Valor conferido','');carregarParcelamentos();});
 }
 function parcManualNovo(){
   const L=Object.values(_parc.clis).sort((a,b)=>a.nome.localeCompare(b.nome));
@@ -11221,7 +11233,7 @@ function _srQDctf(semProc){
   const fs=Object.values(_sr.fotos).filter(f=>f.tipo==='dctfweb').sort((a,b)=>String(b.chave).localeCompare(String(a.chave))).slice(0,6);
   return '<section class="sr-q"><div class="sr-qh"><b>5. DCTFWeb</b><small>'+(_sr.folha?'cliente com folha no Domínio':'sem folha no Domínio')+'</small></div>'+
     (semProc?_srPill('nc','Sem procuração'):(fs.length?'<table class="ap-tab"><tbody>'+fs.map(f=>'<tr><td>'+_esc(String(f.chave).split('-').reverse().join('/'))+'</td><td>'+(!f.ok?'<span class="ap-er">'+_esc(_serproLer(f.mensagem||'').titulo)+'</span>':f.dados&&f.dados.entregue?_srPill('ok','Entregue')+(f.dados.recibo?' <button type="button" class="btn-lnk" onclick="fechBaixar(\''+f.dados.recibo.replace(/'/g,"\\'")+'\')">recibo</button>':''):_srPill('ab','Não entregue'))+'</td></tr>').join('')+'</tbody></table>':_srPill('nc','Não consultado'))+
-    '<div class="ap-acs"><button type="button" class="btn btn-sm" onclick="srDctf(this)">Consultar DCTFWeb do mês anterior · '+fmt(_preco('consulta'))+'</button></div>')+'</section>';
+    '<div class="ap-acs"><button type="button" class="btn btn-sm" onclick="srDctf(this)">Consultar DCTFWeb do mês anterior · '+fmt(_preco('consulta'))+'</button><button type="button" class="btn btn-sm btn-primary" onclick="fecharModal(\'m-sr\');abrirGerarDarf(\''+_sr.c.id+'\')">Gerar DARF DCTFWeb</button></div>')+(semProc?'<div class="ap-acs"><button type="button" class="btn btn-sm" disabled>Sem procuração da DCTFWeb</button></div>':'')+'</section>';
 }
 function _srQCaixa(){
   const L=_sr.caixa.slice().sort((a,b)=>(!!b.urgente-!!a.urgente)||(!b.vista_em-!a.vista_em)||String(b.created_at).localeCompare(String(a.created_at)));
@@ -11257,6 +11269,106 @@ async function srComprovante(num,btn){
 async function srGerarParcela(id,btn){
   const r=_sr.parc.find(x=>x.id===id);if(!r)return;_parc.clis=_parc.clis||{};_parc.clis[_sr.c.id]=_sr.c;if(!_parc.rows.find(x=>x.id===id))_parc.rows.push(r);_parc.guias=_parc.guias||[];
   await parcGerar(id,btn);
+}
+
+// =====================================================================
+// v2.15 — GERAR DARF DCTFWEB (DCTFWEB/GERARGUIA31): INSS/previdência pelo Integra, com data de pagamento
+// =====================================================================
+let _gf=null;
+const GF_CAT=[['GERAL_MENSAL','Geral mensal (40)'],['GERAL_13o_SALARIO','Geral 13º salário (41)'],['AFERICAO','Aferição (44)'],['ESPETACULO_DESPORTIVO','Espetáculo desportivo (45)'],['RECLAMATORIA_TRABALHISTA','Reclamatória trabalhista (46)'],['PF_MENSAL','Pessoa física mensal (50)'],['PF_13o_SALARIO','Pessoa física 13º (51)']];
+function _gfDataPadrao(){const h=_hojeSP(),d=_proxDiaUtil(h);return d.slice(0,7)===h.slice(0,7)?d:'';}
+async function abrirGerarDarf(cliId){
+  if(!_integraPronto()){notificar('aviso','Integra Contador não configurado','Configure em Controle › ⚙ Integra Contador.');return;}
+  const {data:cl}=await db.from('clientes').select('id,nome,documento,regime').eq('status','ativo').order('nome').limit(2000);
+  const clis=(cl||[]).filter(c=>soDigitos(c.documento).length===14&&!_bloqDoc(c.documento));
+  if(!_PROC)await procCarregar();
+  _gf={clis,sel:new Set([_fisMesAnt(mesAtual(),1)]),res:{},tent:{}};
+  const meses=Array.from({length:18},(_,i)=>_fisMesAnt(mesAtual(),i+1)).reverse();
+  _ctlEdit={tipo:'gdarf'};
+  _abrirCtl('Gerar DARF DCTFWeb (Integra)','INSS e previdência sem "Sou humano": a DARF sai direto da Receita, com multa e juros até a data de pagamento. Exige a procuração 00103 (DCTFWeb).',
+    '<div class="fg"><label for="gf-cli">Cliente</label><select id="gf-cli" class="si" style="width:100%" onchange="gfCliInfo()"><option value="">Escolha o cliente…</option>'+clis.map(c=>'<option value="'+c.id+'"'+(c.id===cliId?' selected':'')+'>'+_esc(c.nome)+' · '+_esc(c.documento)+'</option>').join('')+'</select><div id="gf-cli-info" style="font-size:12px;margin-top:.3rem"></div></div>'+
+    '<div class="fg"><label>Período de apuração <span style="font-weight:400;color:#94a3b8">(marque um ou vários)</span></label><div class="gd-meses">'+meses.map(m=>'<button type="button" class="gd-m'+(_gf.sel.has(m)?' on':'')+'" data-m="'+m+'" onclick="gfToggle(this)">'+nomeMesS(m)+'</button>').join('')+'</div></div>'+
+    '<div class="fr"><div class="fg"><label for="gf-cat">Categoria</label><select id="gf-cat" class="si" style="width:100%">'+GF_CAT.map(c=>'<option value="'+c[0]+'">'+c[1]+'</option>').join('')+'</select></div>'+
+    '<div class="fg"><label for="gf-pagar">Data para pagamento</label><input type="date" id="gf-pagar" min="'+_hojeSP()+'" max="'+_apUltDia()+'" value="'+_gfDataPadrao()+'" onchange="gfDataInfo()"><div id="gf-pagar-info" style="font-size:12px;margin-top:.25rem;color:#64748b">Dia útil, de hoje em diante e dentro do mês corrente.</div></div></div>'+
+    '<label style="display:flex;gap:.45rem;align-items:center;cursor:pointer;font-size:13px;margin:.2rem 0 .6rem"><input type="checkbox" id="gf-tarefa" checked style="width:auto"> Já criar a tarefa com o PDF (pronta para enviar; o envio só sai com o seu ok)</label>'+
+    '<div id="gf-res"></div><div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.4rem"><button type="button" class="btn btn-primary" id="gf-btn" onclick="gfGerar()">Gerar DARF DCTFWeb</button></div>','');
+  document.getElementById('m-ctl-salvar').style.display='none';document.querySelector('#m-ctl .modal').style.maxWidth='720px';
+  gfCliInfo();gfDataInfo();
+}
+function gfToggle(b){const m=b.dataset.m;if(_gf.sel.has(m)){_gf.sel.delete(m);b.classList.remove('on');}else{_gf.sel.add(m);b.classList.add('on');}}
+function gfCliInfo(){const el=document.getElementById('gf-cli-info');if(!el)return;const id=document.getElementById('gf-cli').value;if(!id){el.innerHTML='';return;}
+  const s=procSit(id),p=s.p||{},serv=String(p.servicos||'');const cobre=!serv||/todos|DCTF|00103|servi[cç]o\(s\)/i.test(serv);
+  el.innerHTML=procBadge(id)+(s.k==='nao'?' <b style="color:#b91c1c">Sem procuração da DCTFWeb: não dá para gerar pelo Integra.</b>':s.k==='nc'?' <span style="color:#b45309">Procuração ainda não consultada.</span>':(!cobre?' <span style="color:#b45309">Confira se a procuração cobre a DCTFWeb (00103).</span>':''));
+  const b=document.getElementById('gf-btn');if(b){b.disabled=s.k==='nao';b.textContent=s.k==='nao'?'Sem procuração da DCTFWeb':'Gerar DARF DCTFWeb';}}
+function gfDataInfo(){const el=document.getElementById('gf-pagar-info'),v=(document.getElementById('gf-pagar')||{}).value;if(!el)return;
+  if(!v){el.innerHTML=_gfDataPadrao()?'Sem data: a Receita usa o vencimento.':'<b style="color:#b45309">Não há mais dia útil neste mês: gere sem data (vencimento) ou no mês seguinte.</b>';return;}
+  const nu=_naoUtil(v);el.innerHTML=nu?'<span style="color:#b45309">'+fmtDt(v)+' é '+_esc(nu)+': vale o próximo dia útil, '+fmtDt(_proxDiaUtil(v))+'.</span>':'Dia útil, de hoje em diante e dentro do mês corrente.';}
+async function _gfData(){
+  const pg=document.getElementById('gf-pagar');let v=pg?pg.value:'';const h=_hojeSP();if(!v)return {v:''};
+  if(v<h||v.slice(0,7)!==h.slice(0,7)){notificar('aviso','Data para pagamento','Tem de ser de hoje em diante e dentro do mês corrente.');return null;}
+  if(_naoUtil(v)){const nx=_proxDiaUtil(v);if(nx.slice(0,7)!==h.slice(0,7)){notificar('aviso','Sem dia útil no mês','Não há mais dia útil neste mês para essa data.');return null;}
+    if(!await confirmar('Data não é dia útil',fmtDt(v)+' é '+_naoUtil(v)+'. Usar o próximo dia útil, '+fmtDt(nx)+'?','Usar '+fmtDt(nx)))return null;v=nx;pg.value=v;gfDataInfo();}
+  return {v};
+}
+async function gfGerar(){
+  const id=document.getElementById('gf-cli').value,c=_gf.clis.find(x=>x.id===id);const comps=[..._gf.sel].sort();
+  if(!c){notificar('aviso','Escolha o cliente','');return;}
+  if(procSit(id).k==='nao'){procAjuda(id);return;}
+  if(!comps.length){notificar('aviso','Marque pelo menos um período','');return;}
+  const dk=await _gfData();if(!dk)return;
+  const cat=document.getElementById('gf-cat').value,catN=(GF_CAT.find(x=>x[0]===cat)||[])[1];
+  if(!await confirmarCusto('Gerar DARF DCTFWeb — '+c.nome,[['Emissão de DARF da DCTFWeb (GERARGUIA31)',comps.length,_preco('emissao')]],'Categoria '+catN+' · períodos: '+comps.map(nomeMesS).join(', ')+(dk.v?' · pagar em '+fmtDt(dk.v):' · sem data (vencimento)')+'. Um PDF por período.'))return;
+  _gf.c=c;_gf.cat=cat;_gf.pagar=dk.v;_gf.tarefa=document.getElementById('gf-tarefa').checked;_gf.res={};_gf.tent={};
+  document.getElementById('gf-res').innerHTML='<div class="gd-list">'+comps.map(m=>'<div class="gd-row" id="gf-r-'+m+'"><b>'+nomeMes(m)+'</b><span style="color:#64748b">na fila…</span><span class="gd-ac"></span></div>').join('')+'</div>';
+  const btn=document.getElementById('gf-btn');btn.disabled=true;
+  for(const m of comps)await gfUm(m,true);
+  btn.disabled=false;btn.textContent='Gerar outros períodos';
+  const R=Object.values(_gf.res),ok=R.filter(g=>g.ok).length;
+  notificar(ok===comps.length?'sucesso':ok?'aviso':'erro','DARF: '+ok+' de '+comps.length+' pronta(s)',ok?'Confira o valor de cada DARF. O envio ao cliente só sai com o seu ok.':'Veja a mensagem da Receita em cada período.');
+}
+async function gfUm(m,emLote){
+  const c=_gf.c,row=document.getElementById('gf-r-'+m);if(!row)return;
+  if(!emLote){const dk=await _gfData();if(!dk)return;_gf.pagar=dk.v;}
+  _gf.tent[m]=(_gf.tent[m]||0)+1;const pagar=_gf.pagar;
+  row.innerHTML='<b>'+nomeMes(m)+'</b><span><span class="spin"></span> Gerando… <small>(tentativa '+_gf.tent[m]+(pagar?', pagar em '+fmtDt(pagar):'')+')</small></span><span class="gd-ac"></span>';
+  let tid=null;
+  try{
+    if(_gf.tarefa)tid=await _gfCriarTarefa(c,m,pagar);
+    const g=await _integraCall({acao:'darf_dctf',cliente_id:c.id,periodo:_PA(m),categoria:_gf.cat,pagar_em:pagar?pagar.replace(/-/g,''):'',anexar_tarefa_id:tid});
+    if(!g.ok&&tid){await db.from('tarefas').delete().eq('id',tid);tid=null;}
+    g.tarefa_id=tid;g._tent=_gf.tent[m];g._pagar=pagar;_gf.res[m]=g;
+  }catch(e){if(tid)await db.from('tarefas').delete().eq('id',tid).then(()=>{},()=>{});_gf.res[m]={ok:false,mensagens:e.message,_tent:_gf.tent[m],_pagar:pagar};}
+  gfLinha(m);
+}
+async function _gfCriarTarefa(c,m,pagar){
+  const {data:t,error}=await db.from('tarefas').insert([{titulo:'DARF DCTFWeb (INSS) - '+c.nome+' - '+nomeMesS(m)+(pagar?' · pagar em '+fmtDt(pagar).slice(0,5):''),descricao:'DARF da DCTFWeb gerada pelo Integra'+(pagar?' para pagamento em '+fmtDt(pagar):'')+'. Competência '+nomeMes(m)+'. Pronta para enviar.',
+    data_prazo:pagar||_hojeSP(),cliente_id:c.id,prioridade:'urgente',responsavel:(userNome||userEmail||'Administrador'),tipo:'avulsa',status:'pendente',competencia:mesAtual()}]).select('id').single();
+  if(error)throw new Error('Não criou a tarefa: '+error.message);return t.id;
+}
+function gfLinha(m){
+  const g=_gf.res[m],row=document.getElementById('gf-r-'+m);if(!row||!g)return;
+  const tTxt='<small style="color:#64748b">Tentativa '+(g._tent||1)+(g._pagar?', pagar em '+fmtDt(g._pagar):', sem data (vencimento)')+'</small>';
+  if(!g.ok){const l=_serproLer(g.mensagens||'');row.innerHTML='<b>'+nomeMes(m)+'</b><span><span class="gd-er">'+_esc(l.titulo+(l.texto?' — '+l.texto:''))+'</span><br>'+tTxt+'</span><span class="gd-ac"><button type="button" class="btn btn-sm" onclick="gfUm(\''+m+'\',false)">↻ Tentar de novo</button></span>';return;}
+  const lido=Number(g.valor)>0;
+  row.innerHTML='<b>'+nomeMes(m)+'</b><span>'+(lido?'<b>'+fmt(g.valor)+'</b>':'<b class="gd-er">Valor não lido: confira o PDF</b>')+(g.vencimento?'<br><small>Pagar até '+fmtDt(g.vencimento)+'</small>':'')+(g.aviso?'<br><small style="color:#b45309">'+_esc(g.aviso)+'</small>':'')+'<br>'+tTxt+'</span>'+
+    '<span class="gd-ac"><button type="button" class="btn btn-sm" onclick="fechBaixar(\''+String(g.pdf_path).replace(/'/g,"\\'")+'\')">PDF</button>'+(lido?'<button type="button" class="btn btn-sm btn-primary" onclick="gfEnviar(\''+m+'\')">Preparar envio</button>':'<button type="button" class="btn btn-sm" onclick="gfInformarValor(\''+m+'\')">Conferi o PDF: informar valor</button>')+'</span>';
+}
+function gfInformarValor(m){const g=_gf.res[m];if(!g)return;
+  dlgValor('Valor da DARF de '+nomeMes(m),'Abra o PDF e digite o valor total da DARF.',async v=>{g.valor=v;if(g.id){const {error}=await db.from('darf_gerados').update({valor_total:v,valor_conferido_por:(userNome||userEmail||'')}).eq('id',g.id);if(error){notificar('erro','Não salvou o valor',_esc(error.message));return;}}
+    gfLinha(m);notificar('sucesso','Valor conferido','Agora o envio ao cliente está liberado.');});
+}
+async function gfEnviar(m){
+  const g=_gf.res[m];if(!g||!g.ok)return;
+  try{
+    if(!g.tarefa_id){ // sem "criar tarefa": cria agora e anexa o PDF já gerado
+      const tid=await _gfCriarTarefa(_gf.c,m,g._pagar);const x=_fechBucket(g.pdf_path);
+      const {data:blob,error:eD}=await db.storage.from(x.b).download(x.p);if(eD)throw new Error(eD.message);
+      const tp='tarefas/'+tid+'/'+Date.now()+'_'+_sanKey(g.nome||'DARF.pdf');const {error:eU}=await db.storage.from('tarefa-anexos').upload(tp,blob,{contentType:'application/pdf'});if(eU)throw new Error(eU.message);
+      await db.from('tarefa_anexos').insert([{tarefa_id:tid,nome_arquivo:g.nome||'DARF.pdf',storage_path:tp,tamanho_bytes:blob.size,uploaded_por:userEmail||''}]);
+      if(g.id)await db.from('darf_gerados').update({tarefa_id:tid}).eq('id',g.id);g.tarefa_id=tid;
+    }
+    fecharModal('m-ctl');await apPrepararEnvio(g.tarefa_id);
+  }catch(e){notificar('erro','Não preparou o envio',_esc(e.message));}
 }
 
 // ---------- Fechamento: guia "próximo passo" e atalho de empresa zerada (2e) ----------
@@ -11755,6 +11867,11 @@ function notificar(tipo,titulo,texto,detalhe){
 }
 // Lê as mensagens do SERPRO ("[Sucesso-Sitfis-SC01]: ... | [Aviso-Sitfis-AV03]: ...") e traduz
 const SERPRO_AMIGAVEL=[
+  [/GUIA00/i,'erro','A Selic do próximo mês ainda não saiu','Escolha uma data de pagamento dentro deste mês.'],
+  [/GUIA05|APIGUIA02/i,'erro','Data de pagamento inválida','A Receita recusou a data. Use um dia útil, de hoje em diante e dentro do mês corrente.'],
+  [/GUIA06/i,'erro','Proposta de data obrigatória','Informe a data de pagamento.'],
+  [/GUIA07/i,'erro','Proposta de data não aceita','A Receita não aceita data de pagamento para esta guia: gere sem data.'],
+  [/GUIA09|GUIA18/i,'aviso','Há consignado ou FGTS na guia','Confira o PDF antes de enviar ao cliente.'],
   [/MSG_23030|Data da Consolida[cç][aã]o inv[aá]lida/i,'erro','A Receita recusou a data de pagamento','Escolha o próximo dia útil em "Pagar em" e clique em Tentar de novo.'],
   [/AV03|tempoEspera|pediu para aguardar|aguardando o serpro/i,'info','O SERPRO está gerando o relatório','Aguarde alguns instantes e clique em "Consultar agora" de novo.'],
   [/vers[aã]o inexistente/i,'erro','Versão do serviço recusada pelo SERPRO','Ajuste técnico do portal — avise o suporte.'],

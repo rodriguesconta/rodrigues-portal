@@ -357,7 +357,8 @@ async function rodarServico(b, ctx) {
   VERSOES[idSistema] = VERSOES[idSistema] || def.versoes || ['1.0'];
   const dados = Object.assign({}, def.dados_padrao || {}, b.dados || {});
   const r = await chamar(def.endpoint || 'Consultar', idSistema, idServico, (def.versoes || ['1.0'])[0], doc, Object.keys(dados).length ? dados : '', def.tipo || 'consulta', cli.id);
-  const d = r.dados && typeof r.dados === 'object' ? JSON.parse(JSON.stringify(r.dados)) : r.dados;
+  let d = r.dados && typeof r.dados === 'object' ? JSON.parse(JSON.stringify(r.dados)) : r.dados;
+  if (typeof d === 'string' && d.length > 500) { if (d.startsWith('JVBER')) d = { pdf: d }; else { try { d = JSON.parse(d); } catch (e) {} } }
   const pdfs = d && typeof d === 'object' ? extrairPdfs(d) : [];
   const salvos = [];
   let iAnexo = 0;
@@ -375,8 +376,10 @@ async function rodarServico(b, ctx) {
     }
     salvos.push(item);
   }
-  return { ok: r.ok, status: r.status, mensagens: r.mensagens, dados: d, pdfs: salvos };
+  return { ok: r.ok, status: r.status, mensagens: r.mensagens, dados: enxugar(d), pdfs: salvos };
 }
+// tira da resposta qualquer texto enorme (base64 etc.) para não travar o navegador
+function enxugar(o) { if (typeof o === 'string') return o.length > 4000 ? '[conteúdo grande removido]' : o; if (Array.isArray(o)) return o.map(enxugar); if (o && typeof o === 'object') { const x = {}; for (const [k, v] of Object.entries(o)) x[k] = enxugar(v); return x; } return o; }
 // ---------- CAIXA POSTAL e-CAC (lote) ----------
 function acharLista(d) {
   if (Array.isArray(d) && d.length && typeof d[0] === 'object') return d;
@@ -802,7 +805,7 @@ async function rodarSituacao(b, ctx, t0) {
   }
   if (b.item === 'dctf') {
     const comp = /^\d{4}-\d{2}$/.test(b.competencia || '') ? b.competencia : (() => { const d = new Date(hoje + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
-    const r = await chamar('Consultar', 'DCTFWEB', 'CONSRECIBO32', '1.0', so(cli.documento), { categoria: 40, anoPA: comp.slice(0, 4), mesPA: comp.slice(5, 7) }, 'consulta', cli.id);
+    const r = await chamar('Consultar', 'DCTFWEB', 'CONSRECIBO32', '1.0', so(cli.documento), { categoria: 'GERAL_MENSAL', anoPA: comp.slice(0, 4), mesPA: comp.slice(5, 7) }, 'consulta', cli.id);
     const pdfs = r.ok && r.dados && typeof r.dados === 'object' ? extrairPdfs(JSON.parse(JSON.stringify(r.dados))) : [];
     let path = null; if (pdfs[0]) { path = 'integra/' + cli.id + '/' + Date.now() + '_RECIBO_DCTFWEB_' + comp + '.pdf'; await subir('controle-docs', path, pdfs[0].b64); path = 'controle-docs:' + path; }
     const entregue = r.ok && (pdfs.length > 0 || /numeroRecibo|recibo/i.test(JSON.stringify(r.dados || {})));
@@ -824,6 +827,43 @@ async function travaDeclaracao(b, ctx) {
   const L = r.ok ? lerDeclaracoes(r.dados) : { decl: [], das: [] };
   const d = L.decl.filter(x => !x.pa || x.pa === pa).pop() || null;
   return { confirmado: true, existe: !!d, declaracao: d };
+}
+
+// ---------- DARF DA DCTFWEB (DCTFWEB/GERARGUIA31) — INSS/previdência sem "Sou humano" ----------
+const DCTF_CAT = { GERAL_MENSAL: 40, GERAL_13o_SALARIO: 41, AFERICAO: 44, ESPETACULO_DESPORTIVO: 45, RECLAMATORIA_TRABALHISTA: 46, PF_MENSAL: 50, PF_13o_SALARIO: 51 };
+async function gerarDarfDctf(b, ctx) {
+  const cli = (await sb('/rest/v1/clientes?select=id,nome,documento&id=eq.' + encodeURIComponent(b.cliente_id || '')))[0];
+  if (!cli) throw new Error('Cliente não encontrado');
+  if (bloqueado(cli.documento)) throw new Error(MSG_BLOQ);
+  const cat = DCTF_CAT[b.categoria] ? b.categoria : 'GERAL_MENSAL';
+  const pa = so(b.periodo || ''); if (pa.length !== 6) throw new Error('Período AAAAMM inválido.');
+  const sem13 = cat === 'GERAL_13o_SALARIO' || cat === 'PF_13o_SALARIO';
+  const dados = { categoria: cat, anoPA: pa.slice(0, 4) };
+  if (!sem13) dados.mesPA = pa.slice(4, 6);
+  if (b.recibo) dados.numeroReciboEntrega = String(b.recibo);
+  let pg = so(b.pagar_em || '');
+  if (pg) {
+    const iso = pg.slice(0, 4) + '-' + pg.slice(4, 6) + '-' + pg.slice(6, 8), hoje = hojeBR();
+    if (iso < hoje || iso.slice(0, 7) !== hoje.slice(0, 7)) return { ok: false, periodo: pa, mensagens: 'Data de pagamento inválida: tem de ser dia útil, de hoje em diante e dentro do mês corrente.' };
+    if (naoUtil(iso)) { const nx = proxDiaUtil(iso); if (nx.slice(0, 7) !== hoje.slice(0, 7)) return { ok: false, periodo: pa, mensagens: 'Não há mais dia útil neste mês para a data de pagamento.' }; pg = nx.replace(/-/g, ''); }
+    dados.dataAcolhimentoProposta = Number(pg);
+  }
+  const pgIso = pg ? pg.slice(0, 4) + '-' + pg.slice(4, 6) + '-' + pg.slice(6, 8) : null;
+  const r = await chamar('Emitir', 'DCTFWEB', 'GERARGUIA31', '1.0', so(cli.documento), dados, 'emissao', cli.id);
+  if (!r.ok) return { ok: false, periodo: pa, mensagens: r.mensagens || 'HTTP ' + r.status };
+  let d = r.dados; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = d.startsWith('JVBER') ? { PDFByteArrayBase64: d } : {}; } }
+  const pdfs = extrairPdfs(d);
+  if (!pdfs.length) return { ok: false, periodo: pa, mensagens: 'A Receita não devolveu o PDF da DARF.' };
+  const valor = numBR(achaV(d, /valorTotal|valorDocumento|^valor$/i)), venc = isoDe(achaV(d, /dataVencimento|dataValidade|dataLimite|dataAcolhimento/i)), numero = achaV(d, /numeroDocumento|numeroDarf/i);
+  const mmaaaa = pa.slice(4, 6) + '-' + pa.slice(0, 4);
+  const nome = nomeSeguro('DARF DCTFWeb ' + cli.nome + ' ' + (sem13 ? '13o ' + pa.slice(0, 4) : mmaaaa) + (pgIso ? ' pagar ' + pgIso.split('-').reverse().join('-') : '')) + '.pdf';
+  const path = 'darf/' + cli.id + '/' + Date.now() + '_' + nome.replace(/ /g, '_');
+  await subir('controle-docs', path, pdfs[0].b64);
+  if (b.anexar_tarefa_id) await anexarNaTarefa(b.anexar_tarefa_id, nome, pdfs[0].b64, ctx);
+  let id = null;
+  try { const ins = await sb('/rest/v1/darf_gerados', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ cliente_id: cli.id, cnpj: so(cli.documento), categoria: cat, periodo_apuracao: pa, data_pagamento: pgIso, valor_total: valor, data_vencimento: venc, numero_documento: numero ? String(numero) : null, pdf_path: 'controle-docs:' + path, nome_arquivo: nome, tarefa_id: b.anexar_tarefa_id || null, criado_por: ctx.quem }) }); id = ins && ins[0] && ins[0].id; } catch (e) {}
+  const avisos = String(r.mensagens || '').match(/GUIA09|GUIA18/) ? 'Há consignado ou FGTS na guia. Conferir antes de enviar.' : null;
+  return { ok: true, id, periodo: pa, categoria: cat, valor, vencimento: venc, numero_documento: numero ? String(numero) : null, pagar_em: pgIso, nome, pdf_path: 'controle-docs:' + path, pdf_url: await assinar('controle-docs', path, 604800), aviso: avisos, mensagens: r.mensagens || null };
 }
 
 // ---------- AGENDA AUTOMÁTICA (cron) — DESLIGADA por padrão; liga em integra_parametros ----------
@@ -880,7 +920,7 @@ async function rodarAgenda(b, ctx, t0) {
   return { hoje, agenda: { procuracoes: fProc, pagamentos: fPag, declaracoes: fDecl, divida_mei: fDiv, dctfweb: fDctf }, feitos };
 }
 
-const VERSAO = '2.14';   // versão do Portal (igual à do admin e do versao.json)
+const VERSAO = '2.15';   // versão do Portal (igual à do admin e do versao.json)
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: 'OK' };
   if (event.httpMethod === 'GET') return out(200, { ok: true, versao: VERSAO });
@@ -929,6 +969,7 @@ exports.handler = async (event) => {
     if (b.acao === 'das') return out(200, { ok: true, ...(await rodarDas(b, ctx, t0)) });
     if (b.acao === 'pagamentos') return out(200, { ok: true, ...(await rodarPagamentos(b, ctx, t0)) });
     if (b.acao === 'pagamento_confirmar') return out(200, { ok: true, ...(await confirmarPagamento(b, ctx)) });
+    if (b.acao === 'darf_dctf') return out(200, { ok: true, ...(await gerarDarfDctf(b, ctx)) });
     if (b.acao === 'situacao') return out(200, { ok: true, ...(await rodarSituacao(b, ctx, t0)) });
     if (b.acao === 'trava_declaracao') return out(200, { ok: true, ...(await travaDeclaracao(b, ctx)) });
     if (b.acao === 'agenda') return out(200, { ok: true, ...(await rodarAgenda(b, ctx, t0)) });
