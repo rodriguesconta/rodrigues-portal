@@ -880,7 +880,7 @@ async function rodarAgenda(b, ctx, t0) {
   return { hoje, agenda: { procuracoes: fProc, pagamentos: fPag, declaracoes: fDecl, divida_mei: fDiv, dctfweb: fDctf }, feitos };
 }
 
-const VERSAO = '2.13';   // versão do Portal (igual à do admin e do versao.json)
+const VERSAO = '2.14';   // versão do Portal (igual à do admin e do versao.json)
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: 'OK' };
   if (event.httpMethod === 'GET') return out(200, { ok: true, versao: VERSAO });
