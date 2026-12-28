@@ -473,10 +473,12 @@ async function gerarDasUm(cli, periodo, pagarEm, tarefaId, ctx, forcar) {
   const doc = so(cli.documento);
   let avisoData = null;
   if (String(cli.regime || '') === 'mei') {   // PGMEI recusa data de consolidação em dia não útil (MSG_23030)
-    const hoje = hojeBR();
+    const hoje = hojeBR(), amanha = new Date(new Date(hoje + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
     let iso = pagarEm ? pagarEm.slice(0, 4) + '-' + pagarEm.slice(4, 6) + '-' + pagarEm.slice(6, 8) : null;
-    if (iso && iso < hoje) iso = hoje;
-    if (iso && naoUtil(iso)) { const nx = proxDiaUtil(iso); avisoData = dasDataBR(iso.replace(/-/g, '')) + ' é ' + naoUtil(iso) + ': usado o próximo dia útil, ' + dasDataBR(nx.replace(/-/g, '')) + '.'; iso = nx; }
+    // teste real de 28/12: pelo Integra a Receita recusa o DAS-MEI para pagamento HOJE, mesmo em dia útil
+    if (iso && iso <= hoje) { avisoData = 'A Receita não aceita o DAS-MEI pelo Integra para pagamento hoje: usado o próximo dia útil a partir de amanhã.'; iso = amanha; }
+    if (iso && naoUtil(iso)) { const nx = proxDiaUtil(iso); avisoData = (avisoData ? avisoData + ' ' : '') + dasDataBR(iso.replace(/-/g, '')) + ' é ' + naoUtil(iso) + ': usado ' + dasDataBR(nx.replace(/-/g, '')) + '.'; iso = nx; }
+    if (iso && iso.slice(0, 7) !== hoje.slice(0, 7)) return { periodo, ok: false, servico: 'GERARDASPDF21', mensagens: 'Não há mais dia útil neste mês depois de hoje: o DAS-MEI só poderá ser gerado no mês seguinte, já com os acréscimos.' };
     if (iso) pagarEm = iso.replace(/-/g, '');
   }
   const pgIso = pagarEm ? pagarEm.slice(0, 4) + '-' + pagarEm.slice(4, 6) + '-' + pagarEm.slice(6, 8) : null;
@@ -678,12 +680,214 @@ async function rodarNfseCaptura(b, ctx, t0) {
   return { feitos, faltam: Math.max(0, clis.length - feitos.length) + feitos.filter(f => f.pendente).length };
 }
 
+// ---------- PAGAMENTOS (PAGTOWEB/PAGAMENTOS71): "Pago" só pela Receita ----------
+// A PAGAMENTOS71 só devolve o que foi PAGO. "Em aberto" é conclusão do Portal: tinha DAS e não apareceu pagamento.
+const numBR = v => { if (v == null || v === '') return null; if (typeof v === 'number') return v; const t = String(v).trim(); const n = /,\d{1,2}$/.test(t) ? parseFloat(t.replace(/\./g, '').replace(',', '.')) : parseFloat(t.replace(/[^\d.-]/g, '')); return isNaN(n) ? null : n; };
+function achaLista(d) { if (Array.isArray(d) && d.length && typeof d[0] === 'object') return d; if (d && typeof d === 'object') for (const v of Object.values(d)) { const l = achaLista(v); if (l) return l; } return null; }
+function achaV(o, re) { if (!o || typeof o !== 'object') return null; for (const [k, v] of Object.entries(o)) { if (re.test(k) && v != null && typeof v !== 'object') return v; } for (const v of Object.values(o)) { if (v && typeof v === 'object') { const x = achaV(v, re); if (x != null) return x; } } return null; }
+function isoDe(v) { const d = so(v); if (d.length === 8) return /^(19|20)/.test(d) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6) : d.slice(4) + '-' + d.slice(2, 4) + '-' + d.slice(0, 2); const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : null; }
+async function buscarPagos(cli, desde, ate) {
+  const r = await chamar('Consultar', 'PAGTOWEB', 'PAGAMENTOS71', '1.0', so(cli.documento), { intervaloDataArrecadacao: { dataInicial: desde, dataFinal: ate }, primeiroDaPagina: 0, tamanhoDaPagina: 100 }, 'consulta', cli.id);
+  if (!r.ok && !/n[aã]o (foram )?encontrad|nenhum/i.test(r.mensagens || '')) return { ok: false, mensagens: r.mensagens || 'HTTP ' + r.status, proc: /procura|autoriza|outorg|AcessoNegado/i.test(r.mensagens || '') };
+  const pagos = (achaLista(r.dados) || []).map(x => ({ num: so(achaV(x, /numeroDocumento|numero/i) || ''), valor: numBR(achaV(x, /valorTotal|^valor/i)) || 0, data: isoDe(achaV(x, /dataArrecadacao|dataPagamento|^data/i)),
+    tipo: String(achaV(x, /tipo|descricaoReceita|receita/i) || ''), periodo: String(achaV(x, /periodoApuracao|^pa$/i) || '') }));
+  return { ok: true, pagos };
+}
+async function pagamentosCliente(cli, rows, desde, ate, ctx, jaBuscado) {
+  const bp = jaBuscado || await buscarPagos(cli, desde, ate);
+  const agora = new Date().toISOString();
+  if (!bp.ok) return bp;
+  const pagos = bp.pagos;
+  const res = [];
+  for (const row of rows) {
+    const p = { integra_consultado_em: agora };
+    const alvo = Number(row.valor_das) || 0, num = so(row.das_numero || '');
+    let pg = num ? pagos.find(x => x.num && x.num === num) : null;
+    if (!pg && num) { const dg = (await sb('/rest/v1/das_gerados?select=numero_documento&cliente_id=eq.' + cli.id + '&periodo_apuracao=eq.' + row.competencia.slice(0, 4) + row.competencia.slice(5, 7))).map(x => so(x.numero_documento)).filter(Boolean); pg = pagos.find(x => x.num && dg.includes(x.num)); }
+    if (pg) {
+      const dt = pg.data || hojeBR();
+      p.status_pagamento = row.vencimento && dt > row.vencimento ? 'pago_atraso' : 'pago'; p.pago_em = dt; p.pago_documento = pg.num || num; p.pagamento_conferir = null;
+    } else {
+      const parecido = alvo > 0 ? pagos.find(x => Math.abs(x.valor - alvo) < 0.05) : null;   // DAS gerado fora do Portal: cruza pelo valor
+      p.pagamento_conferir = parecido ? { documento: parecido.num, valor: parecido.valor, data: parecido.data } : null;
+      if (!['pago', 'pago_atraso'].includes(row.status_pagamento)) p.status_pagamento = 'em_aberto';
+    }
+    await sb('/rest/v1/fechamento_mensal?id=eq.' + row.id, { method: 'PATCH', body: JSON.stringify(p) });
+    res.push({ id: row.id, competencia: row.competencia, ...p });
+  }
+  return { ok: true, pagos: pagos.length, linhas: res };
+}
+async function rodarPagamentos(b, ctx, t0) {
+  const cli = (await sb('/rest/v1/clientes?select=id,nome,documento&id=eq.' + encodeURIComponent(b.cliente_id || '')))[0];
+  if (!cli) throw new Error('Cliente não encontrado');
+  if (bloqueado(cli.documento)) throw new Error(MSG_BLOQ);
+  const meses = Math.min(Math.max(Number(b.meses) || 1, 1), 13), hoje = hojeBR();
+  const d0 = new Date(hoje + 'T12:00:00Z'); d0.setUTCMonth(d0.getUTCMonth() - meses); const iniComp = d0.toISOString().slice(0, 7) + '-01';
+  let q = '/rest/v1/fechamento_mensal?select=id,competencia,valor_das,vencimento,das_numero,status_pagamento&cliente_id=eq.' + cli.id;
+  q += b.competencia ? '&competencia=eq.' + b.competencia : '&competencia=gte.' + iniComp;
+  const rows = (await sb(q)).filter(r => Number(r.valor_das) > 0 && !['pago', 'pago_atraso'].includes(r.status_pagamento));
+  if (!rows.length) return { cliente: cli.nome, linhas: [], aviso: 'Nada em aberto para consultar.' };
+  const desde = rows.map(r => r.competencia).sort()[0];
+  return { cliente: cli.nome, ...(await pagamentosCliente(cli, rows, desde, hoje, ctx)) };
+}
+async function confirmarPagamento(b, ctx) {
+  const row = (await sb('/rest/v1/fechamento_mensal?select=id,vencimento,pagamento_conferir,integra_consultado_em&id=eq.' + encodeURIComponent(b.fechamento_id || '')))[0];
+  const pc = row && row.pagamento_conferir;
+  if (!pc || !pc.documento) throw new Error('Não há pagamento da Receita para confirmar nesta linha. Consulte na Receita de novo.');
+  const dt = pc.data || hojeBR();
+  const p = { status_pagamento: row.vencimento && dt > row.vencimento ? 'pago_atraso' : 'pago', pago_em: dt, pago_documento: pc.documento, pagamento_conferir: null, integra_consultado_em: row.integra_consultado_em || new Date().toISOString() };
+  await sb('/rest/v1/fechamento_mensal?id=eq.' + row.id, { method: 'PATCH', body: JSON.stringify(p) });
+  return p;
+}
+// ---------- SITUAÇÃO NA RECEITA (por cliente) ----------
+// CONSDECLARACAO13 por ano: declarações (número, data/hora, malha) e DAS (número, dasPago). Guarda uma "foto" em receita_situacao.
+function lerDeclaracoes(dados) {
+  let D = dados; if (typeof D === 'string') { try { D = JSON.parse(D); } catch (e) {} }
+  const decl = [], das = [];
+  (function walk(o, pa) {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(x => walk(x, pa)); return; }
+    const p2 = o.periodoApuracao != null ? String(o.periodoApuracao) : pa;
+    if (o.numeroDeclaracao != null) decl.push({ pa: p2, numero: String(o.numeroDeclaracao), dataHora: o.dataHoraTransmissao || o.dataHora || null, malha: o.malha || null, tipo: o.tipoOperacao || o.operacao || null });
+    if (o.numeroDas != null) das.push({ pa: p2, numero: String(o.numeroDas), pago: o.dasPago === true || /^(s|sim|true)$/i.test(String(o.dasPago || '')), emissao: o.datahoraEmissaoDas || o.dataHoraEmissao || null });
+    Object.values(o).forEach(v => { if (v && typeof v === 'object') walk(v, p2); });
+  })(D, null);
+  return { decl, das };
+}
+async function fotoSalvar(cliId, tipo, chave, r, dados) {
+  await sb('/rest/v1/receita_situacao?on_conflict=cliente_id,tipo,chave', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ cliente_id: cliId, tipo, chave: String(chave), ok: !!r.ok, mensagem: r.ok ? null : String(r.mensagens || '').slice(0, 1000), dados: dados == null ? null : dados, consultado_em: new Date().toISOString() }) }).catch(() => {});
+}
+async function declaracoesCliente(cli, ano) {
+  const r = await chamar('Consultar', 'PGDASD', 'CONSDECLARACAO13', '1.0', so(cli.documento), { anoCalendario: String(ano) }, 'consulta', cli.id);
+  const semNada = !r.ok && /n[aã]o (h[aá]|foram encontrad|existe)|nenhum/i.test(r.mensagens || '');
+  const L = r.ok ? lerDeclaracoes(r.dados) : { decl: [], das: [] };
+  await fotoSalvar(cli.id, 'pgdasd', ano, semNada ? { ok: true } : r, L);
+  if (!r.ok && !semNada) return { ok: false, mensagens: r.mensagens };
+  // marca no fechamento o que a Receita confirmou (declaração transmitida e DAS pago)
+  const rows = await sb('/rest/v1/fechamento_mensal?select=id,competencia,transmitido_em,status_pagamento,valor_das,das_numero,integra_consultado_em&cliente_id=eq.' + cli.id + '&regime=eq.simples&competencia=gte.' + ano + '-01-01&competencia=lte.' + ano + '-12-31');
+  const agora = new Date().toISOString();
+  for (const row of rows) {
+    const pa = row.competencia.slice(0, 4) + row.competencia.slice(5, 7), p = {};
+    const d = L.decl.filter(x => x.pa === pa).pop();
+    if (d && !row.transmitido_em) { const m = String(d.dataHora || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?$/); p.transmitido_em = m ? m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + (m[6] || '00') + '-03:00' : d.dataHora && /^\d{4}-/.test(d.dataHora) ? d.dataHora : agora; p.transmitido_por = 'Receita (consulta)'; p.pgdas_id_declaracao = d.numero; }
+    const dp = L.das.filter(x => x.pa === pa && x.pago).pop();
+    if (dp && !['pago', 'pago_atraso'].includes(row.status_pagamento)) { p.status_pagamento = 'pago'; p.pago_documento = dp.numero; p.integra_consultado_em = agora; p.pagamento_conferir = null; }
+    if (Object.keys(p).length) await sb('/rest/v1/fechamento_mensal?id=eq.' + row.id, { method: 'PATCH', body: JSON.stringify(p) });
+  }
+  return { ok: true, ano, ...L };
+}
+async function rodarSituacao(b, ctx, t0) {
+  const cli = (await sb('/rest/v1/clientes?select=id,nome,documento,regime&id=eq.' + encodeURIComponent(b.cliente_id || '')))[0];
+  if (!cli) throw new Error('Cliente não encontrado');
+  if (bloqueado(cli.documento)) throw new Error(MSG_BLOQ);
+  const hoje = hojeBR(), ano = Number(b.ano) || Number(hoje.slice(0, 4));
+  if (b.item === 'decl') return { item: 'decl', ...(await declaracoesCliente(cli, ano)) };
+  if (b.item === 'pag') {
+    const d0 = new Date(hoje + 'T12:00:00Z'); d0.setUTCMonth(d0.getUTCMonth() - 12); const desde = d0.toISOString().slice(0, 7) + '-01';
+    const bp = await buscarPagos(cli, desde, hoje);
+    await fotoSalvar(cli.id, 'pagamentos', '12m', bp, bp.ok ? bp.pagos : null);
+    if (!bp.ok) return { item: 'pag', ...bp };
+    const rows = (await sb('/rest/v1/fechamento_mensal?select=id,competencia,valor_das,vencimento,das_numero,status_pagamento&cliente_id=eq.' + cli.id + '&competencia=gte.' + desde)).filter(r => Number(r.valor_das) > 0 && !['pago', 'pago_atraso'].includes(r.status_pagamento));
+    const ap = rows.length ? await pagamentosCliente(cli, rows, desde, hoje, ctx, bp) : { linhas: [] };
+    return { item: 'pag', ok: true, pagos: bp.pagos, linhas: ap.linhas || [] };
+  }
+  if (b.item === 'divida') {
+    const r = await chamar('Consultar', 'PGMEI', 'DIVIDAATIVA24', '1.0', so(cli.documento), { anoCalendario: String(ano) }, 'consulta', cli.id);
+    const semNada = !r.ok && /n[aã]o (h[aá]|foram encontrad|existe)|nenhum/i.test(r.mensagens || '');
+    let D = r.dados; if (typeof D === 'string') { try { D = JSON.parse(D); } catch (e) {} }
+    const L = []; (function walk(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(walk); return; } if (o.periodoApuracao || o.pa) L.push({ pa: String(o.periodoApuracao || o.pa), tributo: o.tributo || o.nomeTributo || '', valor: numBR(o.valor), ente: o.enteFederado || o.ente || '', situacao: o.situacaoDebito || o.situacao || '' }); Object.values(o).forEach(walk); })(D);
+    await fotoSalvar(cli.id, 'divida_mei', ano, semNada ? { ok: true } : r, L);
+    return { item: 'divida', ok: r.ok || semNada, mensagens: r.ok || semNada ? null : r.mensagens, lista: L };
+  }
+  if (b.item === 'dctf') {
+    const comp = /^\d{4}-\d{2}$/.test(b.competencia || '') ? b.competencia : (() => { const d = new Date(hoje + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+    const r = await chamar('Consultar', 'DCTFWEB', 'CONSRECIBO32', '1.0', so(cli.documento), { categoria: 40, anoPA: comp.slice(0, 4), mesPA: comp.slice(5, 7) }, 'consulta', cli.id);
+    const pdfs = r.ok && r.dados && typeof r.dados === 'object' ? extrairPdfs(JSON.parse(JSON.stringify(r.dados))) : [];
+    let path = null; if (pdfs[0]) { path = 'integra/' + cli.id + '/' + Date.now() + '_RECIBO_DCTFWEB_' + comp + '.pdf'; await subir('controle-docs', path, pdfs[0].b64); path = 'controle-docs:' + path; }
+    const entregue = r.ok && (pdfs.length > 0 || /numeroRecibo|recibo/i.test(JSON.stringify(r.dados || {})));
+    await fotoSalvar(cli.id, 'dctfweb', comp, r, { entregue, recibo: path });
+    return { item: 'dctf', ok: r.ok, competencia: comp, entregue, recibo: path, mensagens: r.ok ? null : r.mensagens };
+  }
+  throw new Error('item desconhecido');
+}
+// trava: antes de transmitir, a Receita confirma se já existe declaração para o PA
+async function travaDeclaracao(b, ctx) {
+  const cli = (await sb('/rest/v1/clientes?select=id,nome,documento&id=eq.' + encodeURIComponent(b.cliente_id || '')))[0];
+  if (!cli) throw new Error('Cliente não encontrado');
+  if (bloqueado(cli.documento)) throw new Error(MSG_BLOQ);
+  const pa = so(b.periodo || '');
+  if (pa.length !== 6) throw new Error('Período AAAAMM inválido.');
+  const r = await chamar('Consultar', 'PGDASD', 'CONSDECLARACAO13', '1.0', so(cli.documento), { periodoApuracao: pa }, 'consulta', cli.id);
+  const semNada = !r.ok && /n[aã]o (h[aá]|foram encontrad|existe)|nenhum/i.test(r.mensagens || '');
+  if (!r.ok && !semNada) return { confirmado: false, mensagens: r.mensagens || 'HTTP ' + r.status };
+  const L = r.ok ? lerDeclaracoes(r.dados) : { decl: [], das: [] };
+  const d = L.decl.filter(x => !x.pa || x.pa === pa).pop() || null;
+  return { confirmado: true, existe: !!d, declaracao: d };
+}
+
+// ---------- AGENDA AUTOMÁTICA (cron) — DESLIGADA por padrão; liga em integra_parametros ----------
+// agenda_procuracoes: off | diario | seg_qua_sex | segunda   ·   agenda_pagamentos: off | on (dias 21, 28 e 1)
+async function rodarAgenda(b, ctx, t0) {
+  if (!ctx.cron && !ctx.admin) throw new Error('Só a rotina automática ou o administrador.');
+  const P = await parametros(), hoje = hojeBR(), dia = +hoje.slice(8, 10), dow = new Date(hoje + 'T12:00:00Z').getUTCDay();
+  const val = k => String(P[k] == null ? 'off' : (typeof P[k] === 'string' ? P[k].replace(/"/g, '') : JSON.stringify(P[k]).replace(/"/g, ''))).trim();
+  const fProc = val('agenda_procuracoes'), fPag = val('agenda_pagamentos'), feitos = { procuracoes: 0, pagamentos: 0 };
+  const diaUtil = !naoUtil(hoje);
+  const procHoje = diaUtil && (fProc === 'diario' || (fProc === 'seg_qua_sex' && [1, 3, 5].includes(dow)) || (fProc === 'segunda' && dow === 1));
+  if (procHoje) {
+    let clis = (await sb('/rest/v1/clientes?select=id,nome,documento,exige_procuracao&status=eq.ativo')).filter(c => so(c.documento).length === 14 && c.exige_procuracao !== false && !bloqueado(c.documento));
+    const pr = {}; (await sb('/rest/v1/controle_procuracoes?select=cliente_id,status,validade,verificado_em&outorgado=eq.rodrigues')).forEach(x => pr[x.cliente_id] = x);
+    const em30 = new Date(new Date(hoje + 'T12:00:00Z').getTime() + 30 * 864e5).toISOString().slice(0, 10);
+    const diaV = iso => iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso)) : '';
+    clis = clis.filter(c => { const x = pr[c.id]; if (x && diaV(x.verificado_em) === hoje) return false;
+      const ativa = x && x.status === 'ativa' && (!x.validade || x.validade >= hoje);
+      if (!ativa) return true;                                   // sem procuração: é aí que muda
+      return dow === 1 && x.validade && x.validade <= em30;      // com procuração: só perto de vencer, às segundas
+    });
+    for (const c of clis) { if (Date.now() - t0 > ORCAMENTO_MS - 2500) break; await procuracaoDe(c, 'rodrigues', RODRIGUES, ctx.quem); feitos.procuracoes++; }
+  }
+  if (fPag === 'on' && [21, 28, 1].includes(dia) && Date.now() - t0 < ORCAMENTO_MS - 3000) {
+    const d0 = new Date(hoje + 'T12:00:00Z'); d0.setUTCMonth(d0.getUTCMonth() - (dia === 1 ? 12 : 1)); const desde = d0.toISOString().slice(0, 7) + '-01';
+    let rows = await sb('/rest/v1/fechamento_mensal?select=id,cliente_id,competencia,valor_das,vencimento,das_numero,status_pagamento,integra_consultado_em&competencia=gte.' + desde);
+    const diaV = iso => iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso)) : '';
+    rows = rows.filter(r => Number(r.valor_das) > 0 && !['pago', 'pago_atraso'].includes(r.status_pagamento) && r.vencimento && r.vencimento < hoje && diaV(r.integra_consultado_em) !== hoje);
+    const porCli = {}; rows.forEach(r => (porCli[r.cliente_id] = porCli[r.cliente_id] || []).push(r));
+    const clis = {}; (await sb('/rest/v1/clientes?select=id,nome,documento&status=eq.ativo')).forEach(c => clis[c.id] = c);
+    for (const [cid, L] of Object.entries(porCli)) {
+      if (Date.now() - t0 > ORCAMENTO_MS - 2500) break; const c = clis[cid]; if (!c || bloqueado(c.documento)) continue;
+      await pagamentosCliente(c, L, L.map(r => r.competencia).sort()[0], hoje, ctx); feitos.pagamentos++;
+    }
+  }
+  const fDecl = val('agenda_declaracoes'), fDiv = val('agenda_divida_mei'), fDctf = val('agenda_dctfweb');
+  feitos.declaracoes = 0; feitos.divida_mei = 0; feitos.dctfweb = 0;
+  const fotos = {}; if ([fDecl, fDiv, fDctf].includes('on')) (await sb('/rest/v1/receita_situacao?select=cliente_id,tipo,chave,consultado_em,dados&consultado_em=gte.' + hoje + 'T03:00:00Z')).forEach(f => fotos[f.cliente_id + '|' + f.tipo] = f);
+  const prOk = {}; if ([fDecl, fDiv, fDctf].includes('on')) (await sb('/rest/v1/controle_procuracoes?select=cliente_id,status,validade&outorgado=eq.rodrigues')).forEach(x => { if (x.status === 'ativa' && (!x.validade || x.validade >= hoje)) prOk[x.cliente_id] = true; });
+  const ativos = [fDecl, fDiv, fDctf].includes('on') ? (await sb('/rest/v1/clientes?select=id,nome,documento,regime&status=eq.ativo')).filter(c => so(c.documento).length === 14 && !bloqueado(c.documento) && prOk[c.id]) : [];
+  if (fDecl === 'on' && [21, 28].includes(dia)) {
+    const anoD = dia === 21 || dia === 28 ? (new Date(hoje + 'T12:00:00Z').getUTCMonth() === 0 ? +hoje.slice(0, 4) - 1 : +hoje.slice(0, 4)) : +hoje.slice(0, 4);
+    let L = ativos.filter(c => c.regime === 'simples_nacional' && !fotos[c.id + '|pgdasd']);
+    if (dia === 28) { const pend = new Set((await sb('/rest/v1/fechamento_mensal?select=cliente_id,status_pagamento,transmitido_em,valor_das&regime=eq.simples&competencia=gte.' + anoD + '-01-01')).filter(r => !r.transmitido_em || (Number(r.valor_das) > 0 && !['pago', 'pago_atraso'].includes(r.status_pagamento))).map(r => r.cliente_id)); L = L.filter(c => pend.has(c.id)); }
+    for (const c of L) { if (Date.now() - t0 > ORCAMENTO_MS - 2500) break; await declaracoesCliente(c, anoD); feitos.declaracoes++; }
+  }
+  if (fDiv === 'on' && dia === 1) {
+    for (const c of ativos.filter(c => c.regime === 'mei' && !fotos[c.id + '|divida_mei'])) { if (Date.now() - t0 > ORCAMENTO_MS - 2500) break; await rodarSituacao({ cliente_id: c.id, item: 'divida' }, ctx, t0); feitos.divida_mei++; }
+  }
+  if (fDctf === 'on' && dia === 16) {
+    const comFolha = new Set((await sb('/rest/v1/dominio_cadastros?select=cnpj,folha').catch(() => [])).filter(x => x.folha).map(x => so(x.cnpj)));
+    for (const c of ativos.filter(c => comFolha.has(so(c.documento)) && !fotos[c.id + '|dctfweb'])) { if (Date.now() - t0 > ORCAMENTO_MS - 2500) break; await rodarSituacao({ cliente_id: c.id, item: 'dctf' }, ctx, t0); feitos.dctfweb++; }
+  }
+  return { hoje, agenda: { procuracoes: fProc, pagamentos: fPag, declaracoes: fDecl, divida_mei: fDiv, dctfweb: fDctf }, feitos };
+}
+
+const VERSAO = '2.13';   // versão do Portal (igual à do admin e do versao.json)
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: 'OK' };
+  if (event.httpMethod === 'GET') return out(200, { ok: true, versao: VERSAO });
   if (event.httpMethod !== 'POST') return out(405, { erro: 'Method not allowed' });
   const { url, key, anon } = SB();
   if (!url || !key || !anon) return out(500, { erro: 'Env vars do Supabase não configuradas.' });
-  const t0 = Date.now(); _T0 = t0;
+  const t0 = Date.now(); _T0 = t0; _params = null;
   let b = {}; try { b = JSON.parse(event.body || '{}'); } catch (e) {}
   let ctx;
   try { ctx = await autorizado(event, b); } catch (e) { return out(401, { erro: e.message }); }
@@ -723,6 +927,11 @@ exports.handler = async (event) => {
     if (b.acao === 'servico') return out(200, await rodarServico(b, ctx));
     if (b.acao === 'caixapostal') return out(200, { ok: true, ...(await rodarCaixa(b, ctx, t0)) });
     if (b.acao === 'das') return out(200, { ok: true, ...(await rodarDas(b, ctx, t0)) });
+    if (b.acao === 'pagamentos') return out(200, { ok: true, ...(await rodarPagamentos(b, ctx, t0)) });
+    if (b.acao === 'pagamento_confirmar') return out(200, { ok: true, ...(await confirmarPagamento(b, ctx)) });
+    if (b.acao === 'situacao') return out(200, { ok: true, ...(await rodarSituacao(b, ctx, t0)) });
+    if (b.acao === 'trava_declaracao') return out(200, { ok: true, ...(await travaDeclaracao(b, ctx)) });
+    if (b.acao === 'agenda') return out(200, { ok: true, ...(await rodarAgenda(b, ctx, t0)) });
     if (b.acao === 'das_anexar') return out(200, { ok: true, ...(await dasAnexar(b, ctx)) });
     if (b.acao === 'nfse_captura') return out(200, { ok: true, ...(await rodarNfseCaptura(b, ctx, t0)) });
     return out(400, { erro: 'ação desconhecida' });
